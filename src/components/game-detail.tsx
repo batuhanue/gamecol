@@ -13,7 +13,15 @@ import {
   Trash2,
 } from "lucide-react";
 import Dialog from "./dialog";
-import { Entry, Game, newEntry, statuses, statusLabels } from "@/lib/model";
+import ArtworkPicker from "./artwork-picker";
+import {
+  Entry,
+  Game,
+  newEntry,
+  statuses,
+  statusLabels,
+  displayGame,
+} from "@/lib/model";
 export default function GameDetail({
   game,
   entry,
@@ -47,10 +55,18 @@ export default function GameDetail({
     <Dialog title={game.title} onClose={onClose} wide>
       <div
         className="detail-cover"
-        style={{ backgroundImage: `url("${game.hero}")` }}
+        style={{ backgroundImage: `url("${displayGame(game, draft).hero}")` }}
       >
         <span className="eyebrow">OYUN DOSYASI</span>
-        <h1>{game.title}</h1>
+        {displayGame(game, draft).logo ? (
+          <img
+            className="detail-game-logo"
+            src={displayGame(game, draft).logo}
+            alt={game.title}
+          />
+        ) : (
+          <h1>{game.title}</h1>
+        )}
         <div className="detail-meta">
           {game.year} <span>•</span> {game.developer} <span>•</span>{" "}
           {game.genre}
@@ -101,6 +117,7 @@ export default function GameDetail({
             ["overview", "Genel bakış"],
             ["journal", "Deneyimim"],
             ["ownership", "Kopyam"],
+            ["artwork", "Görseller"],
           ].map(([id, label]) => (
             <button
               key={id}
@@ -351,6 +368,13 @@ export default function GameDetail({
               </div>
             )}
           </div>
+        )}
+        {tab === "artwork" && (
+          <ArtworkPicker
+            game={game}
+            value={draft.artwork}
+            onChange={(artwork) => patch({ artwork })}
+          />
         )}
         <div className="detail-footer">
           <span className="muted small">

@@ -11,6 +11,7 @@ import {
   Upload,
 } from "lucide-react";
 import Dialog from "./dialog";
+import SystemHealth from "./system-health";
 import { useLibrary } from "./use-library";
 import { emptyLibrary } from "@/lib/model";
 export type Appearance = {
@@ -244,6 +245,7 @@ export default function Settings({
             </div>
             {store.mode === "cloud" ? (
               <>
+                <SystemHealth />
                 <div className="button-row">
                   <button
                     className="button primary"

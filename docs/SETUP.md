@@ -1,62 +1,25 @@
-# Vercel + Neon + IGDB setup
+# Ludex — Vercel / Neon / catalogue setup
 
-The app runs immediately with demo/local data. Cloud persistence and live IGDB search are activated only when the server configuration is complete.
+The technical repository is gamecol. Keep `main` and its production deployment unchanged until acceptance. Revision branch `feature/ludex-revision-1-1` uses Preview. Never share keys in chat or commit `.env` files.
 
-## 1. Vercel project
+## Service configuration
 
-Import `batuhanue/gamecol`, framework **Next.js**, root directory repository root, Node.js **24.x**. Build `npm run build`; install `npm ci`. Keep secrets only in Vercel Environment Variables. Use separate databases/credentials for previews where needed.
+Vercel project → Settings → Environment Variables (Secret): `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET`, `STEAMGRIDDB_API_KEY`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`. Marketplace injects the database values. All three catalogue secrets are already present in project metadata as of 2026-12-11. Do not replace them. IGDB uses server-side Twitch client credentials; SteamGridDB uses bearer auth. See https://api-docs.igdb.com/ and https://www.steamgriddb.com/api/v2. Attribution remains visible. User-selected artwork is a private URL preference, not a redistribution or license claim.
 
-## 2. Database
+## Database isolation & migrations
 
-In Vercel → Storage → Create Database → Neon, create a Postgres database (Frankfurt is appropriate for a Türkiye-centered personal app) and connect it to Gamecol. Neon is provisioned through the Vercel Marketplace; the discontinued standalone Vercel Postgres is not used. Select a free plan if available and appropriate; review billing before selecting a paid tier.
+Inspect Neon project branches and check the actual branch attached to a Preview deployment before running any test writes. The Marketplace resource is known but sharing one store does not prove separation. Use an isolated Neon test branch (no production data writes); never test on a shared production database. Current `scripts/probe-services.mjs` executes fixed read-only checks during this revision's Preview build and prints sanitized status only.
 
-The integration should inject `DATABASE_URL`. Run the migration against the intended database from a trusted machine:
+From a trusted terminal with a privately configured **test branch** `.env.local`, first back up the database and verify its branch. Then run `npm run db:migrate`. Migration 001 creates relational entities and transactional read/save functions, migration 002 adds revocable sessions. The legacy JSONB table is retained. No destructive migration, no automatic migration on request/build, no automatic personal-data copy. If old libraries contains nonempty rows, run the explicit validated import procedure before switching read paths (see PROGRESS.md). Production migration only after review and a verified backup.
 
-```sh
-cp .env.example .env.local
-# Fill values privately; never commit or paste them into chat.
-npm run db:migrate
-```
+## Account (single owner)
 
-Alternatively execute the two CREATE TABLE statements in `scripts/migrate.mjs` in Neon's SQL editor. Do not run migrations automatically on every request or every preview deployment.
+Keep the existing scrypt + signed JWT + database-revocable session model for one-owner usage. Managed Neon Auth offers managed user lifecycle, identity providers and future multi-user registration; configuration exists but actual signup policy, origins, user and session have not been verified. Switching would need owner allowlisting, identity mapping and account migration. Do not open public registration. Neon Realtime is not needed for the current scale; use serial auto-save and version conflict handling first.
 
-## 3. Personal account
+On your own computer (Windows, Linux or macOS, Node 24) in this repository run `npm run auth:hash`. The terminal uses masked raw input and confirms the password. The script writes `OWNER_PASSWORD_HASH` and `SESSION_SECRET` to `.env.owner.local` (ignored by git, refuses overwrite). Copy each value privately into Vercel Secret variables. Generate separate values for the isolated Preview account and eventual Production account. Keep the original password in your password manager. Do not send secrets in chat. Remove the local secret file after securing credentials. Redeploy Preview. Authenticated routes require a valid signed, unexpired token, a matching environment and an unrevoked database session. Logout revokes the server session. No default password.
 
-Generate a hash and a random session secret locally:
+Once logged in: use the live IGDB search, add a non-demo game, wait for saved state, reload and open another authenticated browser. Test concurrent edits; stale drafts must remain available and cannot overwrite newer cloud state. The system health panel in Settings → Account executes real authenticated checks. Export backup before switching accounts; import only explicitly. The demo catalogue is separate and clearly selected. For the artwork picker, confirm candidate game/edition before selecting images; manual selection is stored apart from external metadata.
 
-```sh
-npm run auth:hash
-```
+## Environment / rollback
 
-Use a unique password with at least 12 characters. The script reads the password from standard input and hides terminal echo. Put generated `OWNER_PASSWORD_HASH` and `SESSION_SECRET` into Vercel project environment variables. Keep the actual password in your password manager. No default password ships with the project.
-
-Redeploy, then Appearance / Settings → Hesap → Giriş yap. Existing local collection stays separate. Export it before login; after login, import the backup and click **Buluta kaydet** to migrate it to the cloud. The first cloud account starts empty.
-
-## 4. IGDB catalog
-
-1. Sign in at https://dev.twitch.tv/console/apps with Twitch two-factor authentication enabled.
-2. Register an application. Follow the current IGDB instructions for redirect URL and choose a confidential client.
-3. Create a Client Secret.
-4. Put Client ID into `IGDB_CLIENT_ID`, secret into `IGDB_CLIENT_SECRET` in Vercel environment variables. Never send the secret in chat and never use NEXT*PUBLIC* variables.
-5. Redeploy. Sign in to Gamecol and open search. It should display **IGDB kataloğu** rather than **Örnek katalog**.
-
-OAuth access tokens are generated and refreshed on the server. This flow does not require the user to log in with Twitch in Gamecol. IGDB access is for metadata; it does not import an Xbox or Steam account library.
-
-## Verify
-
-- Anonymous visitors see only example/browser-local data.
-- /api/library rejects an unsigned request.
-- Add a live IGDB game, save to cloud, open the account on another device and check the record.
-- Change the same collection on two devices and confirm the older version gets a conflict, not a silent overwrite.
-- Export a JSON backup, import it in a fresh browser and verify the entry count, awards and order.
-- Rotate SESSION_SECRET to invalidate all existing sessions when needed.
-
-## Troubleshooting
-
-- **Local/demo mode**: database/account variables are missing, or you have not signed in.
-- **Cloud read/write error**: verify the database connection and that migrations ran.
-- **IGDB error**: verify Twitch app ID/secret and status; do not log the secret.
-- **409 conflict**: export local changes, reload cloud after confirmation, then reapply changes. Automatic merging is not implemented.
-- **429 login**: the account's attempt window lasts 15 minutes.
-
-The current app is a single-owner private collection. A public multi-user product needs per-user identities, authorization, tenant isolation and account lifecycle work before opening registration.
+Preview access requires existing Vercel authentication. Do not weaken deployment protection. Main remains at the preserved release commit. Review build logs and `docs/PROGRESS.md`; no production promotion before explicit approval. For rollback, use the previous deployed code and retain old database schema/backups. A legacy reader cannot automatically read new relational-only changes; export the new collection first.

@@ -5,7 +5,10 @@ import {
   sameOrigin,
   signSession,
   verifyPassword,
+  revokeSession,
 } from "@/lib/auth";
+import { databaseError } from "@/lib/service-errors";
+import { apiError } from "@/lib/api-errors";
 import { cloudReady, takeLimit } from "@/lib/db";
 export const runtime = "nodejs";
 export async function GET() {
@@ -13,6 +16,7 @@ export async function GET() {
     {
       configured: cloudReady(),
       authenticated: await authenticated(),
+      steamgriddb: Boolean(process.env.STEAMGRIDDB_API_KEY),
       igdb: Boolean(
         process.env.IGDB_CLIENT_ID && process.env.IGDB_CLIENT_SECRET,
       ),
@@ -62,19 +66,18 @@ export async function POST(request: Request) {
       maxAge: 604800,
     });
     return res;
-  } catch {
-    return NextResponse.json(
-      {
-        error:
-          "Giriş tamamlanamadı. Bağlantını veya sunucu kurulumunu kontrol et.",
-      },
-      { status: 503 },
-    );
+  } catch (e) {
+    return apiError(databaseError(e));
   }
 }
 export async function DELETE(request: Request) {
   if (!sameOrigin(request))
     return NextResponse.json({ error: "Geçersiz istek." }, { status: 403 });
+  try {
+    await revokeSession();
+  } catch (e) {
+    return apiError(databaseError(e));
+  }
   const res = NextResponse.json({ ok: true });
   res.cookies.set(cookieName, "", {
     httpOnly: true,

@@ -143,7 +143,7 @@ test("protected APIs deny anonymous writes and cross-site login", async ({
       })
     ).status(),
   ).toBe(403);
-  const games = await request.get("/api/games?q=Ori");
+  const games = await request.get("/api/games?q=Ori&mode=demo");
   expect(games.ok()).toBeTruthy();
   expect((await games.json()).source).toBe("demo");
 });

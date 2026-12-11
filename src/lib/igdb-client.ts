@@ -1,4 +1,5 @@
 import { gameSchema, Game } from "./model";
+import { ServiceError } from "./service-errors";
 type Named = { id?: number; name: string };
 export type RawGame = {
   id: number;
@@ -30,6 +31,7 @@ export type RawGame = {
   remasters?: Named[];
   parent_game?: Named;
   version_parent?: Named;
+  external_games?: { uid?: string; external_game_source?: { name?: string } }[];
 };
 const image = (id: string | undefined, size: string) =>
   id && /^[a-zA-Z0-9_]+$/.test(id)
@@ -56,7 +58,20 @@ export function mapGame(g: RawGame): Game {
     const r = g[field];
     if (r?.id && r.name) relations.push({ id: r.id, title: r.name, type });
   }
+  const steamIds = [
+    ...new Set(
+      (g.external_games ?? [])
+        .filter(
+          (e) =>
+            e.external_game_source?.name?.toLowerCase() === "steam" &&
+            /^\d+$/.test(e.uid ?? ""),
+        )
+        .map((e) => Number(e.uid))
+        .filter((x) => Number.isSafeInteger(x) && x > 0),
+    ),
+  ];
   return gameSchema.parse({
+    steamAppId: steamIds.length === 1 ? steamIds[0] : undefined,
     id: `igdb-${g.id}`,
     igdbId: g.id,
     title: g.name,
@@ -138,13 +153,22 @@ export function createIgdbClient(config: {
         cache: "no-store",
         signal: AbortSignal.timeout(10000),
       });
-      if (!r.ok) throw new Error("Twitch authentication failed");
+      if (!r.ok)
+        throw new ServiceError(
+          "IGDB_AUTH_FAILED",
+          502,
+          "Twitch OAuth başarısız; IGDB uygulama bilgilerini kontrol et.",
+        );
       const data = await r.json();
       if (
         typeof data.access_token !== "string" ||
         !Number.isFinite(data.expires_in)
       )
-        throw new Error("Invalid token response");
+        throw new ServiceError(
+          "IGDB_AUTH_FAILED",
+          502,
+          "Twitch token yanıtı geçersiz.",
+        );
       token = {
         value: data.access_token,
         expires: Date.now() + Math.max(0, data.expires_in - 60) * 1000,
@@ -158,8 +182,14 @@ export function createIgdbClient(config: {
     }
   }
   const fields =
-    "name,summary,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,genres.name,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,videos.video_id,alternative_names.name,themes.name,game_modes.name,franchises.name,rating,rating_count,release_dates.date,release_dates.region,release_dates.platform.name,similar_games.name,dlcs.name,expansions.name,remakes.name,remasters.name,parent_game.name,version_parent.name";
+    "name,summary,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,genres.name,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,videos.video_id,alternative_names.name,themes.name,game_modes.name,franchises.name,rating,rating_count,release_dates.date,release_dates.region,release_dates.platform.name,similar_games.name,dlcs.name,expansions.name,remakes.name,remasters.name,parent_game.name,version_parent.name,external_games.uid,external_games.external_game_source.name";
   async function request(body: string, refresh = false) {
+    if (!config.id || !config.secret)
+      throw new ServiceError(
+        "IGDB_NOT_CONFIGURED",
+        503,
+        "IGDB anahtarları tanımlı değil.",
+      );
     const found = cache.get(body);
     if (!refresh && found && found.until > Date.now()) return found.games;
     let response: Response | undefined;
@@ -188,10 +218,33 @@ export function createIgdbClient(config: {
       }
       break;
     }
-    if (!response?.ok) throw new Error("IGDB unavailable");
+    if (!response?.ok)
+      throw new ServiceError(
+        response?.status === 429
+          ? "RATE_LIMITED"
+          : response?.status === 401
+            ? "IGDB_AUTH_FAILED"
+            : "IGDB_UNAVAILABLE",
+        response?.status === 429 ? 429 : 502,
+        response?.status === 429
+          ? "IGDB hız sınırı; biraz sonra dene."
+          : "IGDB katalog sorgusu başarısız.",
+      );
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("Invalid catalog response");
-    const games = data.map(mapGame);
+    const games = data.flatMap((g) => {
+      try {
+        return [mapGame(g)];
+      } catch {
+        return [];
+      }
+    });
+    if (data.length && !games.length)
+      throw new ServiceError(
+        "IGDB_UNAVAILABLE",
+        502,
+        "IGDB yanıtı doğrulanamadı.",
+      );
     if (cache.size >= 100) cache.delete(cache.keys().next().value!);
     cache.set(body, { until: Date.now() + 3600000, games });
     return games;

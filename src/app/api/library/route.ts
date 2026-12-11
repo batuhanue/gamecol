@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { authenticated, sameOrigin } from "@/lib/auth";
+import { apiError } from "@/lib/api-errors";
+import { databaseError, ServiceError } from "@/lib/service-errors";
 import { db, cloudReady } from "@/lib/db";
 import { emptyLibrary, librarySchema } from "@/lib/model";
 export const runtime = "nodejs";
@@ -10,15 +12,12 @@ export async function GET() {
     return NextResponse.json({ error: "Bulut hazır değil." }, { status: 503 });
   try {
     const rows =
-      await db()`SELECT ludex.read_library('owner') AS data,version FROM ludex.users WHERE id='owner'`;
+      await db()`SELECT ludex.read_library('owner') AS data,version,updated_at FROM ludex.users WHERE id='owner'`;
     return NextResponse.json(rows[0] || { data: emptyLibrary(), version: 0 }, {
       headers: { "Cache-Control": "no-store" },
     });
-  } catch {
-    return NextResponse.json(
-      { error: "Koleksiyon okunamadı." },
-      { status: 503 },
-    );
+  } catch (e) {
+    return apiError(databaseError(e));
   }
 }
 export async function PUT(request: Request) {
@@ -65,14 +64,12 @@ export async function PUT(request: Request) {
     if ((error as { code?: string }).code === "40001")
       return NextResponse.json(
         {
+          code: "VERSION_CONFLICT",
           error:
             "Koleksiyon başka bir cihazda değişti. Yerel taslağın korundu; buluttan yeniden yükle.",
         },
         { status: 409 },
       );
-    return NextResponse.json(
-      { error: "Kaydedilemedi. Yerel kopyan korunuyor; tekrar dene." },
-      { status: 503 },
-    );
+    return apiError(databaseError(error));
   }
 }

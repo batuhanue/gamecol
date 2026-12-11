@@ -35,6 +35,7 @@ const asset = z
 export const gameSchema = z.object({
   id: z.string().min(1).max(80),
   igdbId: z.number().int().positive().optional(),
+  steamAppId: z.number().int().positive().optional(),
   title: z.string().min(1).max(200),
   year: z.number().int().min(1950).max(2100).nullable(),
   genre: z.string().max(120),
@@ -126,8 +127,38 @@ export const copySchema = z.object({
     .default([]),
 });
 export type OwnedCopy = z.infer<typeof copySchema>;
+export const sgdbImageSchema = z
+  .string()
+  .max(1000)
+  .refine((v) => {
+    try {
+      const u = new URL(v);
+      return (
+        u.protocol === "https:" &&
+        !u.username &&
+        !u.password &&
+        (u.hostname === "cdn2.steamgriddb.com" ||
+          u.hostname === "cdn.steamgriddb.com" ||
+          (u.hostname === "s3.amazonaws.com" &&
+            u.pathname.startsWith("/steamgriddb/"))) &&
+        /\.(png|jpe?g|webp)$/i.test(u.pathname)
+      );
+    } catch {
+      return false;
+    }
+  }, "Geçersiz SteamGridDB görseli");
+export const artworkSchema = z.object({
+  steamGridId: z.number().int().positive(),
+  hero: sgdbImageSchema.optional(),
+  logo: sgdbImageSchema.optional(),
+  cover: sgdbImageSchema.optional(),
+  landscape: sgdbImageSchema.optional(),
+  icon: sgdbImageSchema.optional(),
+});
+export type Artwork = z.infer<typeof artworkSchema>;
 export const entrySchema = z.object({
   game: gameSchema,
+  artwork: artworkSchema.optional(),
   status: z.enum(statuses),
   format: z.enum(["digital", "physical", "subscription"]),
   platform: z.string().max(100),
@@ -440,4 +471,16 @@ export function searchGames(games: Game[], query: string) {
       .toLocaleLowerCase("tr")
       .includes(q),
   );
+}
+
+export function displayGame(game: Game, entry?: Entry): Game {
+  const a = entry?.artwork;
+  return a
+    ? {
+        ...game,
+        hero: a.hero ?? game.hero,
+        logo: a.logo ?? game.logo,
+        cover: a.cover ?? game.cover,
+      }
+    : game;
 }

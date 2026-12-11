@@ -34,6 +34,7 @@ import {
   Entry,
   Game,
   allEntries,
+  displayGame,
   newEntry,
   removeEntry,
   searchGames,
@@ -104,7 +105,7 @@ function Cover({
         onClick={() => onOpen(game)}
         aria-label={`${game.title} ayrıntıları`}
       >
-        <Art src={game.cover} alt={game.title} />
+        <Art src={displayGame(game, entry).cover} alt={game.title} />
         <span className="cover-shine" />
         {entry?.rating !== null && entry?.rating !== undefined && (
           <span className="score-badge glass">
@@ -188,6 +189,9 @@ export default function Ludex() {
     >("idle"),
     [searchError, setSearchError] = useState(""),
     [source, setSource] = useState("demo"),
+    [searchMode, setSearchMode] = useState<"demo" | "live">("demo"),
+    [searchPage, setSearchPage] = useState(0),
+    [hasMore, setHasMore] = useState(false),
     [toast, setToast] = useState("");
   const [filter, setFilter] = useState("all"),
     [platform, setPlatform] = useState("all"),
@@ -241,18 +245,27 @@ export default function Ludex() {
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
+    setSearchMode(mode === "cloud" ? "live" : "demo");
+    setSearchPage(0);
+  }, [mode]);
+  useEffect(() => {
     if (!searchOpen) return;
     const ctrl = new AbortController();
     const timer = setTimeout(async () => {
       setSearchState("loading");
       setSearchError("");
       try {
-        const r = await fetch(`/api/games?q=${encodeURIComponent(query)}`, {
-          signal: ctrl.signal,
-        });
+        const r = await fetch(
+          `/api/games?q=${encodeURIComponent(query)}&mode=${searchMode}&page=${searchPage}`,
+          {
+            signal: ctrl.signal,
+          },
+        );
         const b = await r.json();
         if (!r.ok) throw new Error(b.error);
+        if (ctrl.signal.aborted) return;
         setRemote(b.games);
+        setHasMore(Boolean(b.hasMore));
         setSource(b.source);
         setSearchState("done");
       } catch (e) {
@@ -266,7 +279,7 @@ export default function Ludex() {
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [query, searchOpen, mode]);
+  }, [query, searchOpen, searchMode, searchPage]);
   const entries = useMemo(
     () => new Map(library.entries.map((e) => [e.game.id, e])),
     [library.entries],
@@ -337,7 +350,15 @@ export default function Ludex() {
       setToast("Görünüm tercihi bu oturumda uygulandı.");
     }
   }
-  const found = searchState === "done" ? remote : searchGames(catalog, query);
+  const found = searchState === "done" ? remote : [];
+  const artworkFor = (g: Game) =>
+    displayGame(
+      g,
+      entries.get(g.id) ??
+        library.archivedEntries.find((e) => e.game.id === g.id),
+    );
+  const shownHero = artworkFor(hero),
+    shownAmbient = artworkFor(ambient);
   return (
     <div
       className={`app theme-${appearance.background} ${!appearance.motion ? "reduce-motion" : ""} ${appearance.opaque ? "opaque" : ""}`}
@@ -357,9 +378,9 @@ export default function Ludex() {
       <div className="ambient-base" />
       {appearance.background === "dynamic" && (
         <div
-          key={ambient.id}
+          key={shownAmbient.hero}
           className="ambient-art"
-          style={{ backgroundImage: `url("${ambient.hero}")` }}
+          style={{ backgroundImage: `url("${shownAmbient.hero}")` }}
         />
       )}
       <div className="ambient-shade" />
@@ -449,7 +470,7 @@ export default function Ludex() {
               <div
                 className="hero-art"
                 key={hero.id}
-                style={{ backgroundImage: `url("${hero.hero}")` }}
+                style={{ backgroundImage: `url("${shownHero.hero}")` }}
               />
               <div className="hero-scrim" />
               <div className="hero-copy">
@@ -457,8 +478,8 @@ export default function Ludex() {
                   <span className="live-dot" /> OYUNLARININ EVİ
                 </span>
                 <div className="hero-title">
-                  {hero.logo ? (
-                    <Art src={hero.logo} alt={hero.title} priority />
+                  {shownHero.logo ? (
+                    <Art src={shownHero.logo} alt={hero.title} priority />
                   ) : (
                     <h1>{hero.title}</h1>
                   )}
@@ -557,7 +578,10 @@ export default function Ludex() {
                       onClick={() => openGame(e.game)}
                       onMouseEnter={() => setAmbient(e.game)}
                     >
-                      <Art src={e.game.hero} alt="" />
+                      <Art
+                        src={e.artwork?.landscape ?? artworkFor(e.game).hero}
+                        alt=""
+                      />
                       <div>
                         <span className="now-playing">
                           <span /> OYNUYORUM
@@ -894,7 +918,7 @@ export default function Ludex() {
                       className="list-game glass"
                       onClick={() => openGame(e.game)}
                     >
-                      <Art src={e.game.cover} alt="" />
+                      <Art src={artworkFor(e.game).cover} alt="" />
                       <div>
                         <h3>{e.game.title}</h3>
                         <p>
@@ -979,7 +1003,7 @@ export default function Ludex() {
                       className="journal-image"
                       onClick={() => openGame(e.game)}
                     >
-                      <Art src={e.game.hero} alt={e.game.title} />
+                      <Art src={artworkFor(e.game).hero} alt={e.game.title} />
                     </button>
                     <div className="journal-body">
                       <span className="eyebrow">
@@ -1123,23 +1147,48 @@ export default function Ludex() {
                 autoFocus
                 value={query}
                 maxLength={80}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSearchPage(0);
+                }}
                 placeholder="Hangi dünyayı arıyorsun?"
                 aria-label="Oyun adı"
               />
               <kbd>ESC</kbd>
+            </div>
+            <div className="button-row">
+              <button
+                className={`chip ${searchMode === "live" ? "selected" : ""}`}
+                onClick={() => {
+                  setSearchMode("live");
+                  setSearchPage(0);
+                  setSearchState("loading");
+                }}
+              >
+                Canlı IGDB
+              </button>
+              <button
+                className={`chip ${searchMode === "demo" ? "selected" : ""}`}
+                onClick={() => {
+                  setSearchMode("demo");
+                  setSearchPage(0);
+                  setSearchState("loading");
+                }}
+              >
+                Örnek katalog
+              </button>
             </div>
             <div className="search-meta">
               <span>
                 {query ? "Arama sonuçları" : "Keşfetmeye buradan başla"}
               </span>
               <span>
-                {source === "igdb"
+                {searchMode === "live"
                   ? "IGDB kataloğu"
                   : "Örnek katalog • 12 oyun"}
               </span>
             </div>
-            {source === "demo" && (
+            {searchMode === "demo" && (
               <p className="muted small search-notice">
                 Tüm oyun kataloğu hesap ve IGDB bağlantısı tamamlandığında
                 açılır.
@@ -1178,6 +1227,27 @@ export default function Ludex() {
                 ))}
               </div>
             )}
+            {searchMode === "live" &&
+              searchState === "done" &&
+              (searchPage > 0 || hasMore) && (
+                <div className="button-row">
+                  <button
+                    className="button glass"
+                    disabled={searchPage === 0}
+                    onClick={() => setSearchPage((p) => p - 1)}
+                  >
+                    Önceki
+                  </button>
+                  <span>Sayfa {searchPage + 1}</span>
+                  <button
+                    className="button glass"
+                    disabled={!hasMore}
+                    onClick={() => setSearchPage((p) => p + 1)}
+                  >
+                    Sonraki
+                  </button>
+                </div>
+              )}
             {searchState === "done" && !found.length && (
               <div className="empty-state">
                 <Search />

@@ -7,7 +7,9 @@ export function db() {
 export function cloudReady() {
   return Boolean(
     process.env.DATABASE_URL &&
-      process.env.OWNER_PASSWORD_HASH &&
+      /^[a-f0-9]{32}:[a-f0-9]{128}$/.test(
+        process.env.OWNER_PASSWORD_HASH ?? "",
+      ) &&
       (process.env.SESSION_SECRET?.length ?? 0) >= 32,
   );
 }
