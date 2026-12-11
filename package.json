@@ -12,7 +12,8 @@
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
     "auth:hash": "node scripts/hash-password.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "prebuild": "node scripts/probe-services.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
