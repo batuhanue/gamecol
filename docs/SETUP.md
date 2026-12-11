@@ -8,7 +8,7 @@ Vercel project → Settings → Environment Variables (Secret): `IGDB_CLIENT_ID`
 
 ## Database isolation & migrations
 
-Inspect Neon project branches and check the actual branch attached to a Preview deployment before running any test writes. The Marketplace resource is known but sharing one store does not prove separation. Use an isolated Neon test branch (no production data writes); never test on a shared production database. Current `scripts/probe-services.mjs` executes fixed read-only checks during this revision's Preview build and prints sanitized status only.
+Inspect Neon project branches and check the actual branch attached to a Preview deployment before running any test writes. The Marketplace resource is known but sharing one store does not prove separation. Use an isolated Neon test branch (no production data writes); never test on a shared production database. Current `scripts/probe-services.mjs` executes fixed read-only checks during this revision's Preview build only when LUDEX_LIVE_PROBE=1 and prints sanitized status only.
 
 From a trusted terminal with a privately configured **test branch** `.env.local`, first back up the database and verify its branch. Then run `npm run db:migrate`. Migration 001 creates relational entities and transactional read/save functions, migration 002 adds revocable sessions. The legacy JSONB table is retained. No destructive migration, no automatic migration on request/build, no automatic personal-data copy. If old libraries contains nonempty rows, run the explicit validated import procedure before switching read paths (see PROGRESS.md). Production migration only after review and a verified backup.
 

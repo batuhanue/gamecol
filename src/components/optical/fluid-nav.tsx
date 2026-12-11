@@ -1,0 +1,130 @@
+"use client";
+import { useLayoutEffect, useRef } from "react";
+import { advance, Axis, spring } from "@/lib/motion";
+import { materials } from "@/lib/optical";
+import { OpticalSurface } from "./surface";
+const dockMaterial = { ...materials.Liquid, radius: 28, tint: 0.17 };
+const indicatorMaterial = {
+  ...materials.Crystal,
+  radius: 24,
+  bezel: 12,
+  strength: 18,
+  tint: 0.16,
+  dispersion: 0.025,
+};
+export function FluidNav({
+  active,
+  children,
+  className,
+  label,
+  motion = true,
+}: {
+  active: string;
+  children: React.ReactNode;
+  className: string;
+  label: string;
+  motion?: boolean;
+}) {
+  const nav = useRef<HTMLElement>(null),
+    indicator = useRef<HTMLSpanElement>(null),
+    axis = useRef<{
+      left: Axis;
+      right: Axis;
+      top: number;
+      height: number;
+    } | null>(null),
+    frame = useRef(0),
+    target = useRef({ left: 0, right: 0, top: 0, height: 0 });
+  useLayoutEffect(() => {
+    const root = nav.current,
+      el = indicator.current;
+    if (!root || !el) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    let last = 0;
+    const paint = () => {
+      const a = axis.current;
+      if (!a) return;
+      el.style.transform = `translate3d(${a.left.value}px,${a.top}px,0)`;
+      el.style.width = `${Math.max(8, a.right.value - a.left.value)}px`;
+      el.style.height = `${a.height}px`;
+      el.style.opacity = "1";
+    };
+    const tick = (now: number) => {
+      frame.current = 0;
+      const a = axis.current;
+      if (!a) return;
+      const t = target.current,
+        dt = last ? (now - last) / 1000 : 1 / 60;
+      last = now;
+      const toRight = t.left + t.right > a.left.value + a.right.value;
+      a.left = advance(
+        a.left,
+        t.left,
+        dt,
+        toRight ? spring.gentle : spring.snappy,
+      );
+      a.right = advance(
+        a.right,
+        t.right,
+        dt,
+        toRight ? spring.snappy : spring.gentle,
+      );
+      a.top = t.top;
+      a.height = t.height;
+      paint();
+      if (
+        a.left.velocity ||
+        a.right.velocity ||
+        a.left.value !== t.left ||
+        a.right.value !== t.right
+      )
+        frame.current = requestAnimationFrame(tick);
+    };
+    const measure = () => {
+      const button = root.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!button || !root.clientWidth) return;
+      const r = root.getBoundingClientRect(),
+        b = button.getBoundingClientRect();
+      const t = {
+        left: b.left - r.left - root.clientLeft,
+        right: b.right - r.left - root.clientLeft,
+        top: b.top - r.top - root.clientTop,
+        height: b.height,
+      };
+      target.current = t;
+      if (!axis.current || !motion || reduce.matches) {
+        if (frame.current) cancelAnimationFrame(frame.current);
+        frame.current = 0;
+        axis.current = {
+          left: { value: t.left, velocity: 0 },
+          right: { value: t.right, velocity: 0 },
+          top: t.top,
+          height: t.height,
+        };
+        paint();
+      } else if (!frame.current) {
+        last = 0;
+        frame.current = requestAnimationFrame(tick);
+      }
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    measure();
+    reduce.addEventListener("change", measure);
+    return () => {
+      observer.disconnect();
+      reduce.removeEventListener("change", measure);
+      if (frame.current) cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    };
+  }, [active, motion]);
+  return (
+    <nav ref={nav} className={`${className} optical-nav`} aria-label={label}>
+      <OpticalSurface material={dockMaterial} />
+      <span ref={indicator} className="fluid-indicator" aria-hidden="true">
+        <OpticalSurface material={indicatorMaterial} adaptive />
+      </span>
+      {children}
+    </nav>
+  );
+}

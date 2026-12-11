@@ -4,6 +4,7 @@ import { neon } from "@neondatabase/serverless";
 const preview = process.env.VERCEL_ENV === "preview";
 if (
   !preview ||
+  process.env.LUDEX_LIVE_PROBE !== "1" ||
   process.env.VERCEL_GIT_COMMIT_REF !== "feature/ludex-revision-1-1"
 )
   process.exit(0);
