@@ -1,0 +1,216 @@
+import { gameSchema, Game } from "./model";
+type Named = { id?: number; name: string };
+export type RawGame = {
+  id: number;
+  name: string;
+  first_release_date?: number;
+  summary?: string;
+  cover?: { image_id: string };
+  artworks?: { image_id: string }[];
+  screenshots?: { image_id: string }[];
+  genres?: Named[];
+  platforms?: Named[];
+  themes?: Named[];
+  game_modes?: Named[];
+  alternative_names?: Named[];
+  franchises?: Named[];
+  involved_companies?: {
+    developer?: boolean;
+    publisher?: boolean;
+    company: Named;
+  }[];
+  videos?: { video_id: string }[];
+  rating?: number;
+  rating_count?: number;
+  release_dates?: { date?: number; region?: number; platform?: Named }[];
+  similar_games?: Named[];
+  dlcs?: Named[];
+  expansions?: Named[];
+  remakes?: Named[];
+  remasters?: Named[];
+  parent_game?: Named;
+  version_parent?: Named;
+};
+const image = (id: string | undefined, size: string) =>
+  id && /^[a-zA-Z0-9_]+$/.test(id)
+    ? `https://images.igdb.com/igdb/image/upload/${size}/${id}.jpg`
+    : "";
+const date = (epoch: number | undefined) =>
+  epoch ? new Date(epoch * 1000).toISOString().slice(0, 10) : null;
+export function mapGame(g: RawGame): Game {
+  const relations: NonNullable<Game["relations"]> = [];
+  for (const [field, type] of [
+    ["similar_games", "similar"],
+    ["dlcs", "dlc"],
+    ["expansions", "expansion"],
+    ["remakes", "remake"],
+    ["remasters", "remaster"],
+  ] as const)
+    for (const related of g[field] ?? [])
+      if (related.id && related.name)
+        relations.push({ id: related.id, title: related.name, type });
+  for (const [field, type] of [
+    ["parent_game", "parent"],
+    ["version_parent", "edition"],
+  ] as const) {
+    const r = g[field];
+    if (r?.id && r.name) relations.push({ id: r.id, title: r.name, type });
+  }
+  return gameSchema.parse({
+    id: `igdb-${g.id}`,
+    igdbId: g.id,
+    title: g.name,
+    year: g.first_release_date
+      ? new Date(g.first_release_date * 1000).getUTCFullYear()
+      : null,
+    summary: g.summary || "Bu oyun için henüz açıklama yok.",
+    genre:
+      g.genres
+        ?.map((x) => x.name)
+        .slice(0, 2)
+        .join(" • ") || "Oyun",
+    platforms: g.platforms?.map((x) => x.name) || [],
+    cover: image(g.cover?.image_id, "t_cover_big"),
+    hero: image(
+      g.artworks?.[0]?.image_id ||
+        g.screenshots?.[0]?.image_id ||
+        g.cover?.image_id,
+      "t_1080p",
+    ),
+    color: "#90bcd9",
+    developer:
+      g.involved_companies
+        ?.filter((c) => c.developer)
+        .map((c) => c.company.name)
+        .join(", ")
+        .slice(0, 150) || "Geliştirici belirtilmedi",
+    publisher:
+      g.involved_companies
+        ?.filter((c) => c.publisher)
+        .map((c) => c.company.name)
+        .join(", ")
+        .slice(0, 300) || "",
+    screenshots:
+      g.screenshots
+        ?.slice(0, 12)
+        .map((s) => image(s.image_id, "t_screenshot_big")) || [],
+    ...(g.videos?.[0]?.video_id && /^[\w-]{11}$/.test(g.videos[0].video_id)
+      ? { videoId: g.videos[0].video_id }
+      : {}),
+    source: "igdb",
+    fetchedAt: new Date().toISOString(),
+    alternativeNames: g.alternative_names?.map((n) => n.name) || [],
+    themes: g.themes?.map((n) => n.name) || [],
+    modes: g.game_modes?.map((n) => n.name) || [],
+    franchises: g.franchises?.map((n) => n.name) || [],
+    releaseDate: date(g.first_release_date),
+    rating: typeof g.rating === "number" ? g.rating : null,
+    ratingCount: g.rating_count ?? 0,
+    releases:
+      g.release_dates?.map((r) => ({
+        platform: r.platform?.name || "Belirtilmedi",
+        date: date(r.date),
+        region: r.region,
+      })) || [],
+    relations,
+  });
+}
+export function createIgdbClient(config: {
+  id: string;
+  secret: string;
+  fetcher?: typeof fetch;
+}) {
+  const send = config.fetcher ?? fetch;
+  let token: { value: string; expires: number } | null = null;
+  let pending: Promise<string> | null = null;
+  const cache = new Map<string, { until: number; games: Game[] }>();
+  async function accessToken() {
+    if (token && token.expires > Date.now()) return token.value;
+    if (pending) return pending;
+    pending = (async () => {
+      const r = await send("https://id.twitch.tv/oauth2/token", {
+        method: "POST",
+        body: new URLSearchParams({
+          client_id: config.id,
+          client_secret: config.secret,
+          grant_type: "client_credentials",
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) throw new Error("Twitch authentication failed");
+      const data = await r.json();
+      if (
+        typeof data.access_token !== "string" ||
+        !Number.isFinite(data.expires_in)
+      )
+        throw new Error("Invalid token response");
+      token = {
+        value: data.access_token,
+        expires: Date.now() + Math.max(0, data.expires_in - 60) * 1000,
+      };
+      return token.value;
+    })();
+    try {
+      return await pending;
+    } finally {
+      pending = null;
+    }
+  }
+  const fields =
+    "name,summary,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,genres.name,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,videos.video_id,alternative_names.name,themes.name,game_modes.name,franchises.name,rating,rating_count,release_dates.date,release_dates.region,release_dates.platform.name,similar_games.name,dlcs.name,expansions.name,remakes.name,remasters.name,parent_game.name,version_parent.name";
+  async function request(body: string, refresh = false) {
+    const found = cache.get(body);
+    if (!refresh && found && found.until > Date.now()) return found.games;
+    let response: Response | undefined;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      response = await send("https://api.igdb.com/v4/games", {
+        method: "POST",
+        headers: {
+          "Client-ID": config.id,
+          Authorization: `Bearer ${await accessToken()}`,
+          "Content-Type": "text/plain",
+        },
+        body,
+        cache: "no-store",
+        signal: AbortSignal.timeout(12000),
+      });
+      if (response.status === 401 && attempt === 0) {
+        token = null;
+        continue;
+      }
+      if (
+        (response.status === 429 || response.status >= 500) &&
+        attempt === 0
+      ) {
+        await new Promise((r) => setTimeout(r, 500));
+        continue;
+      }
+      break;
+    }
+    if (!response?.ok) throw new Error("IGDB unavailable");
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error("Invalid catalog response");
+    const games = data.map(mapGame);
+    if (cache.size >= 100) cache.delete(cache.keys().next().value!);
+    cache.set(body, { until: Date.now() + 3600000, games });
+    return games;
+  }
+  return {
+    search(query: string, page = 0) {
+      const safe = query.replace(/[^\p{L}\p{N}\s:.'’\-]/gu, " ").slice(0, 80);
+      return request(
+        `fields ${fields}; ${safe ? `search "${safe}";` : "sort total_rating_count desc; where cover != null;"} limit 24; offset ${Math.min(9999, Math.max(0, Math.floor(page))) * 24};`,
+      );
+    },
+    async game(id: number, refresh = false) {
+      if (!Number.isSafeInteger(id) || id <= 0)
+        throw new Error("Invalid game id");
+      return (
+        (
+          await request(`fields ${fields}; where id = ${id}; limit 1;`, refresh)
+        )[0] ?? null
+      );
+    },
+  };
+}

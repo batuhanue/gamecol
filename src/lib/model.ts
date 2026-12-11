@@ -6,6 +6,8 @@ export const statuses = [
   "paused",
   "wishlist",
   "dropped",
+  "mastered",
+  "replaying",
 ] as const;
 export const statusLabels: Record<Status, string> = {
   playing: "Oynuyorum",
@@ -14,6 +16,8 @@ export const statusLabels: Record<Status, string> = {
   paused: "Ara verdim",
   wishlist: "İstek listem",
   dropped: "Bıraktım",
+  mastered: "%100 tamamladım",
+  replaying: "Tekrar oynuyorum",
 };
 export type Status = (typeof statuses)[number];
 const asset = z
@@ -41,6 +45,44 @@ export const gameSchema = z.object({
   summary: z.string().max(10000),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   developer: z.string().max(150),
+  source: z.enum(["igdb", "demo"]).optional(),
+  fetchedAt: z.string().datetime().optional(),
+  alternativeNames: z.array(z.string().max(200)).max(100).optional(),
+  publisher: z.string().max(300).optional(),
+  themes: z.array(z.string()).max(100).optional(),
+  modes: z.array(z.string()).max(50).optional(),
+  releaseDate: z.string().max(10).nullable().optional(),
+  rating: z.number().min(0).max(100).nullable().optional(),
+  ratingCount: z.number().int().min(0).optional(),
+  releases: z
+    .array(
+      z.object({
+        platform: z.string(),
+        date: z.string().nullable(),
+        region: z.number().optional(),
+      }),
+    )
+    .max(300)
+    .optional(),
+  relations: z
+    .array(
+      z.object({
+        id: z.number().int().positive(),
+        title: z.string().max(200),
+        type: z.enum([
+          "similar",
+          "dlc",
+          "expansion",
+          "remake",
+          "remaster",
+          "parent",
+          "edition",
+        ]),
+      }),
+    )
+    .max(200)
+    .optional(),
+  franchises: z.array(z.string()).max(50).optional(),
   screenshots: z.array(asset).max(12).default([]),
   videoId: z
     .string()
@@ -48,6 +90,42 @@ export const gameSchema = z.object({
     .optional(),
 });
 export type Game = z.infer<typeof gameSchema>;
+export const copySchema = z.object({
+  id: z.string().min(1).max(80),
+  platform: z.string().max(100),
+  ownership: z.enum([
+    "physical",
+    "digital",
+    "subscription",
+    "borrowed",
+    "none",
+    "wishlist",
+  ]),
+  edition: z.string().max(150).default(""),
+  region: z.string().max(80).default(""),
+  originalRelease: z.boolean().default(false),
+  steelbook: z.boolean().default(false),
+  condition: z.string().max(200).default(""),
+  purchasedAt: z.string().max(10).default(""),
+  price: z.number().min(0).max(100000000).nullable().default(null),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .default("TRY"),
+  notes: z.string().max(2000).default(""),
+  items: z
+    .array(
+      z.object({
+        id: z.string().max(80),
+        name: z.string().min(1).max(100),
+        present: z.boolean(),
+        condition: z.string().max(200).default(""),
+      }),
+    )
+    .max(100)
+    .default([]),
+});
+export type OwnedCopy = z.infer<typeof copySchema>;
 export const entrySchema = z.object({
   game: gameSchema,
   status: z.enum(statuses),
@@ -59,6 +137,11 @@ export const entrySchema = z.object({
   spoiler: z.boolean(),
   favorite: z.boolean(),
   updatedAt: z.string().datetime(),
+  copies: z.array(copySchema).max(100).default([]),
+  notes: z.string().max(10000).default(""),
+  progress: z.number().min(0).max(100).nullable().default(null),
+  startedAt: z.string().max(10).default(""),
+  finishedAt: z.string().max(10).default(""),
   physical: z
     .object({
       box: z.boolean(),
@@ -76,41 +159,235 @@ export const awardSchema = z.object({
   year: z.number().int().min(1970).max(2100),
   gameId: z.string().max(80),
 });
+const criterionSchema = z.object({
+  id: z.string().min(1).max(80),
+  name: z.string().min(1).max(100),
+  weight: z.number().positive().max(100),
+});
+export const ceremonyCategorySchema = z.object({
+  id: z.string().min(1).max(80),
+  title: z.string().min(1).max(70),
+  type: z.enum(["goty", "category"]),
+  nominees: z.array(z.string().max(80)).max(500),
+  criteria: z.array(criterionSchema).max(30),
+  evaluations: z
+    .array(
+      z.object({
+        gameId: z.string().max(80),
+        criterionId: z.string().max(80),
+        score: z.number().min(0).max(10),
+      }),
+    )
+    .max(15000),
+  notes: z.string().max(5000),
+  winner: z.string().max(80).nullable(),
+  reason: z.string().max(5000),
+  sealedAt: z.string().datetime().nullable(),
+  revisions: z
+    .array(
+      z.object({
+        gameId: z.string().max(80),
+        reason: z.string().max(5000),
+        sealedAt: z.string().datetime(),
+      }),
+    )
+    .max(100),
+});
+export type CeremonyCategory = z.infer<typeof ceremonyCategorySchema>;
+export const ceremonySchema = z.object({
+  id: z.string().min(1).max(80),
+  year: z.number().int().min(1970).max(2100),
+  categories: z.array(ceremonyCategorySchema).max(100),
+  currentCategory: z.string().max(80).nullable(),
+  stage: z.enum(["draft", "nomination", "evaluation", "reveal", "complete"]),
+});
+export type Ceremony = z.infer<typeof ceremonySchema>;
+const bestSchema = z.object({
+  id: z.string().min(1).max(80),
+  gameId: z.string().max(80),
+  reason: z.string().max(5000),
+  selectedAt: z.string().datetime(),
+  endedAt: z.string().datetime().nullable(),
+});
+const libraryV2 = z.object({
+  schemaVersion: z.literal(2),
+  entries: z.array(entrySchema).max(5000),
+  archivedEntries: z.array(entrySchema).max(5000).default([]),
+  ranking: z.array(z.string().max(80)).max(5000),
+  awards: z.array(awardSchema).max(1000),
+  ceremonies: z.array(ceremonySchema).max(150).default([]),
+  bestHistory: z.array(bestSchema).max(1000).default([]),
+  preferences: z
+    .object({
+      background: z.enum(["dynamic", "aurora", "night"]),
+      motion: z.boolean(),
+      opaque: z.boolean(),
+    })
+    .optional(),
+});
+export type Library = z.infer<typeof libraryV2>;
+export function migrateLibrary(input: unknown): unknown {
+  if (!input || typeof input !== "object") return input;
+  const v = input as Record<string, unknown>;
+  if (v.schemaVersion !== 1 || !Array.isArray(v.entries)) return input;
+  return {
+    ...v,
+    schemaVersion: 2,
+    archivedEntries: [],
+    ceremonies: [],
+    bestHistory: [],
+    entries: ((v.entries as unknown[]) ?? []).map((raw) => {
+      const e = raw as z.input<typeof entrySchema>;
+      if (!e || !e.game) return e;
+      const items = e.physical
+        ? Object.entries(e.physical)
+            .filter(([k]) => k !== "notes")
+            .map(([k, val]) => ({
+              id: k,
+              name: (
+                {
+                  box: "Orijinal kutu",
+                  disc: "Oyun diski",
+                  manual: "Kılavuz",
+                  map: "Harita / ek materyal",
+                } as Record<string, string>
+              )[k],
+              present: val,
+              condition: "",
+            }))
+        : [];
+      return {
+        ...e,
+        copies: e.copies?.length
+          ? e.copies
+          : [
+              {
+                id: `legacy-${e.game.id}`,
+                platform: e.platform,
+                ownership: e.format,
+                items,
+                notes: e.physical?.notes ?? "",
+              },
+            ],
+      };
+    }),
+  };
+}
 export const librarySchema = z
-  .object({
-    schemaVersion: z.literal(1),
-    entries: z.array(entrySchema).max(5000),
-    ranking: z.array(z.string().max(80)).max(5000),
-    awards: z.array(awardSchema).max(300),
-  })
+  .preprocess(migrateLibrary, libraryV2)
   .superRefine((v, ctx) => {
+    const fail = (message: string) => ctx.addIssue({ code: "custom", message });
     const ids = new Set(v.entries.map((e) => e.game.id));
-    if (ids.size !== v.entries.length)
-      ctx.addIssue({
-        code: "custom",
-        message: "Aynı oyun birden fazla kaydedilemez",
-      });
+    const all = [...v.entries, ...v.archivedEntries];
+    const games = new Set(all.map((e) => e.game.id));
+    if (ids.size !== v.entries.length || games.size !== all.length)
+      fail("Tekrarlı oyun kaydı");
+    const igdb = all.map((e) => e.game.igdbId).filter((x) => x !== undefined);
+    if (new Set(igdb).size !== igdb.length) fail("Tekrarlı IGDB kimliği");
     if (
       new Set(v.ranking).size !== v.ranking.length ||
       v.ranking.some((id) => !ids.has(id))
     )
-      ctx.addIssue({ code: "custom", message: "Geçersiz sıralama" });
-    if (v.awards.some((a) => !ids.has(a.gameId)))
-      ctx.addIssue({
-        code: "custom",
-        message: "Ödül oyunu koleksiyonda bulunamadı",
-      });
+      fail("Geçersiz sıralama");
+    if (v.awards.some((a) => !games.has(a.gameId)))
+      fail("Ödül oyunu bulunamadı");
+    if (new Set(v.ceremonies.map((c) => c.year)).size !== v.ceremonies.length)
+      fail("Yılda tek tören olabilir");
+    const unique = (a: string[]) => new Set(a).size === a.length;
+    if (
+      !unique(v.awards.map((a) => a.id)) ||
+      !unique(v.ceremonies.map((c) => c.id))
+    )
+      fail("Tekrarlı kayıt kimliği");
+    for (const e of all)
+      if (
+        !unique(e.copies.map((c) => c.id)) ||
+        e.copies.some((c) => !unique(c.items.map((i) => i.id)))
+      )
+        fail("Tekrarlı kopya veya içerik");
+    for (const c of v.ceremonies) {
+      if (!unique(c.categories.map((k) => k.id))) fail("Tekrarlı kategori");
+      if (
+        c.currentCategory &&
+        !c.categories.some((k) => k.id === c.currentCategory)
+      )
+        fail("Geçersiz tören adımı");
+      for (const k of c.categories) {
+        if (!unique(k.nominees) || k.nominees.some((id) => !games.has(id)))
+          fail("Geçersiz adaylar");
+        if (!unique(k.criteria.map((r) => r.id))) fail("Tekrarlı kriter");
+        if (
+          !unique(k.evaluations.map((e) => e.gameId + ":" + e.criterionId)) ||
+          k.evaluations.some(
+            (e) =>
+              !k.nominees.includes(e.gameId) ||
+              !k.criteria.some((r) => r.id === e.criterionId),
+          )
+        )
+          fail("Geçersiz değerlendirme");
+        if (k.winner && !k.nominees.includes(k.winner))
+          fail("Kazanan adaylar arasından seçilmeli");
+        if (Boolean(k.winner) !== Boolean(k.sealedAt))
+          fail("Kazanan mühürlenmeli");
+        if (k.revisions.some((r) => !games.has(r.gameId)))
+          fail("Geçersiz ödül geçmişi");
+      }
+    }
+    if (
+      v.bestHistory.filter((b) => !b.endedAt).length > 1 ||
+      v.bestHistory.some((b) => !games.has(b.gameId)) ||
+      !unique(v.bestHistory.map((b) => b.id))
+    )
+      fail("Geçersiz Best for Me geçmişi");
   });
-export type Library = z.infer<typeof librarySchema>;
 export const emptyLibrary = (): Library => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   entries: [],
+  archivedEntries: [],
   ranking: [],
   awards: [],
+  ceremonies: [],
+  bestHistory: [],
 });
+export function allEntries(library: Library) {
+  return [...library.entries, ...library.archivedEntries];
+}
+export function mergeLibraries(current: Library, incoming: Library): Library {
+  const entries = new Map(allEntries(current).map((e) => [e.game.id, e]));
+  for (const e of allEntries(incoming))
+    if (!entries.has(e.game.id)) entries.set(e.game.id, e);
+  const active = new Set(
+    [...current.entries, ...incoming.entries].map((e) => e.game.id),
+  );
+  return librarySchema.parse({
+    ...current,
+    entries: [...entries.values()].filter((e) => active.has(e.game.id)),
+    archivedEntries: [...entries.values()].filter(
+      (e) => !active.has(e.game.id),
+    ),
+    ranking: [...new Set([...current.ranking, ...incoming.ranking])],
+    awards: [
+      ...current.awards,
+      ...incoming.awards.filter(
+        (a) => !current.awards.some((b) => b.id === a.id),
+      ),
+    ],
+    ceremonies: [
+      ...current.ceremonies,
+      ...incoming.ceremonies.filter(
+        (c) => !current.ceremonies.some((d) => d.year === c.year),
+      ),
+    ],
+  });
+}
 export function newEntry(game: Game, status: Status = "backlog"): Entry {
   return {
     game,
+    copies: [],
+    notes: "",
+    progress: null,
+    startedAt: "",
+    finishedAt: "",
     status,
     format: "digital",
     platform: game.platforms[0] || "PC",
@@ -130,6 +407,9 @@ export function upsertEntry(library: Library, entry: Entry): Library {
       ? library.entries.map((e) => (e.game.id === entry.game.id ? entry : e))
       : [...library.entries, entry],
     ranking: exists ? library.ranking : [...library.ranking, entry.game.id],
+    archivedEntries: library.archivedEntries.filter(
+      (e) => e.game.id !== entry.game.id,
+    ),
   };
 }
 export function removeEntry(library: Library, id: string): Library {
@@ -137,7 +417,10 @@ export function removeEntry(library: Library, id: string): Library {
     ...library,
     entries: library.entries.filter((e) => e.game.id !== id),
     ranking: library.ranking.filter((x) => x !== id),
-    awards: library.awards.filter((a) => a.gameId !== id),
+    archivedEntries: [
+      ...(library.archivedEntries ?? []).filter((e) => e.game.id !== id),
+      ...library.entries.filter((e) => e.game.id === id),
+    ],
   };
 }
 export function moveRank(ranking: string[], id: string, delta: number) {

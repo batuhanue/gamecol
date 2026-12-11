@@ -166,7 +166,7 @@ function SectionTitle({
     </div>
   );
 }
-export default function Gamecol() {
+export default function Ludex() {
   const store = useLibrary();
   const { library, mode } = store;
   const [page, setPage] = useState<Page>("discover"),
@@ -386,12 +386,12 @@ export default function Gamecol() {
         <button
           className="brand"
           onClick={() => navigate("discover")}
-          aria-label="Gamecol ana sayfa"
+          aria-label="Ludex ana sayfa"
         >
           <span className="brand-icon">
             <Box size={27} strokeWidth={1.5} />
           </span>
-          gamecol<span className="brand-dot">.</span>
+          Ludex<span className="brand-dot">.</span>
         </button>
         <nav className="main-nav glass" aria-label="Ana gezinme">
           {navigation.map(({ id, label, icon: Icon }) => (

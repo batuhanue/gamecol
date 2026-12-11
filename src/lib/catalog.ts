@@ -162,35 +162,36 @@ export const catalog: Game[] = [
   ),
 ];
 export function demoLibrary(): Library {
-  const entries = catalog
-    .slice(0, 8)
-    .map((g, i) => ({
-      ...newEntry(
-        g,
-        (
-          [
-            "playing",
-            "completed",
-            "backlog",
-            "completed",
-            "playing",
-            "backlog",
-            "completed",
-            "paused",
-          ] as const
-        )[i],
-      ),
-      hours: [12, 86, 0, 35, 24, 0, 28, 8][i],
-      rating: [9.5, 10, null, 9, null, null, 9.2, null][i],
-      favorite: i === 0 || i === 1,
-      review:
-        i === 1
-          ? "Dünyası, küçük detayları ve hikâyesiyle uzun süre aklımda kalan bir yolculuk."
-          : "",
-      updatedAt: "2026-01-01T12:00:00.000Z",
-    }));
+  const entries = catalog.slice(0, 8).map((g, i) => ({
+    ...newEntry(
+      g,
+      (
+        [
+          "playing",
+          "completed",
+          "backlog",
+          "completed",
+          "playing",
+          "backlog",
+          "completed",
+          "paused",
+        ] as const
+      )[i],
+    ),
+    hours: [12, 86, 0, 35, 24, 0, 28, 8][i],
+    rating: [9.5, 10, null, 9, null, null, 9.2, null][i],
+    favorite: i === 0 || i === 1,
+    review:
+      i === 1
+        ? "Dünyası, küçük detayları ve hikâyesiyle uzun süre aklımda kalan bir yolculuk."
+        : "",
+    updatedAt: "2026-01-01T12:00:00.000Z",
+  }));
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    archivedEntries: [],
+    ceremonies: [],
+    bestHistory: [],
     entries,
     ranking: entries.map((e) => e.game.id),
     awards: [

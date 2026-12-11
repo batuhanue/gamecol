@@ -23,12 +23,13 @@ test("upsert does not duplicate game or ranking", () => {
   assert.equal(l.ranking.length, 1);
   assert.equal(l.entries[0].rating, 9.4);
 });
-test("remove cascades to ranking and awards without removing other games", () => {
+test("remove preserves reviews and awards in the archive", () => {
   const l = removeEntry(demoLibrary(), "demo-ori");
   assert.ok(!l.ranking.includes("demo-ori"));
-  assert.ok(!l.awards.some((a) => a.gameId === "demo-ori"));
+  assert.ok(l.awards.some((a) => a.gameId === "demo-ori"));
+  assert.equal(l.archivedEntries[0].game.id, "demo-ori");
   assert.equal(l.entries.length, 7);
-  assert.equal(l.awards.length, 1);
+  assert.equal(l.awards.length, 2);
 });
 test("rank changes respect boundaries and immutable input", () => {
   const r = ["a", "b", "c"];
@@ -59,7 +60,7 @@ test("rejects invalid score, unlimited hours, and unsupported future schema", ()
   l.entries[0].hours = -1;
   assert.equal(librarySchema.safeParse(l).success, false);
   assert.equal(
-    librarySchema.safeParse({ ...demoLibrary(), schemaVersion: 2 }).success,
+    librarySchema.safeParse({ ...demoLibrary(), schemaVersion: 99 }).success,
     false,
   );
 });

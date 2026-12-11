@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "Gamecol — Oyunlarının evi",
+  title: "Ludex — Oyunlarının evi",
   description:
     "Keşfet, biriktir, iz bırak. Kişisel oyun koleksiyonun ve sana ait bir Podyum.",
-  applicationName: "Gamecol",
+  applicationName: "Ludex",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/icon.svg" },
 };
