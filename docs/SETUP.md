@@ -23,3 +23,7 @@ Once logged in: use the live IGDB search, add a non-demo game, wait for saved st
 ## Environment / rollback
 
 Preview access requires existing Vercel authentication. Do not weaken deployment protection. Main remains at the preserved release commit. Review build logs and `docs/PROGRESS.md`; no production promotion before explicit approval. For rollback, use the previous deployed code and retain old database schema/backups. A legacy reader cannot automatically read new relational-only changes; export the new collection first.
+
+### Legacy import (only on verified isolated database, or reviewed production cutover)
+
+After migration 003, set `LUDEX_BACKUP_DIR` to an existing private directory outside this checkout and run `node --env-file=.env.local --import tsx scripts/import-legacy.ts`. It writes a private JSON backup with checksum before the atomic version-locked import, never modifies the legacy table, refuses an already populated target, and verifies entry/award/score/review/ranking signatures. If verification reports a mismatch, stop and retain both schemas and the backup. `npm run db:migrate` now uses one locked direct Postgres transaction and checks recorded checksums; no migration runs automatically from requests.

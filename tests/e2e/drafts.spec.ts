@@ -16,7 +16,7 @@ test("stale draft survives reload and does not write cloud", async ({
     r.fulfill({ json: { configured: true, authenticated: true, igdb: true } }),
   );
   await page.route("**/api/library", (r) => {
-    if (r.request().method() === "PUT") {
+    if (["PUT", "PATCH"].includes(r.request().method())) {
       writes++;
       return r.fulfill({ status: 409, json: { error: "conflict" } });
     }
@@ -52,7 +52,7 @@ test("failed save retains pending draft and same-version refresh recovers it", a
     r.fulfill({ json: { configured: true, authenticated: true, igdb: true } }),
   );
   await page.route("**/api/library", (r) => {
-    if (r.request().method() === "PUT") {
+    if (["PUT", "PATCH"].includes(r.request().method())) {
       writes++;
       return r.fulfill({
         status: 503,

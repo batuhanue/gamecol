@@ -384,31 +384,50 @@ export function allEntries(library: Library) {
   return [...library.entries, ...library.archivedEntries];
 }
 export function mergeLibraries(current: Library, incoming: Library): Library {
-  const entries = new Map(allEntries(current).map((e) => [e.game.id, e]));
-  for (const e of allEntries(incoming))
-    if (!entries.has(e.game.id)) entries.set(e.game.id, e);
+  const same = (a: unknown, b: unknown) =>
+    JSON.stringify(a) === JSON.stringify(b);
+  const combine = <T>(a: T[], b: T[], key: (v: T) => string) => {
+    const out = new Map(a.map((x) => [key(x), x]));
+    for (const x of b) {
+      const old = out.get(key(x));
+      if (old && !same(old, x))
+        throw new Error(
+          "Aynı kayıt için farklı veri var. Yedekler korunuyor; önce çakışan kayıtları incele.",
+        );
+      out.set(key(x), x);
+    }
+    return [...out.values()];
+  };
   const active = new Set(
     [...current.entries, ...incoming.entries].map((e) => e.game.id),
   );
+  const entries = combine(
+    allEntries(current),
+    allEntries(incoming),
+    (e) => e.game.id,
+  );
+  if (
+    current.bestHistory.some((b) => !b.endedAt) &&
+    incoming.bestHistory.some((b) => !b.endedAt) &&
+    current.bestHistory.find((b) => !b.endedAt)?.id !==
+      incoming.bestHistory.find((b) => !b.endedAt)?.id
+  )
+    throw new Error("İki farklı aktif Best for Me seçimi var.");
   return librarySchema.parse({
     ...current,
-    entries: [...entries.values()].filter((e) => active.has(e.game.id)),
-    archivedEntries: [...entries.values()].filter(
-      (e) => !active.has(e.game.id),
-    ),
+    entries: entries.filter((e) => active.has(e.game.id)),
+    archivedEntries: entries.filter((e) => !active.has(e.game.id)),
     ranking: [...new Set([...current.ranking, ...incoming.ranking])],
-    awards: [
-      ...current.awards,
-      ...incoming.awards.filter(
-        (a) => !current.awards.some((b) => b.id === a.id),
-      ),
-    ],
-    ceremonies: [
-      ...current.ceremonies,
-      ...incoming.ceremonies.filter(
-        (c) => !current.ceremonies.some((d) => d.year === c.year),
-      ),
-    ],
+    awards: combine(current.awards, incoming.awards, (a) => a.id),
+    ceremonies: combine(current.ceremonies, incoming.ceremonies, (c) =>
+      String(c.year),
+    ),
+    bestHistory: combine(
+      current.bestHistory,
+      incoming.bestHistory,
+      (b) => b.id,
+    ),
+    preferences: current.preferences ?? incoming.preferences,
   });
 }
 export function newEntry(game: Game, status: Status = "backlog"): Entry {
@@ -483,4 +502,54 @@ export function displayGame(game: Game, entry?: Entry): Game {
         cover: a.cover ?? game.cover,
       }
     : game;
+}
+
+export function effectiveCopies(entry: Entry): OwnedCopy[] {
+  if (entry.copies.length) return entry.copies;
+  return [
+    copySchema.parse({
+      id: `legacy-${entry.game.id}`.slice(0, 80),
+      platform: entry.platform,
+      ownership: entry.format,
+      notes: entry.physical?.notes ?? "",
+      items: entry.physical
+        ? (
+            [
+              ["box", "Orijinal kutu"],
+              ["disc", "Oyun diski"],
+              ["manual", "Kılavuz"],
+              ["map", "Harita / ek materyal"],
+            ] as const
+          ).map(([id, name]) => ({
+            id,
+            name,
+            present: entry.physical![id],
+            condition: "",
+          }))
+        : [],
+    }),
+  ];
+}
+export function withCopies(entry: Entry, copies: OwnedCopy[]): Entry {
+  const primary = copies[0];
+  return {
+    ...entry,
+    copies,
+    platform: primary?.platform ?? entry.platform,
+    format:
+      primary &&
+      (["digital", "physical", "subscription"] as string[]).includes(
+        primary.ownership,
+      )
+        ? (primary.ownership as Entry["format"])
+        : entry.format,
+  };
+}
+export function linkCatalogGame(entry: Entry, game: Game): Entry {
+  if (!game.igdbId) throw new Error("IGDB kimliği gerekli");
+  return {
+    ...entry,
+    game: { ...game, id: entry.game.id },
+    updatedAt: new Date().toISOString(),
+  };
 }

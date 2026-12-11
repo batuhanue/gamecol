@@ -35,6 +35,7 @@ import {
   Game,
   allEntries,
   displayGame,
+  effectiveCopies,
   newEntry,
   removeEntry,
   searchGames,
@@ -297,8 +298,10 @@ export default function Ludex() {
           (filter === "all" ||
             (filter === "favorites" && e.favorite) ||
             e.status === filter) &&
-          (platform === "all" || e.platform === platform) &&
-          (format === "all" || e.format === format) &&
+          (platform === "all" ||
+            effectiveCopies(e).some((c) => c.platform === platform)) &&
+          (format === "all" ||
+            effectiveCopies(e).some((c) => c.ownership === format)) &&
           matches.has(e.game.id),
       )
       .sort((a, b) =>
@@ -321,6 +324,11 @@ export default function Ludex() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   function openGame(game: Game) {
+    const same = allEntries(library).find(
+      (e) =>
+        e.game.id === game.id || (game.igdbId && e.game.igdbId === game.igdbId),
+    );
+    if (same) game = same.game;
     setDetail(game);
     setAmbient(game);
     setSearchOpen(false);
@@ -331,6 +339,14 @@ export default function Ludex() {
     history.replaceState({}, "", `?view=${page}`);
   }
   function add(game: Game) {
+    const same = allEntries(library).find(
+      (e) => game.igdbId && e.game.igdbId === game.igdbId,
+    );
+    if (same) {
+      store.update(upsertEntry(library, same));
+      setToast("Mevcut oyun kaydı korundu.");
+      return;
+    }
     const archived = library.archivedEntries.find((e) => e.game.id === game.id);
     store.update(
       upsertEntry(
@@ -857,7 +873,11 @@ export default function Ludex() {
                   >
                     <option value="all">Tüm platformlar</option>
                     {Array.from(
-                      new Set(library.entries.map((e) => e.platform)),
+                      new Set(
+                        library.entries.flatMap((e) =>
+                          effectiveCopies(e).map((c) => c.platform),
+                        ),
+                      ),
                     ).map((p) => (
                       <option key={p}>{p}</option>
                     ))}

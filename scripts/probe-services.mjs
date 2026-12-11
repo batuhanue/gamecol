@@ -112,16 +112,30 @@ async function artwork() {
           state: "MATCH_REVIEW_REQUIRED",
           query: title,
           steamAppId: g?.steamAppId ?? null,
-          candidates: matches
-            .slice(0, 5)
-            .map((c) => ({
-              id: c.id,
-              name: c.name,
-              year: c.release_date
-                ? new Date(c.release_date * 1000).getUTCFullYear()
-                : null,
-            })),
+          candidates: matches.slice(0, 5).map((c) => ({
+            id: c.id,
+            name: c.name,
+            year: c.release_date
+              ? new Date(c.release_date * 1000).getUTCFullYear()
+              : null,
+          })),
         });
+        if (title === "Grand Theft Auto: San Andreas") {
+          const candidate = matches.find(
+            (c) => c.id === 1352 && c.name === title,
+          );
+          if (candidate) {
+            const counts = {};
+            for (const k of ["hero", "logo", "cover"])
+              counts[k] = (await sg.artwork(candidate.id, k)).length;
+            report("steamgriddb", {
+              state: "CANDIDATE_ART_VERIFIED_NOT_AUTO_LINKED",
+              query: title,
+              id: candidate.id,
+              ...counts,
+            });
+          }
+        }
         continue;
       }
       const counts = {};

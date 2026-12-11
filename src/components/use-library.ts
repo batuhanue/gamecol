@@ -14,6 +14,7 @@ import {
   legacyDraftKey,
   makeDraft,
 } from "@/lib/drafts";
+import { entryDelta } from "@/lib/library-delta";
 const localKey = "gamecol.library.v1";
 const savedDraftKey = "gamecol.cloud-conflict.v2";
 type Mode = "demo" | "local" | "cloud";
@@ -46,6 +47,7 @@ export function useLibrary() {
     [syncState, setSyncState] = useState<SyncState>("saved"),
     [lastSaved, setLastSaved] = useState<string | null>(null),
     [hasRecovery, setHasRecovery] = useState(false);
+  const remoteBase = useRef<Library | null>(null);
   const current = useRef(library),
     modeRef = useRef<Mode>("demo"),
     version = useRef(0),
@@ -83,6 +85,7 @@ export function useLibrary() {
       throw new Error("Geçersiz bulut sürümü.");
     if (op !== epoch.current) return;
     version.current = b.version;
+    remoteBase.current = data;
     selectMode("cloud");
     blocked.current = false;
     failed.current = false;
@@ -204,10 +207,15 @@ export function useLibrary() {
       base = version.current,
       op = epoch.current;
     try {
+      const delta = entryDelta(remoteBase.current, snapshot);
       const r = await fetch("/api/library", {
-        method: "PUT",
+        method: delta ? "PATCH" : "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: snapshot, version: base }),
+        body: JSON.stringify(
+          delta
+            ? { ...delta, version: base }
+            : { data: snapshot, version: base },
+        ),
         signal: AbortSignal.timeout(20000),
       });
       const b = await r.json();
@@ -222,6 +230,7 @@ export function useLibrary() {
       if (b.version !== base + 1)
         throw new Error("Sunucu sürüm yanıtı geçersiz.");
       version.current = b.version;
+      remoteBase.current = snapshot;
       failed.current = false;
       setLastSaved(new Date().toISOString());
       if (current.current === snapshot) {
