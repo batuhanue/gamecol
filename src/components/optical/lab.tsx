@@ -262,6 +262,7 @@ export default function OpticalLab() {
                 className="lab-fluid-nav"
                 label="Optik test navigasyonu"
                 active={active}
+                elasticity={m.elasticity}
               >
                 {["Keşfet", "Koleksiyon", "Podyum", "Günlük"].map((t) => (
                   <button

@@ -13,7 +13,10 @@ export default function CrossfadeScene({
   const [layers, setLayers] = useState({ current: src, previous: "" });
   useEffect(() => {
     let cancelled = false;
-    if (!src) return;
+    if (!src) {
+      setLayers({ current: "", previous: "" });
+      return;
+    }
     const img = new Image();
     img.onload = () => {
       if (!cancelled)
@@ -27,6 +30,14 @@ export default function CrossfadeScene({
       cancelled = true;
     };
   }, [src]);
+  useEffect(() => {
+    if (!layers.previous) return;
+    const timer = setTimeout(
+      () => setLayers((l) => ({ ...l, previous: "" })),
+      motion ? timing.atmosphere : 0,
+    );
+    return () => clearTimeout(timer);
+  }, [layers.current, layers.previous, motion]);
   return (
     <>
       {layers.previous && motion && (

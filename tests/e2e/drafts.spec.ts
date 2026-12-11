@@ -73,3 +73,23 @@ test("failed save retains pending draft and same-version refresh recovers it", a
   await expect(page.getByText("Pending review")).toBeVisible();
   expect(writes).toBeGreaterThan(0);
 });
+test("cloud discovery failure does not display demo hero or silently substitute demo results", async ({
+  page,
+}) => {
+  const { emptyLibrary } = await import("../../src/lib/model");
+  await page.route("**/api/auth", (r) =>
+    r.fulfill({ json: { configured: true, authenticated: true, igdb: true } }),
+  );
+  await page.route("**/api/library", (r) =>
+    r.fulfill({ json: { data: emptyLibrary(), version: 0 } }),
+  );
+  await page.route("**/api/games?**", (r) =>
+    r.fulfill({ status: 503, json: { error: "Katalog servis testi" } }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".empty-live")).toContainText(
+    "Katalog servis testi",
+  );
+  await expect(page.locator(".game-shelf .game-card")).toHaveCount(0);
+  await expect(page.locator(".editorial-card")).toHaveCount(0);
+});

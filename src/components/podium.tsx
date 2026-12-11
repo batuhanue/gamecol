@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   allEntries,
+  displayGame,
   Ceremony,
   CeremonyCategory,
   Game,
@@ -71,7 +72,10 @@ export default function Podium({
   const ceremony = library.ceremonies.find((c) => c.year === year),
     category = ceremony?.categories.find((c) => c.id === opened);
   const entries = allEntries(library),
-    game = (id: string) => entries.find((e) => e.game.id === id)?.game;
+    game = (id: string) => {
+      const e = entries.find((e) => e.game.id === id);
+      return e ? displayGame(e.game, e) : undefined;
+    };
   const activeBest = library.bestHistory.find((b) => !b.endedAt),
     best = activeBest && game(activeBest.gameId);
   const winners = ceremony?.categories.filter((c) => c.winner) ?? [];
@@ -304,7 +308,7 @@ export default function Podium({
                 {String(i + 1).padStart(2, "0")}
               </span>
               <button className="rank-game" onClick={() => onOpen(e.game)}>
-                <img src={e.game.cover} alt="" loading="lazy" />
+                <img src={displayGame(e.game, e).cover} alt="" loading="lazy" />
                 <div>
                   <h3>{e.game.title}</h3>
                   <span>{e.game.genre}</span>

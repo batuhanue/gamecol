@@ -18,6 +18,7 @@ import OwnedCopies from "./owned-copies";
 import CatalogLink from "./catalog-link";
 import {
   Entry,
+  Library,
   Game,
   newEntry,
   statuses,
@@ -30,6 +31,9 @@ export default function GameDetail({
   game,
   entry,
   archived = false,
+  cloud = false,
+  syncState,
+  library,
   onClose,
   onSave,
   onRemove,
@@ -37,6 +41,9 @@ export default function GameDetail({
   game: Game;
   entry?: Entry;
   archived?: boolean;
+  cloud?: boolean;
+  syncState?: string;
+  library?: Library;
   onClose: () => void;
   onSave: (e: Entry) => void;
   onRemove: () => void;
@@ -89,7 +96,11 @@ export default function GameDetail({
               <BookmarkPlus size={18} />
             )}{" "}
             {saved
-              ? "Kaydedildi"
+              ? cloud
+                ? syncState === "saved"
+                  ? "Buluta kaydedildi"
+                  : "Yerel taslak"
+                : "Kaydedildi"
               : archived
                 ? "Koleksiyona geri ekle"
                 : entry
@@ -147,6 +158,39 @@ export default function GameDetail({
                   <small>{draft.game.ratingCount ?? 0} oy</small>
                 </div>
               )}
+              {library &&
+                (() => {
+                  const awards = [
+                    ...library.awards
+                      .filter((a) => a.gameId === game.id)
+                      .map((a) => ({ title: a.title, year: a.year })),
+                    ...library.ceremonies.flatMap((c) =>
+                      c.categories
+                        .filter((k) => k.winner === game.id)
+                        .map((k) => ({ title: k.title, year: c.year })),
+                    ),
+                  ];
+                  const best = library.bestHistory.filter(
+                    (b) => b.gameId === game.id,
+                  );
+                  if (!awards.length && !best.length) return null;
+                  return (
+                    <section className="history-summary">
+                      <h3>Ödül arşivi</h3>
+                      {awards.map((a, i) => (
+                        <p key={i}>
+                          🏆 {a.title} · {a.year}
+                        </p>
+                      ))}
+                      {best.map((b) => (
+                        <p key={b.id}>
+                          Best for Me · {b.selectedAt.slice(0, 10)}{" "}
+                          {b.endedAt ? " · Geçmiş seçim" : " · Aktif seçim"}
+                        </p>
+                      ))}
+                    </section>
+                  );
+                })()}
               {draft.game.publisher && (
                 <p className="muted">Yayıncı: {draft.game.publisher}</p>
               )}

@@ -18,12 +18,14 @@ export function FluidNav({
   className,
   label,
   motion = true,
+  elasticity = 1,
 }: {
   active: string;
   children: React.ReactNode;
   className: string;
   label: string;
   motion?: boolean;
+  elasticity?: number;
 }) {
   const nav = useRef<HTMLElement>(null),
     indicator = useRef<HTMLSpanElement>(null),
@@ -49,6 +51,11 @@ export function FluidNav({
       el.style.height = `${a.height}px`;
       el.style.opacity = "1";
     };
+    const elastic = Math.max(0.2, Math.min(1.5, elasticity));
+    const soft = {
+      stiffness: spring.gentle.stiffness / elastic,
+      damping: spring.gentle.damping / Math.sqrt(elastic),
+    };
     const tick = (now: number) => {
       frame.current = 0;
       const a = axis.current;
@@ -57,18 +64,8 @@ export function FluidNav({
         dt = last ? (now - last) / 1000 : 1 / 60;
       last = now;
       const toRight = t.left + t.right > a.left.value + a.right.value;
-      a.left = advance(
-        a.left,
-        t.left,
-        dt,
-        toRight ? spring.gentle : spring.snappy,
-      );
-      a.right = advance(
-        a.right,
-        t.right,
-        dt,
-        toRight ? spring.snappy : spring.gentle,
-      );
+      a.left = advance(a.left, t.left, dt, toRight ? soft : spring.snappy);
+      a.right = advance(a.right, t.right, dt, toRight ? spring.snappy : soft);
       a.top = t.top;
       a.height = t.height;
       paint();
@@ -117,7 +114,7 @@ export function FluidNav({
       if (frame.current) cancelAnimationFrame(frame.current);
       frame.current = 0;
     };
-  }, [active, motion]);
+  }, [active, motion, elasticity]);
   return (
     <nav ref={nav} className={`${className} optical-nav`} aria-label={label}>
       <OpticalSurface material={dockMaterial} />
