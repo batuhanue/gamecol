@@ -1,0 +1,53 @@
+"use client";
+import { useState } from "react";
+export default function SystemHealth() {
+  const [data, setData] = useState<Record<string, string | null> | null>(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  async function check() {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await fetch("/api/health", { cache: "no-store" }),
+        b = await r.json();
+      if (!r.ok) throw new Error(b.error);
+      setData(b);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const labels: Record<string, string> = {
+    version: "Sürüm",
+    commit: "Commit",
+    environment: "Ortam",
+    authentication: "Oturum",
+    neon: "Neon",
+    migration: "Migration",
+    igdb: "IGDB",
+    steamgriddb: "SteamGridDB",
+    lastSaved: "Son bulut kaydı",
+    checkedAt: "Kontrol zamanı",
+  };
+  return (
+    <section className="info-card glass">
+      <h3>Sistem sağlığı</h3>
+      <p className="muted small">
+        Sonuçlar gerçek sunucu sorgularına dayanır; yapılandırma bir bağlantı
+        doğrulaması değildir.
+      </p>
+      <button className="button glass" disabled={busy} onClick={check}>
+        {busy ? "Kontrol ediliyor…" : "Bağlantıları doğrula"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+      {data &&
+        Object.entries(labels).map(([key, label]) => (
+          <div key={key} className="setting-row">
+            <span>{label}</span>
+            <strong>{data[key] ?? "Henüz yok"}</strong>
+          </div>
+        ))}
+    </section>
+  );
+}

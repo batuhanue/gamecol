@@ -13,16 +13,37 @@ import {
   Trash2,
 } from "lucide-react";
 import Dialog from "./dialog";
-import { Entry, Game, newEntry, statuses, statusLabels } from "@/lib/model";
+import ArtworkPicker from "./artwork-picker";
+import OwnedCopies from "./owned-copies";
+import CatalogLink from "./catalog-link";
+import {
+  Entry,
+  Library,
+  Game,
+  newEntry,
+  statuses,
+  statusLabels,
+  displayGame,
+  withCopies,
+  linkCatalogGame,
+} from "@/lib/model";
 export default function GameDetail({
   game,
   entry,
+  archived = false,
+  cloud = false,
+  syncState,
+  library,
   onClose,
   onSave,
   onRemove,
 }: {
   game: Game;
   entry?: Entry;
+  archived?: boolean;
+  cloud?: boolean;
+  syncState?: string;
+  library?: Library;
   onClose: () => void;
   onSave: (e: Entry) => void;
   onRemove: () => void;
@@ -45,10 +66,20 @@ export default function GameDetail({
     <Dialog title={game.title} onClose={onClose} wide>
       <div
         className="detail-cover"
-        style={{ backgroundImage: `url("${game.hero}")` }}
+        style={{
+          backgroundImage: `url("${displayGame(draft.game, draft).hero}")`,
+        }}
       >
         <span className="eyebrow">OYUN DOSYASI</span>
-        <h1>{game.title}</h1>
+        {displayGame(draft.game, draft).logo ? (
+          <img
+            className="detail-game-logo"
+            src={displayGame(draft.game, draft).logo}
+            alt={game.title}
+          />
+        ) : (
+          <h1>{game.title}</h1>
+        )}
         <div className="detail-meta">
           {game.year} <span>•</span> {game.developer} <span>•</span>{" "}
           {game.genre}
@@ -65,10 +96,16 @@ export default function GameDetail({
               <BookmarkPlus size={18} />
             )}{" "}
             {saved
-              ? "Kaydedildi"
-              : entry
-                ? "Değişiklikleri kaydet"
-                : "Koleksiyonuma ekle"}
+              ? cloud
+                ? syncState === "saved"
+                  ? "Buluta kaydedildi"
+                  : "Yerel taslak"
+                : "Kaydedildi"
+              : archived
+                ? "Koleksiyona geri ekle"
+                : entry
+                  ? "Değişiklikleri kaydet"
+                  : "Koleksiyonuma ekle"}
           </button>
           <button
             className={`icon-button glass ${draft.favorite ? "liked" : ""}`}
@@ -97,6 +134,7 @@ export default function GameDetail({
             ["overview", "Genel bakış"],
             ["journal", "Deneyimim"],
             ["ownership", "Kopyam"],
+            ["artwork", "Görseller"],
           ].map(([id, label]) => (
             <button
               key={id}
@@ -112,7 +150,72 @@ export default function GameDetail({
           <div className="overview-grid">
             <div>
               <h3>Bu dünyaya adım at.</h3>
-              <p className="summary">{game.summary}</p>
+              <p className="summary">{draft.game.summary}</p>
+              {draft.game.rating != null && (
+                <div className="info-card glass">
+                  <span>IGDB kullanıcı puanı</span>
+                  <h3>{(draft.game.rating / 10).toFixed(1)} / 10</h3>
+                  <small>{draft.game.ratingCount ?? 0} oy</small>
+                </div>
+              )}
+              {library &&
+                (() => {
+                  const awards = [
+                    ...library.awards
+                      .filter((a) => a.gameId === game.id)
+                      .map((a) => ({ title: a.title, year: a.year })),
+                    ...library.ceremonies.flatMap((c) =>
+                      c.categories
+                        .filter((k) => k.winner === game.id)
+                        .map((k) => ({ title: k.title, year: c.year })),
+                    ),
+                  ];
+                  const best = library.bestHistory.filter(
+                    (b) => b.gameId === game.id,
+                  );
+                  if (!awards.length && !best.length) return null;
+                  return (
+                    <section className="history-summary">
+                      <h3>Ödül arşivi</h3>
+                      {awards.map((a, i) => (
+                        <p key={i}>
+                          🏆 {a.title} · {a.year}
+                        </p>
+                      ))}
+                      {best.map((b) => (
+                        <p key={b.id}>
+                          Best for Me · {b.selectedAt.slice(0, 10)}{" "}
+                          {b.endedAt ? " · Geçmiş seçim" : " · Aktif seçim"}
+                        </p>
+                      ))}
+                    </section>
+                  );
+                })()}
+              {draft.game.publisher && (
+                <p className="muted">Yayıncı: {draft.game.publisher}</p>
+              )}
+              {draft.game.releaseDate && (
+                <p className="muted">Çıkış: {draft.game.releaseDate}</p>
+              )}
+              {draft.game.modes?.length ? (
+                <p className="muted">{draft.game.modes.join(" · ")}</p>
+              ) : null}
+              {draft.game.relations?.length ? (
+                <div className="info-card glass">
+                  <h3>İlişkili oyunlar</h3>
+                  {draft.game.relations.slice(0, 10).map((r) => (
+                    <p key={`${r.type}-${r.id}`}>
+                      <a
+                        href={`https://www.igdb.com/search?type=1&q=${encodeURIComponent(r.title)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {r.title} ↗
+                      </a>
+                    </p>
+                  ))}
+                </div>
+              ) : null}
               <div className="tags">
                 {game.platforms.map((p) => (
                   <span className="tag" key={p}>
@@ -176,6 +279,45 @@ export default function GameDetail({
         )}
         {tab === "journal" && (
           <div className="form-grid">
+            <label>
+              İlerleme (%)
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={draft.progress ?? ""}
+                onChange={(e) =>
+                  patch({
+                    progress:
+                      e.target.value === "" ? null : Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+            <label>
+              Başlama tarihi
+              <input
+                type="date"
+                value={draft.startedAt}
+                onChange={(e) => patch({ startedAt: e.target.value })}
+              />
+            </label>
+            <label>
+              Bitirme tarihi
+              <input
+                type="date"
+                value={draft.finishedAt}
+                onChange={(e) => patch({ finishedAt: e.target.value })}
+              />
+            </label>
+            <label className="full">
+              Kişisel notlar
+              <textarea
+                maxLength={10000}
+                value={draft.notes}
+                onChange={(e) => patch({ notes: e.target.value })}
+              />
+            </label>
             <label>
               Oyun durumum
               <select
@@ -257,96 +399,32 @@ export default function GameDetail({
           </div>
         )}
         {tab === "ownership" && (
-          <div className="form-grid">
-            <label>
-              Sahiplik türü
-              <select
-                value={draft.format}
-                onChange={(e) =>
-                  patch({ format: e.target.value as Entry["format"] })
-                }
-              >
-                <option value="digital">Dijital</option>
-                <option value="physical">Fiziksel</option>
-                <option value="subscription">Abonelik erişimi</option>
-              </select>
-            </label>
-            <label>
-              Platform
-              <select
-                value={draft.platform}
-                onChange={(e) => patch({ platform: e.target.value })}
-              >
-                {Array.from(new Set([...game.platforms, draft.platform])).map(
-                  (p) => (
-                    <option key={p}>{p}</option>
-                  ),
-                )}
-              </select>
-            </label>
-            {draft.format === "physical" && (
-              <div className="full physical">
-                <h3>
-                  <Disc3 size={20} /> Kutunun içindekiler
-                </h3>
-                <p className="muted">
-                  Orijinal baskını, bütün parçalarıyla hatırla.
-                </p>
-                <div className="physical-checks">
-                  {(
-                    [
-                      ["box", "Orijinal kutu"],
-                      ["disc", "Oyun diski"],
-                      ["manual", "Kılavuz"],
-                      ["map", "Harita / ek materyal"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <label key={key} className="check-label">
-                      <input
-                        type="checkbox"
-                        checked={draft.physical?.[key] ?? false}
-                        onChange={(e) =>
-                          patch({
-                            physical: {
-                              box: false,
-                              disc: false,
-                              manual: false,
-                              map: false,
-                              notes: "",
-                              ...draft.physical,
-                              [key]: e.target.checked,
-                            },
-                          })
-                        }
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-                <label>
-                  Koleksiyoner notu
-                  <textarea
-                    rows={3}
-                    maxLength={1000}
-                    value={draft.physical?.notes ?? ""}
-                    placeholder="Baskı, bölge, kondisyon, eksik parçalar…"
-                    onChange={(e) =>
-                      patch({
-                        physical: {
-                          box: false,
-                          disc: false,
-                          manual: false,
-                          map: false,
-                          ...draft.physical,
-                          notes: e.target.value,
-                        },
-                      })
-                    }
-                  />
-                </label>
-              </div>
+          <OwnedCopies
+            entry={draft}
+            game={draft.game}
+            onChange={(copies) => {
+              setDraft(withCopies(draft, copies));
+              setSaved(false);
+            }}
+          />
+        )}
+        {tab === "artwork" && (
+          <>
+            {!draft.game.igdbId && (
+              <CatalogLink
+                game={draft.game}
+                onSelect={(g) => {
+                  setDraft(linkCatalogGame(draft, g));
+                  setSaved(false);
+                }}
+              />
             )}
-          </div>
+            <ArtworkPicker
+              game={draft.game}
+              value={draft.artwork}
+              onChange={(artwork) => patch({ artwork })}
+            />
+          </>
         )}
         <div className="detail-footer">
           <span className="muted small">
@@ -363,6 +441,7 @@ export default function GameDetail({
             )}
           </span>
           {entry &&
+            !archived &&
             (remove ? (
               <div className="inline-confirm">
                 <span>

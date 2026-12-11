@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import { authenticated, sameOrigin } from "@/lib/auth";
+import { apiError } from "@/lib/api-errors";
+import { databaseError, ServiceError } from "@/lib/service-errors";
 import { db, cloudReady } from "@/lib/db";
-import { emptyLibrary, librarySchema } from "@/lib/model";
+import {
+  emptyLibrary,
+  librarySchema,
+  entrySchema,
+  upsertEntry,
+  removeEntry,
+} from "@/lib/model";
 export const runtime = "nodejs";
 export async function GET() {
   if (!(await authenticated()))
@@ -10,15 +18,12 @@ export async function GET() {
     return NextResponse.json({ error: "Bulut hazır değil." }, { status: 503 });
   try {
     const rows =
-      await db()`SELECT ludex.read_library('owner') AS data,version FROM ludex.users WHERE id='owner'`;
+      await db()`SELECT ludex.read_library('owner') AS data,version,updated_at FROM ludex.users WHERE id='owner'`;
     return NextResponse.json(rows[0] || { data: emptyLibrary(), version: 0 }, {
       headers: { "Cache-Control": "no-store" },
     });
-  } catch {
-    return NextResponse.json(
-      { error: "Koleksiyon okunamadı." },
-      { status: 503 },
-    );
+  } catch (e) {
+    return apiError(databaseError(e));
   }
 }
 export async function PUT(request: Request) {
@@ -65,14 +70,82 @@ export async function PUT(request: Request) {
     if ((error as { code?: string }).code === "40001")
       return NextResponse.json(
         {
+          code: "VERSION_CONFLICT",
           error:
             "Koleksiyon başka bir cihazda değişti. Yerel taslağın korundu; buluttan yeniden yükle.",
         },
         { status: 409 },
       );
-    return NextResponse.json(
-      { error: "Kaydedilemedi. Yerel kopyan korunuyor; tekrar dene." },
-      { status: 503 },
-    );
+    return apiError(databaseError(error));
+  }
+}
+
+export async function PATCH(request: Request) {
+  if (!sameOrigin(request))
+    return apiError(new ServiceError("FORBIDDEN", 403, "Geçersiz kaynak."));
+  if (!(await authenticated()))
+    return apiError(new ServiceError("AUTH_REQUIRED", 401, "Oturum gerekli."));
+  try {
+    const raw = await request.text();
+    if (Buffer.byteLength(raw) > 3000000)
+      return apiError(
+        new ServiceError("VALIDATION_ERROR", 413, "İstek çok büyük."),
+      );
+    const body = JSON.parse(raw),
+      parsed = entrySchema.safeParse(body.entry);
+    if (
+      !parsed.success ||
+      !Number.isSafeInteger(body.version) ||
+      body.version < 0 ||
+      typeof body.active !== "boolean" ||
+      !Array.isArray(body.ranking)
+    )
+      return apiError(
+        new ServiceError("VALIDATION_ERROR", 400, "Geçersiz oyun kaydı."),
+      );
+    const sql = db();
+    const rows =
+      await sql`SELECT ludex.read_library('owner') data,version FROM ludex.users WHERE id='owner'`;
+    const actual = rows[0]?.version ?? 0;
+    if (Number(actual) !== body.version)
+      return apiError(
+        new ServiceError(
+          "VERSION_CONFLICT",
+          409,
+          "Başka cihazda değişiklik var.",
+        ),
+      );
+    const current = librarySchema.parse(rows[0]?.data ?? emptyLibrary());
+    let modified = upsertEntry(current, parsed.data);
+    if (!body.active) modified = removeEntry(modified, parsed.data.game.id);
+    const verified = librarySchema.safeParse({
+      ...modified,
+      ranking: body.ranking,
+    });
+    if (!verified.success)
+      return apiError(
+        new ServiceError(
+          "VALIDATION_ERROR",
+          400,
+          "Oyun kimliği veya sıralama çakışıyor.",
+        ),
+      );
+    const result =
+      await sql`SELECT ludex.patch_entry('owner',${body.version},${JSON.stringify(parsed.data)}::jsonb,${body.active},${JSON.stringify(body.ranking)}::jsonb) version`;
+    return NextResponse.json({ version: Number(result[0].version) });
+  } catch (e) {
+    if ((e as { code?: string }).code === "40001")
+      return apiError(
+        new ServiceError(
+          "VERSION_CONFLICT",
+          409,
+          "Başka cihazda değişiklik var.",
+        ),
+      );
+    if (e instanceof SyntaxError)
+      return apiError(
+        new ServiceError("VALIDATION_ERROR", 400, "Geçersiz JSON."),
+      );
+    return apiError(databaseError(e));
   }
 }

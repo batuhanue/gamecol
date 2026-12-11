@@ -1,82 +1,304 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { demoLibrary } from "@/lib/catalog";
-import { emptyLibrary, Library, librarySchema } from "@/lib/model";
+import {
+  emptyLibrary,
+  Library,
+  librarySchema,
+  mergeLibraries,
+} from "@/lib/model";
+import {
+  assessDraft,
+  draftKey,
+  draftSchema,
+  legacyDraftKey,
+  makeDraft,
+} from "@/lib/drafts";
+import { entryDelta } from "@/lib/library-delta";
 const localKey = "gamecol.library.v1";
+const savedDraftKey = "gamecol.cloud-conflict.v2";
+type Mode = "demo" | "local" | "cloud";
+type SyncState =
+  | "saved"
+  | "pending"
+  | "saving"
+  | "offline"
+  | "failed"
+  | "conflict";
+function download(data: unknown, name: string) {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 export function useLibrary() {
   const [library, setLibrary] = useState<Library>(demoLibrary),
     [ready, setReady] = useState(false),
-    [mode, setMode] = useState<"demo" | "local" | "cloud">("demo"),
+    [mode, setMode] = useState<Mode>("demo"),
     [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
     [dirty, setDirty] = useState(false),
     [configured, setConfigured] = useState(false),
-    [igdb, setIgdb] = useState(false);
-  const version = useRef(0),
-    current = useRef(library),
-    modeRef = useRef(mode);
-  current.current = library;
-  modeRef.current = mode;
+    [igdb, setIgdb] = useState(false),
+    [syncState, setSyncState] = useState<SyncState>("saved"),
+    [lastSaved, setLastSaved] = useState<string | null>(null),
+    [hasRecovery, setHasRecovery] = useState(false);
+  const remoteBase = useRef<Library | null>(null);
+  const current = useRef(library),
+    modeRef = useRef<Mode>("demo"),
+    version = useRef(0),
+    flight = useRef(false),
+    pending = useRef(false),
+    blocked = useRef(false),
+    failed = useRef(false),
+    epoch = useRef(0);
+  const replace = useCallback((next: Library) => {
+    current.current = next;
+    setLibrary(next);
+  }, []);
+  const selectMode = useCallback((next: Mode) => {
+    modeRef.current = next;
+    setMode(next);
+  }, []);
+  const persistDraft = useCallback((next: Library, base: number) => {
+    try {
+      localStorage.setItem(draftKey, JSON.stringify(makeDraft(next, base)));
+      return true;
+    } catch {
+      setError(
+        "Yerel taslak saklanamadı. Yedeğini indir; kayıt başarıyla tamamlanana kadar bu sayfayı kapatma.",
+      );
+      return false;
+    }
+  }, []);
+  const hydrateCloud = useCallback(async () => {
+    const op = ++epoch.current;
+    const r = await fetch("/api/library", { cache: "no-store" });
+    const b = await r.json();
+    if (!r.ok) throw new Error(b.error || "Bulut koleksiyonu yüklenemedi.");
+    const data = librarySchema.parse(b.data);
+    if (!Number.isSafeInteger(b.version) || b.version < 0)
+      throw new Error("Geçersiz bulut sürümü.");
+    if (op !== epoch.current) return;
+    version.current = b.version;
+    remoteBase.current = data;
+    selectMode("cloud");
+    blocked.current = false;
+    failed.current = false;
+    pending.current = false;
+    setDirty(false);
+    setSyncState("saved");
+    setLastSaved(b.updated_at ?? null);
+    let raw: string | null = null;
+    try {
+      raw = localStorage.getItem(draftKey);
+      setHasRecovery(
+        !!(
+          raw ||
+          localStorage.getItem(savedDraftKey) ||
+          localStorage.getItem(legacyDraftKey)
+        ),
+      );
+    } catch {
+      setError("Tarayıcı taslaklarına erişilemiyor.");
+    }
+    const draft = assessDraft(raw, b.version);
+    if (draft.state === "resume" || draft.state === "conflict") {
+      replace(draft.draft.data);
+      pending.current = true;
+      setDirty(true);
+      blocked.current = draft.state === "conflict";
+      setSyncState(blocked.current ? "conflict" : "pending");
+      setError(
+        blocked.current
+          ? "Başka cihazda değişiklik var. Yerel taslak korunuyor. Taslağı dışa aktar veya Hesap bölümünden buluta dön."
+          : "Kaydedilmemiş taslak kurtarıldı.",
+      );
+    } else {
+      replace(data);
+      if (draft.state === "invalid") {
+        blocked.current = true;
+        setSyncState("conflict");
+        setError(
+          "Eski taslak okunamadı. Üzerine yazılmadı; önce kurtarma dosyasını indir.",
+        );
+      } else setError("");
+    }
+  }, [replace, selectMode]);
   useEffect(() => {
+    let cancelled = false;
     try {
       const raw = localStorage.getItem(localKey);
       if (raw) {
-        const parsed = librarySchema.safeParse(JSON.parse(raw));
-        if (parsed.success) {
-          setLibrary(parsed.data);
-          setMode("local");
-        } else
-          setError(
-            "Kayıtlı koleksiyon okunamadı. Orijinal veriye dokunulmadı.",
-          );
+        replace(librarySchema.parse(JSON.parse(raw)));
+        selectMode("local");
       }
     } catch {
-      setError(
-        "Tarayıcı kaydına erişilemiyor. Dışa aktararak yedek alabilirsin.",
-      );
+      setError("Yerel kayıt okunamadı. Orijinal veriye dokunulmadı.");
     }
     setReady(true);
-    fetch("/api/auth")
+    fetch("/api/auth", { cache: "no-store" })
       .then((r) => r.json())
       .then(async (a) => {
+        if (cancelled) return;
         setConfigured(a.configured);
         setIgdb(a.igdb);
-        if (a.authenticated) {
-          const r = await fetch("/api/library");
-          if (!r.ok) throw new Error("Bulut koleksiyonu yüklenemedi.");
-          const b = await r.json();
-          const p = librarySchema.parse(b.data);
-          setLibrary(p);
-          version.current = b.version;
-          setMode("cloud");
-        }
+        if (a.authenticated) await hydrateCloud();
       })
-      .catch(() =>
-        setError(
-          "Bulut bağlantısı kontrol edilemedi. Yerel koleksiyon kullanılabilir.",
-        ),
-      );
-  }, []);
+      .catch(() => {
+        if (!cancelled)
+          setError(
+            "Bulut bağlantısı kontrol edilemedi. Yerel koleksiyon kullanılabilir.",
+          );
+      });
+    return () => {
+      cancelled = true;
+      epoch.current++;
+    };
+  }, [hydrateCloud, replace, selectMode]);
   function update(next: Library) {
     const checked = librarySchema.safeParse(next);
     if (!checked.success) {
       setError("Koleksiyon değişikliği geçerli değil.");
       return;
     }
-    setLibrary(checked.data);
-    setDirty(true);
-    const nextMode = modeRef.current === "demo" ? "local" : modeRef.current;
-    setMode(nextMode);
-    try {
-      localStorage.setItem(
-        nextMode === "cloud" ? "gamecol.cloud-draft.v1" : localKey,
-        JSON.stringify(checked.data),
-      );
-    } catch {
-      setError("Tarayıcı kaydı dolu veya kapalı. Koleksiyonunu dışa aktar.");
+    if (modeRef.current === "cloud" && blocked.current) {
+      setError("Çatışma çözülmeden taslağı değiştiremezsin. Önce yedeğini al.");
+      return;
+    }
+    replace(checked.data);
+    if (modeRef.current === "cloud") {
+      pending.current = true;
+      failed.current = false;
+      setDirty(true);
+      setSyncState(navigator.onLine ? "pending" : "offline");
+      persistDraft(checked.data, version.current);
+    } else {
+      selectMode("local");
+      try {
+        localStorage.setItem(localKey, JSON.stringify(checked.data));
+        setError("");
+      } catch {
+        setError("Tarayıcı kaydı dolu veya kapalı. Koleksiyonunu dışa aktar.");
+      }
     }
   }
+  const sync = useCallback(async () => {
+    if (
+      modeRef.current !== "cloud" ||
+      flight.current ||
+      !pending.current ||
+      blocked.current
+    )
+      return;
+    if (!navigator.onLine) {
+      setSyncState("offline");
+      return;
+    }
+    flight.current = true;
+    setSaving(true);
+    setSyncState("saving");
+    setError("");
+    const snapshot = current.current,
+      base = version.current,
+      op = epoch.current;
+    try {
+      const delta = entryDelta(remoteBase.current, snapshot);
+      const r = await fetch("/api/library", {
+        method: delta ? "PATCH" : "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          delta
+            ? { ...delta, version: base }
+            : { data: snapshot, version: base },
+        ),
+        signal: AbortSignal.timeout(20000),
+      });
+      const b = await r.json();
+      if (op !== epoch.current) return;
+      if (!r.ok) {
+        if (r.status === 409) {
+          blocked.current = true;
+          setSyncState("conflict");
+        }
+        throw new Error(b.error || "Bulut kaydı başarısız.");
+      }
+      if (b.version !== base + 1)
+        throw new Error("Sunucu sürüm yanıtı geçersiz.");
+      version.current = b.version;
+      remoteBase.current = snapshot;
+      failed.current = false;
+      setLastSaved(new Date().toISOString());
+      if (current.current === snapshot) {
+        pending.current = false;
+        setDirty(false);
+        setSyncState("saved");
+        try {
+          const raw = localStorage.getItem(draftKey);
+          const stored = raw ? draftSchema.safeParse(JSON.parse(raw)) : null;
+          if (
+            stored?.success &&
+            stored.data.baseVersion === base &&
+            JSON.stringify(stored.data.data) === JSON.stringify(snapshot)
+          )
+            localStorage.removeItem(draftKey);
+        } catch {
+          setError("Kayıt başarılı, yerel taslak temizlenemedi.");
+        }
+      } else {
+        persistDraft(current.current, version.current);
+        setSyncState("pending");
+      }
+    } catch (e) {
+      if (op === epoch.current) {
+        failed.current = true;
+        setError((e as Error).message + " Yerel taslak korunuyor.");
+        if (!blocked.current)
+          setSyncState(navigator.onLine ? "failed" : "offline");
+      }
+    } finally {
+      flight.current = false;
+      setSaving(false);
+    }
+  }, [persistDraft]);
+  useEffect(() => {
+    if (
+      mode !== "cloud" ||
+      !dirty ||
+      saving ||
+      blocked.current ||
+      failed.current ||
+      syncState === "offline"
+    )
+      return;
+    const timer = setTimeout(() => void sync(), 800);
+    return () => clearTimeout(timer);
+  }, [mode, dirty, library, saving, syncState, sync]);
+  useEffect(() => {
+    const online = () => {
+      if (modeRef.current === "cloud" && pending.current && !blocked.current) {
+        failed.current = false;
+        setSyncState("pending");
+        void sync();
+      }
+    };
+    const offline = () => {
+      if (modeRef.current === "cloud" && pending.current)
+        setSyncState("offline");
+    };
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
+    return () => {
+      window.removeEventListener("online", online);
+      window.removeEventListener("offline", offline);
+    };
+  }, [sync]);
   async function login(password: string) {
+    if (flight.current) return;
     setSaving(true);
     setError("");
     try {
@@ -87,7 +309,7 @@ export function useLibrary() {
       });
       const b = await r.json();
       if (!r.ok) throw new Error(b.error);
-      await loadCloud();
+      await hydrateCloud();
     } catch (e) {
       setError((e as Error).message);
       throw e;
@@ -96,73 +318,87 @@ export function useLibrary() {
     }
   }
   async function loadCloud() {
-    const r = await fetch("/api/library");
-    const b = await r.json();
-    if (!r.ok) throw new Error(b.error);
-    setLibrary(librarySchema.parse(b.data));
-    version.current = b.version;
-    setMode("cloud");
-    setDirty(false);
-    setError("");
-  }
-  async function sync() {
-    setSaving(true);
-    setError("");
-    const snapshot = current.current;
-    try {
-      const r = await fetch("/api/library", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: snapshot, version: version.current }),
-      });
-      const b = await r.json();
-      if (!r.ok) throw new Error(b.error);
-      version.current = b.version;
-      if (current.current === snapshot) setDirty(false);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setSaving(false);
+    if (flight.current)
+      throw new Error("Kayıt sürüyor; tamamlanınca tekrar dene.");
+    if (modeRef.current !== "cloud") throw new Error("Önce giriş yap.");
+    if (pending.current || blocked.current) {
+      try {
+        const raw = localStorage.getItem(draftKey);
+        if (raw) {
+          const prior = localStorage.getItem(savedDraftKey);
+          if (prior && prior !== raw)
+            localStorage.setItem(
+              `${savedDraftKey}.${crypto.randomUUID()}`,
+              prior,
+            );
+          localStorage.setItem(savedDraftKey, raw);
+          localStorage.removeItem(draftKey);
+          setHasRecovery(true);
+        }
+      } catch {
+        throw new Error("Taslağı koruyamadım. Bulut yüklenmedi.");
+      }
     }
+    await hydrateCloud();
   }
   async function logout() {
+    if (flight.current)
+      throw new Error("Kayıt sürüyor; tamamlanınca tekrar dene.");
+    if (
+      modeRef.current === "cloud" &&
+      pending.current &&
+      !blocked.current &&
+      !persistDraft(current.current, version.current)
+    )
+      throw new Error("Taslak güvenle saklanmadı. Önce dışa aktar.");
     const r = await fetch("/api/auth", { method: "DELETE" });
-    if (!r.ok) {
-      setError("Çıkış yapılamadı. Tekrar dene.");
-      return;
-    }
+    if (!r.ok) throw new Error("Çıkış yapılamadı.");
+    epoch.current++;
     try {
       const raw = localStorage.getItem(localKey);
-      setLibrary(raw ? librarySchema.parse(JSON.parse(raw)) : emptyLibrary());
+      replace(raw ? librarySchema.parse(JSON.parse(raw)) : emptyLibrary());
     } catch {
-      setLibrary(emptyLibrary());
+      replace(emptyLibrary());
     }
-    setMode("local");
+    selectMode("local");
+    pending.current = false;
+    blocked.current = false;
+    failed.current = false;
     setDirty(false);
+    setHasRecovery(false);
+    setError("");
+    setSyncState("saved");
   }
   function exportData() {
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(current.current, null, 2)], {
-        type: "application/json",
-      }),
+    download(
+      { ...current.current, exportedAt: new Date().toISOString() },
+      `gamecol-${new Date().toISOString().slice(0, 10)}.json`,
     );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `gamecol-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  async function importData(file: File) {
+  async function importData(file: File, merge = false) {
     if (file.size > 3000000) throw new Error("Dosya en fazla 3 MB olabilir.");
-    const parsed = librarySchema.safeParse(JSON.parse(await file.text()));
-    if (!parsed.success) throw new Error("Geçerli bir Gamecol yedeği seç.");
-    update(parsed.data);
+    const parsed = librarySchema.parse(JSON.parse(await file.text()));
+    if (blocked.current) throw new Error("Önce bulut durumunu yükle.");
+    if (!merge) exportData();
+    update(merge ? mergeLibraries(current.current, parsed) : parsed);
   }
   function restoreDraft() {
+    if (modeRef.current !== "cloud") return;
     try {
-      const raw = localStorage.getItem("gamecol.cloud-draft.v1");
+      const raw =
+        localStorage.getItem(draftKey) ||
+        localStorage.getItem(savedDraftKey) ||
+        localStorage.getItem(legacyDraftKey);
       if (!raw) throw new Error("Bu cihazda taslak bulunamadı.");
-      update(librarySchema.parse(JSON.parse(raw)));
+      const parsed = JSON.parse(raw),
+        result = draftSchema.safeParse(parsed);
+      download(
+        result.success ? result.data.data : parsed,
+        `gamecol-recovery-${new Date().toISOString().slice(0, 10)}.json`,
+      );
+      setError(
+        "Kurtarma dosyası indirildi. Bulut kaydına otomatik uygulanmadı.",
+      );
     } catch (e) {
       setError((e as Error).message);
     }
@@ -185,5 +421,8 @@ export function useLibrary() {
     exportData,
     importData,
     restoreDraft,
+    syncState,
+    lastSaved,
+    hasRecovery,
   };
 }

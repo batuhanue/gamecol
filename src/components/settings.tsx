@@ -11,8 +11,9 @@ import {
   Upload,
 } from "lucide-react";
 import Dialog from "./dialog";
+import SystemHealth from "./system-health";
 import { useLibrary } from "./use-library";
-import { emptyLibrary } from "@/lib/model";
+import { emptyLibrary, librarySchema, Library } from "@/lib/model";
 export type Appearance = {
   background: "dynamic" | "aurora" | "night";
   motion: boolean;
@@ -32,7 +33,8 @@ export default function Settings({
   const [tab, setTab] = useState("appearance"),
     [password, setPassword] = useState(""),
     [message, setMessage] = useState(""),
-    [confirm, setConfirm] = useState("");
+    [confirm, setConfirm] = useState(""),
+    [backup, setBackup] = useState<{ file: File; data: Library } | null>(null);
   const upload = useRef<HTMLInputElement>(null);
   async function action(fn: () => Promise<void>) {
     try {
@@ -141,7 +143,8 @@ export default function Settings({
               <h3>Koleksiyonun seninle kalsın.</h3>
               <p className="muted">
                 Oyunlarını, incelemelerini, sıralamanı ve ödüllerini JSON olarak
-                yedekle. İçe aktarma mevcut koleksiyonun yerine geçer.
+                yedekle. Dosyayı doğruladıktan sonra birleştir veya tamamen
+                değiştir.
               </p>
               <div className="button-row">
                 <button className="button primary" onClick={store.exportData}>
@@ -149,7 +152,7 @@ export default function Settings({
                 </button>
                 <button
                   className="button glass"
-                  onClick={() => setConfirm("import")}
+                  onClick={() => upload.current?.click()}
                 >
                   <Upload size={17} /> İçe aktar
                 </button>
@@ -159,14 +162,77 @@ export default function Settings({
                 hidden
                 type="file"
                 accept="application/json,.json"
-                onChange={(e) => {
+                onChange={async (e) => {
                   const file = e.target.files?.[0];
-                  if (file) action(() => store.importData(file));
                   e.target.value = "";
-                  setConfirm("");
+                  if (!file) return;
+                  try {
+                    if (file.size > 3000000) throw Error("Yedek çok büyük.");
+                    setBackup({
+                      file,
+                      data: librarySchema.parse(JSON.parse(await file.text())),
+                    });
+                    setMessage("");
+                  } catch {
+                    setMessage(
+                      "Yedek geçersiz; mevcut kayıtlar değiştirilmedi.",
+                    );
+                  }
                 }}
               />
             </div>
+            {backup && (
+              <div className="info-card glass">
+                <h3>İçe aktarma önizlemesi</h3>
+                <p>
+                  {backup.data.entries.length} aktif oyun ·{" "}
+                  {backup.data.archivedEntries.length} arşiv ·{" "}
+                  {backup.data.ceremonies.length} tören ·{" "}
+                  {backup.data.awards.length} eski ödül ·{" "}
+                  {backup.data.bestHistory.length} Best for Me kaydı
+                </p>
+                <div className="button-row">
+                  <button
+                    className="button primary"
+                    onClick={() =>
+                      action(async () => {
+                        await store.importData(backup.file, true);
+                        setBackup(null);
+                      })
+                    }
+                  >
+                    Birleştir
+                  </button>
+                  <button
+                    className="button glass"
+                    onClick={() => {
+                      if (confirm !== "replace") {
+                        setConfirm("replace");
+                        return;
+                      }
+                      action(async () => {
+                        await store.importData(backup.file, false);
+                        setBackup(null);
+                        setConfirm("");
+                      });
+                    }}
+                  >
+                    {confirm === "replace"
+                      ? "Yedek al ve değiştir"
+                      : "Tamamen değiştir"}
+                  </button>
+                  <button
+                    className="text-button"
+                    onClick={() => {
+                      setBackup(null);
+                      setConfirm("");
+                    }}
+                  >
+                    Vazgeç
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="setting-row">
               <div>
                 <strong>Boş koleksiyonla başla</strong>
@@ -183,22 +249,22 @@ export default function Settings({
               <div className="setting-row">
                 <div>
                   <strong>Kaydedilmemiş taslağı kurtar</strong>
-                  <p>Bu cihazdaki son bulut düzenlemesini yükle.</p>
+                  <p>Kaydedilmemiş veya çakışan taslağı JSON olarak indir.</p>
                 </div>
                 <button
                   className="text-button"
                   onClick={() => {
                     store.restoreDraft();
                     setMessage(
-                      "Varsa taslak yüklendi. Buluta kaydetmeden önce kontrol et.",
+                      "Kurtarma dosyası bulut verisinin üzerine yazılmaz.",
                     );
                   }}
                 >
-                  Kurtar
+                  Taslağı indir
                 </button>
               </div>
             )}
-            {confirm && (
+            {confirm === "empty" && (
               <div className="confirmation">
                 <p>
                   {confirm === "empty"
@@ -210,6 +276,7 @@ export default function Settings({
                     className="button primary"
                     onClick={() => {
                       if (confirm === "empty") {
+                        store.exportData();
                         store.update(emptyLibrary());
                         setConfirm("");
                         setMessage("Koleksiyonun yeni oyunlara hazır.");
@@ -244,6 +311,7 @@ export default function Settings({
             </div>
             {store.mode === "cloud" ? (
               <>
+                <SystemHealth />
                 <div className="button-row">
                   <button
                     className="button primary"
