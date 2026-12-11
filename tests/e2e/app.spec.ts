@@ -1,0 +1,142 @@
+import { test, expect } from "@playwright/test";
+test("collection edits persist, ranking moves, awards are custom", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Oyunu keşfet", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Oyunu keşfet", exact: true }).click();
+  await page.getByRole("tab", { name: "Deneyimim" }).click();
+  await page
+    .getByRole("textbox", { name: "Bu oyun sende ne bıraktı?" })
+    .fill("Test yolculuğu — kaydedilen kişisel inceleme.");
+  await page
+    .getByRole("spinbutton", { name: "Oynama sürem (saat)" })
+    .fill("15");
+  await page.getByRole("tab", { name: "Kopyam" }).click();
+  await page.getByLabel("Sahiplik türü").selectOption("physical");
+  await page.getByLabel("Orijinal kutu").check();
+  await page.getByRole("button", { name: "Değişiklikleri kaydet" }).click();
+  await page.getByRole("button", { name: "Kapat", exact: true }).click();
+  await page.reload();
+  await page
+    .getByRole("navigation", { name: "Ana gezinme" })
+    .getByRole("button", { name: "Günlük", exact: true })
+    .click();
+  await expect(
+    page.getByText("Test yolculuğu — kaydedilen kişisel inceleme."),
+  ).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Ana gezinme" })
+    .getByRole("button", { name: "Podyum", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Red Dead Redemption 2 yukarı" })
+    .click();
+  await expect(page.locator(".rank-game").first()).toContainText(
+    "Red Dead Redemption 2",
+  );
+  await page.getByRole("button", { name: "Ödül ver", exact: true }).click();
+  await page.getByLabel("Ödülün adı").fill("En iyi keşif");
+  await page.getByLabel("Kazanan oyun").selectOption("demo-ori");
+  await page.getByRole("button", { name: "Ödülü ver", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "En iyi keşif" }),
+  ).toBeVisible();
+});
+test("search, add, filter, and remove operate on real state", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Oyun ara", exact: true }).click();
+  await page
+    .getByRole("textbox", { name: "Oyun adı", exact: true })
+    .fill("Stray");
+  await page.getByRole("button", { name: /Stray.*2022/ }).click();
+  await page
+    .getByRole("button", { name: "Koleksiyonuma ekle", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Kapat", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Ana gezinme" })
+    .getByRole("button", { name: "Koleksiyon", exact: true })
+    .click();
+  await page.getByRole("textbox", { name: "Koleksiyonunda ara" }).fill("Stray");
+  await expect(page.locator(".collection-grid .game-card")).toHaveCount(1);
+  await page.getByRole("button", { name: "Stray ayrıntıları" }).click();
+  await page.getByRole("button", { name: "Koleksiyondan kaldır" }).click();
+  await page.getByRole("button", { name: "Evet, kaldır" }).click();
+  await expect(page.getByText("Bu rafta eşleşme yok.")).toBeVisible();
+});
+test("settings, reduced effects and export work", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Görünümü özelleştir" }).click();
+  await page.getByRole("button", { name: /Aurora.*Renklerin/ }).click();
+  await page.getByRole("switch", { name: "Saydamlığı azalt" }).click();
+  await expect(page.locator(".app")).toHaveClass(/theme-aurora.*opaque/);
+  await page.getByRole("tab", { name: "Koleksiyon", exact: true }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Dışa aktar" }).click();
+  expect((await download).suggestedFilename()).toMatch(/gamecol.*json/);
+  await page.getByRole("button", { name: "Kapat", exact: true }).click();
+  await page.reload();
+  await expect(page.locator(".app")).toHaveClass(/theme-aurora.*opaque/);
+});
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 820, height: 1180 },
+  { width: 1440, height: 1000 },
+])
+  test(`responsive ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    await expect(
+      page.getByRole("button", { name: "Oyunu keşfet", exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBeTruthy();
+    if (size.width === 390) {
+      await expect(
+        page.getByRole("navigation", { name: "Mobil gezinme" }),
+      ).toBeVisible();
+      await page
+        .getByRole("navigation", { name: "Mobil gezinme" })
+        .getByRole("button", { name: "Koleksiyon", exact: true })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Koleksiyonum." }),
+      ).toBeVisible();
+    }
+    await page.getByRole("button", { name: "Hesap ve ayarlar" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+test("protected APIs deny anonymous writes and cross-site login", async ({
+  request,
+}) => {
+  expect((await request.get("/api/library")).status()).toBe(401);
+  expect(
+    (
+      await request.put("/api/library", {
+        data: { data: {}, version: 0 },
+        headers: { Origin: "https://evil.example" },
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (
+      await request.post("/api/auth", {
+        data: { password: "test" },
+        headers: { Origin: "https://evil.example" },
+      })
+    ).status(),
+  ).toBe(403);
+  const games = await request.get("/api/games?q=Ori");
+  expect(games.ok()).toBeTruthy();
+  expect((await games.json()).source).toBe("demo");
+});

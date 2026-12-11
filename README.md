@@ -43,4 +43,4 @@ npm run test:e2e
 - [Architecture and API contract](docs/ARCHITECTURE.md)
 - [Validation and known limits](docs/VALIDATION.md)
 
-The glass material is an original web approximation inspired by Apple's design principles, not Apple's proprietary native renderer. Refraction support and performance vary by browser. Game assets belong to their rights holders; the demo uses Steam-hosted promotional art and original short editorial descriptions. Live catalog metadata and images come from IGDB when configured. No community scores, user reviews or ownership claims are fabricated.
+The glass material is an original web approximation inspired by Apple's design principles, not Apple's proprietary native renderer. Refraction support and performance vary by browser. Game assets belong to their rights holders; the demo uses locally optimized Steam promotional art and original short editorial descriptions. Live catalog metadata and images come from IGDB when configured. No community scores, user reviews or ownership claims are fabricated.

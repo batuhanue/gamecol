@@ -1,0 +1,358 @@
+"use client";
+import { useRef, useState } from "react";
+import {
+  Check,
+  Cloud,
+  Download,
+  LogOut,
+  Moon,
+  Palette,
+  Sparkles,
+  Upload,
+} from "lucide-react";
+import Dialog from "./dialog";
+import { useLibrary } from "./use-library";
+import { emptyLibrary } from "@/lib/model";
+export type Appearance = {
+  background: "dynamic" | "aurora" | "night";
+  motion: boolean;
+  opaque: boolean;
+};
+export default function Settings({
+  appearance,
+  onAppearance,
+  onClose,
+  store,
+}: {
+  appearance: Appearance;
+  onAppearance: (a: Appearance) => void;
+  onClose: () => void;
+  store: ReturnType<typeof useLibrary>;
+}) {
+  const [tab, setTab] = useState("appearance"),
+    [password, setPassword] = useState(""),
+    [message, setMessage] = useState(""),
+    [confirm, setConfirm] = useState("");
+  const upload = useRef<HTMLInputElement>(null);
+  async function action(fn: () => Promise<void>) {
+    try {
+      await fn();
+      setMessage("Tamamlandı.");
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  }
+  return (
+    <Dialog title="Kişiselleştir" onClose={onClose}>
+      <div className="settings-content">
+        <span className="eyebrow">TAMAMEN SANA AİT</span>
+        <h2>Kendi dünyanı kur.</h2>
+        <p className="muted">Koleksiyonunun atmosferini sen belirle.</p>
+        <div className="tab-line" role="tablist" aria-label="Ayarlar">
+          {[
+            ["appearance", "Görünüm"],
+            ["data", "Koleksiyon"],
+            ["account", "Hesap"],
+          ].map(([id, label]) => (
+            <button
+              role="tab"
+              aria-selected={tab === id}
+              key={id}
+              onClick={() => {
+                setTab(id);
+                setMessage("");
+                setConfirm("");
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === "appearance" && (
+          <>
+            <h3>Arka plan</h3>
+            <div className="theme-options">
+              {(
+                [
+                  ["dynamic", "Dinamik", "Seçtiğin oyunun dünyası", Sparkles],
+                  ["aurora", "Aurora", "Renklerin yumuşak akışı", Palette],
+                  ["night", "Gece", "Sakin ve odaklı", Moon],
+                ] as const
+              ).map(([id, title, description, Icon]) => (
+                <button
+                  key={id}
+                  className={`theme-option ${id} ${appearance.background === id ? "selected" : ""}`}
+                  onClick={() =>
+                    onAppearance({ ...appearance, background: id })
+                  }
+                  aria-pressed={appearance.background === id}
+                >
+                  <span className="theme-sample">
+                    <Icon size={22} />
+                    {appearance.background === id && <Check size={17} />}
+                  </span>
+                  <strong>{title}</strong>
+                  <small>{description}</small>
+                </button>
+              ))}
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Akışkan hareketler</strong>
+                <p>Yumuşak geçişler ve ışık yansımaları.</p>
+              </div>
+              <button
+                className={`switch ${appearance.motion ? "on" : ""}`}
+                role="switch"
+                aria-checked={appearance.motion}
+                aria-label="Akışkan hareketler"
+                onClick={() =>
+                  onAppearance({ ...appearance, motion: !appearance.motion })
+                }
+              >
+                <span />
+              </button>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Saydamlığı azalt</strong>
+                <p>Cam hissini koruyan daha belirgin yüzeyler.</p>
+              </div>
+              <button
+                className={`switch ${appearance.opaque ? "on" : ""}`}
+                role="switch"
+                aria-checked={appearance.opaque}
+                aria-label="Saydamlığı azalt"
+                onClick={() =>
+                  onAppearance({ ...appearance, opaque: !appearance.opaque })
+                }
+              >
+                <span />
+              </button>
+            </div>
+            <p className="muted small">
+              Cihazının hareket azaltma tercihi de uygulanır.
+            </p>
+          </>
+        )}
+        {tab === "data" && (
+          <>
+            <div className="info-card glass">
+              <h3>Koleksiyonun seninle kalsın.</h3>
+              <p className="muted">
+                Oyunlarını, incelemelerini, sıralamanı ve ödüllerini JSON olarak
+                yedekle. İçe aktarma mevcut koleksiyonun yerine geçer.
+              </p>
+              <div className="button-row">
+                <button className="button primary" onClick={store.exportData}>
+                  <Download size={17} /> Dışa aktar
+                </button>
+                <button
+                  className="button glass"
+                  onClick={() => setConfirm("import")}
+                >
+                  <Upload size={17} /> İçe aktar
+                </button>
+              </div>
+              <input
+                ref={upload}
+                hidden
+                type="file"
+                accept="application/json,.json"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) action(() => store.importData(file));
+                  e.target.value = "";
+                  setConfirm("");
+                }}
+              />
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Boş koleksiyonla başla</strong>
+                <p>Örnek oyunları temizle, kendi rafını oluştur.</p>
+              </div>
+              <button
+                className="text-button"
+                onClick={() => setConfirm("empty")}
+              >
+                Başla
+              </button>
+            </div>
+            {store.mode === "cloud" && (
+              <div className="setting-row">
+                <div>
+                  <strong>Kaydedilmemiş taslağı kurtar</strong>
+                  <p>Bu cihazdaki son bulut düzenlemesini yükle.</p>
+                </div>
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    store.restoreDraft();
+                    setMessage(
+                      "Varsa taslak yüklendi. Buluta kaydetmeden önce kontrol et.",
+                    );
+                  }}
+                >
+                  Kurtar
+                </button>
+              </div>
+            )}
+            {confirm && (
+              <div className="confirmation">
+                <p>
+                  {confirm === "empty"
+                    ? "Mevcut koleksiyon bu cihazda temizlenecek. Önce dışa aktararak yedek alabilirsin."
+                    : "Seçeceğin yedek, mevcut koleksiyonunun yerine geçecek."}
+                </p>
+                <div className="button-row">
+                  <button
+                    className="button primary"
+                    onClick={() => {
+                      if (confirm === "empty") {
+                        store.update(emptyLibrary());
+                        setConfirm("");
+                        setMessage("Koleksiyonun yeni oyunlara hazır.");
+                      } else upload.current?.click();
+                    }}
+                  >
+                    Devam et
+                  </button>
+                  <button
+                    className="button glass"
+                    onClick={() => setConfirm("")}
+                  >
+                    Vazgeç
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+        {tab === "account" && (
+          <>
+            <div className="cloud-heading">
+              <Cloud size={32} />
+              <div>
+                <h3>Her ekranda aynı koleksiyon.</h3>
+                <p className="muted">
+                  {store.mode === "cloud"
+                    ? "Kişisel hesabına bağlısın."
+                    : "Kişisel hesabınla cihazların arasında devam et."}
+                </p>
+              </div>
+            </div>
+            {store.mode === "cloud" ? (
+              <>
+                <div className="button-row">
+                  <button
+                    className="button primary"
+                    disabled={store.saving}
+                    onClick={() => action(store.sync)}
+                  >
+                    <Cloud size={17} />
+                    {store.saving ? "Kaydediliyor…" : "Buluta kaydet"}
+                  </button>
+                  <button
+                    className="button glass"
+                    onClick={() => setConfirm("reload")}
+                  >
+                    Buluttan yükle
+                  </button>
+                </div>
+                <button
+                  className="button glass"
+                  onClick={() => setConfirm("logout")}
+                >
+                  <LogOut size={16} /> Çıkış yap
+                </button>
+                {confirm && (
+                  <div className="confirmation">
+                    <p>
+                      Kaydedilmemiş değişikliklerin varsa önce buluta kaydet
+                      veya dışa aktar. Devam edilsin mi?
+                    </p>
+                    <div className="button-row">
+                      <button
+                        className="button primary"
+                        onClick={() => {
+                          action(
+                            confirm === "reload"
+                              ? store.loadCloud
+                              : store.logout,
+                          );
+                          setConfirm("");
+                        }}
+                      >
+                        Devam et
+                      </button>
+                      <button
+                        className="button glass"
+                        onClick={() => setConfirm("")}
+                      >
+                        Vazgeç
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : store.configured ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  action(() => store.login(password));
+                  setPassword("");
+                }}
+              >
+                <label>
+                  Kişisel hesap parolan
+                  <input
+                    type="password"
+                    value={password}
+                    autoComplete="current-password"
+                    required
+                    maxLength={256}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </label>
+                <button
+                  className="button primary"
+                  disabled={store.saving}
+                  type="submit"
+                >
+                  {store.saving ? "Bağlanıyor…" : "Giriş yap"}
+                </button>
+                <p className="muted small">
+                  Yerel koleksiyonun ayrı tutulur. Girişte buluttaki koleksiyon
+                  açılır; yedeğini daha sonra içe aktarabilirsin.
+                </p>
+              </form>
+            ) : (
+              <div className="info-card glass">
+                <strong>Şu an bu cihazda kullanıyorsun.</strong>
+                <p className="muted">
+                  Oyunların bu tarayıcıda saklanır. Hesap bağlantısı
+                  tamamlandığında bulut kaydı ve tüm oyun kataloğu açılacak.
+                  Tarayıcı verilerini temizlemeden önce yedek al.
+                </p>
+                <a
+                  href="https://github.com/batuhanue/gamecol/blob/main/docs/SETUP.md"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-button"
+                >
+                  Kurulum rehberi ↗
+                </a>
+              </div>
+            )}
+          </>
+        )}
+        {(message || store.error) && (
+          <p role="status" className="inline-message">
+            {store.error || message}
+          </p>
+        )}
+      </div>
+    </Dialog>
+  );
+}

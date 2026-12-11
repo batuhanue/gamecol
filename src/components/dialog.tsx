@@ -1,0 +1,55 @@
+"use client";
+import { useEffect, useRef } from "react";
+import { X } from "lucide-react";
+export default function Dialog({
+  children,
+  title,
+  onClose,
+  wide = false,
+}: {
+  children: React.ReactNode;
+  title: string;
+  onClose: () => void;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    d?.showModal();
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = before;
+      d?.close();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={`sheet ${wide ? "wide" : ""}`}
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (
+            e.clientX < r.left ||
+            e.clientX > r.right ||
+            e.clientY < r.top ||
+            e.clientY > r.bottom
+          )
+            onClose();
+        }
+      }}
+      aria-label={title}
+    >
+      <button
+        className="icon-button glass close-button"
+        onClick={onClose}
+        aria-label="Kapat"
+      >
+        <X size={20} />
+      </button>
+      {children}
+    </dialog>
+  );
+}

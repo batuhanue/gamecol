@@ -1,0 +1,1181 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowDownWideNarrow,
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Cloud,
+  Compass,
+  Disc3,
+  Gamepad2,
+  Grid2X2,
+  Heart,
+  Layers3,
+  LayoutGrid,
+  List,
+  LoaderCircle,
+  Palette,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
+  Trophy,
+  X,
+  Clock3,
+  ArrowUpRight,
+  Box,
+} from "lucide-react";
+import { catalog } from "@/lib/catalog";
+import {
+  Entry,
+  Game,
+  newEntry,
+  removeEntry,
+  searchGames,
+  Status,
+  statusLabels,
+  statuses,
+  upsertEntry,
+} from "@/lib/model";
+import { useLibrary } from "./use-library";
+import GameDetail from "./game-detail";
+import Settings, { Appearance } from "./settings";
+import Podium from "./podium";
+import Dialog from "./dialog";
+type Page = "discover" | "collection" | "podium" | "journal";
+const navigation = [
+  { id: "discover" as Page, label: "Keşfet", icon: Compass },
+  { id: "collection" as Page, label: "Koleksiyon", icon: Layers3 },
+  { id: "podium" as Page, label: "Podyum", icon: Trophy },
+  { id: "journal" as Page, label: "Günlük", icon: BookOpen },
+];
+function Art({
+  src,
+  alt,
+  className = "",
+  priority = false,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  priority?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  return !src || failed ? (
+    <span className={`art-fallback ${className}`}>
+      <Gamepad2 size={32} />
+      <small>{alt}</small>
+    </span>
+  ) : (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : "auto"}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+function Cover({
+  game,
+  entry,
+  onOpen,
+  onFocus,
+  onAdd,
+}: {
+  game: Game;
+  entry?: Entry;
+  onOpen: (g: Game) => void;
+  onFocus: (g: Game) => void;
+  onAdd: (g: Game) => void;
+}) {
+  return (
+    <article className="game-card" onMouseEnter={() => onFocus(game)}>
+      <button
+        className="cover-button"
+        onFocus={() => onFocus(game)}
+        onClick={() => onOpen(game)}
+        aria-label={`${game.title} ayrıntıları`}
+      >
+        <Art src={game.cover} alt={game.title} />
+        <span className="cover-shine" />
+        {entry?.rating !== null && entry?.rating !== undefined && (
+          <span className="score-badge glass">
+            <Star size={11} fill="currentColor" />
+            {entry.rating.toFixed(1)}
+          </span>
+        )}
+        {entry?.favorite && (
+          <span className="favorite-badge">
+            <Heart size={13} fill="currentColor" />
+          </span>
+        )}
+        <span className="cover-open">
+          <ArrowUpRight size={22} />
+        </span>
+      </button>
+      <div className="card-caption">
+        <div>
+          <h3>{game.title}</h3>
+          <p>
+            {entry ? statusLabels[entry.status] : game.genre.split(" • ")[0]}
+          </p>
+        </div>
+        <button
+          className={`quick-add ${entry ? "added" : ""}`}
+          onClick={() => (entry ? onOpen(game) : onAdd(game))}
+          aria-label={
+            entry ? `${game.title} koleksiyonda` : `${game.title} ekle`
+          }
+        >
+          {entry ? <Check size={16} /> : <Plus size={18} />}
+        </button>
+      </div>
+    </article>
+  );
+}
+function SectionTitle({
+  eyebrow,
+  title,
+  action,
+  onAction,
+}: {
+  eyebrow?: string;
+  title: string;
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <div className="section-heading">
+      <div>
+        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
+        <h2>{title}</h2>
+      </div>
+      {action && (
+        <button className="text-button" onClick={onAction}>
+          {action}
+          <ArrowRight size={16} />
+        </button>
+      )}
+    </div>
+  );
+}
+export default function Gamecol() {
+  const store = useLibrary();
+  const { library, mode } = store;
+  const [page, setPage] = useState<Page>("discover"),
+    [hero, setHero] = useState(catalog[0]),
+    [ambient, setAmbient] = useState(catalog[0]),
+    [detail, setDetail] = useState<Game | null>(null),
+    [settings, setSettings] = useState(false),
+    [appearance, setAppearance] = useState<Appearance>({
+      background: "dynamic",
+      motion: true,
+      opaque: false,
+    });
+  const [query, setQuery] = useState(""),
+    [searchOpen, setSearchOpen] = useState(false),
+    [remote, setRemote] = useState<Game[]>([]),
+    [searchState, setSearchState] = useState<
+      "idle" | "loading" | "done" | "error"
+    >("idle"),
+    [searchError, setSearchError] = useState(""),
+    [source, setSource] = useState("demo"),
+    [toast, setToast] = useState("");
+  const [filter, setFilter] = useState("all"),
+    [platform, setPlatform] = useState("all"),
+    [format, setFormat] = useState("all"),
+    [sort, setSort] = useState("recent"),
+    [layout, setLayout] = useState<"grid" | "list">("grid"),
+    [filtersOpen, setFiltersOpen] = useState(false),
+    [collectionQuery, setCollectionQuery] = useState(""),
+    [journalSpoilers, setJournalSpoilers] = useState<string[]>([]);
+  const searchInput = useRef<HTMLInputElement>(null),
+    shelf = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("gamecol.appearance.v1");
+      if (raw) {
+        const a = JSON.parse(raw);
+        if (
+          ["dynamic", "aurora", "night"].includes(a.background) &&
+          typeof a.motion === "boolean" &&
+          typeof a.opaque === "boolean"
+        )
+          setAppearance(a);
+      }
+    } catch {}
+    const sync = () => {
+      const params = new URLSearchParams(location.search),
+        view = params.get("view") as Page;
+      if (navigation.some((n) => n.id === view)) setPage(view);
+      else setPage("discover");
+      const g = catalog.find((g) => g.id === params.get("game"));
+      setDetail(g ?? null);
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setSearchOpen(true);
+        setTimeout(() => searchInput.current?.focus(), 50);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 3500);
+    return () => clearTimeout(t);
+  }, [toast]);
+  useEffect(() => {
+    if (!searchOpen) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearchState("loading");
+      setSearchError("");
+      try {
+        const r = await fetch(`/api/games?q=${encodeURIComponent(query)}`, {
+          signal: ctrl.signal,
+        });
+        const b = await r.json();
+        if (!r.ok) throw new Error(b.error);
+        setRemote(b.games);
+        setSource(b.source);
+        setSearchState("done");
+      } catch (e) {
+        if (!ctrl.signal.aborted) {
+          setSearchError((e as Error).message);
+          setSearchState("error");
+        }
+      }
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [query, searchOpen, mode]);
+  const entries = useMemo(
+    () => new Map(library.entries.map((e) => [e.game.id, e])),
+    [library.entries],
+  );
+  const visible = useMemo(() => {
+    const matches = new Set(
+      searchGames(
+        library.entries.map((e) => e.game),
+        collectionQuery,
+      ).map((g) => g.id),
+    );
+    return library.entries
+      .filter(
+        (e) =>
+          (filter === "all" ||
+            (filter === "favorites" && e.favorite) ||
+            e.status === filter) &&
+          (platform === "all" || e.platform === platform) &&
+          (format === "all" || e.format === format) &&
+          matches.has(e.game.id),
+      )
+      .sort((a, b) =>
+        sort === "title"
+          ? a.game.title.localeCompare(b.game.title, "tr")
+          : sort === "rating"
+            ? (b.rating ?? -1) - (a.rating ?? -1)
+            : sort === "rank"
+              ? library.ranking.indexOf(a.game.id) -
+                library.ranking.indexOf(b.game.id)
+              : b.updatedAt.localeCompare(a.updatedAt),
+      );
+  }, [library, filter, platform, format, sort, collectionQuery]);
+  const playing = library.entries.filter((e) => e.status === "playing");
+  function navigate(next: Page) {
+    setPage(next);
+    setFilter("all");
+    setSearchOpen(false);
+    history.pushState({}, "", `?view=${next}`);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  function openGame(game: Game) {
+    setDetail(game);
+    setAmbient(game);
+    setSearchOpen(false);
+    history.replaceState({}, "", `?view=${page}&game=${game.id}`);
+  }
+  function closeGame() {
+    setDetail(null);
+    history.replaceState({}, "", `?view=${page}`);
+  }
+  function add(game: Game) {
+    store.update(upsertEntry(library, newEntry(game)));
+    setToast(`${game.title} koleksiyonuna eklendi.`);
+  }
+  function changeAppearance(next: Appearance) {
+    setAppearance(next);
+    try {
+      localStorage.setItem("gamecol.appearance.v1", JSON.stringify(next));
+    } catch {
+      setToast("Görünüm tercihi bu oturumda uygulandı.");
+    }
+  }
+  const found = searchState === "done" ? remote : searchGames(catalog, query);
+  return (
+    <div
+      className={`app theme-${appearance.background} ${!appearance.motion ? "reduce-motion" : ""} ${appearance.opaque ? "opaque" : ""}`}
+      style={{ "--accent": ambient.color } as React.CSSProperties}
+      onPointerMove={(e) => {
+        if (!appearance.motion || e.pointerType === "touch") return;
+        const el = (e.target as HTMLElement).closest<HTMLElement>(".glass");
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--pointer-x", `${e.clientX - r.left}px`);
+        el.style.setProperty("--pointer-y", `${e.clientY - r.top}px`);
+      }}
+    >
+      <a className="skip-link" href="#main">
+        İçeriğe geç
+      </a>
+      <div className="ambient-base" />
+      {appearance.background === "dynamic" && (
+        <div
+          key={ambient.id}
+          className="ambient-art"
+          style={{ backgroundImage: `url("${ambient.hero}")` }}
+        />
+      )}
+      <div className="ambient-shade" />
+      <svg className="filter-defs" aria-hidden="true">
+        <defs>
+          <filter
+            id="glass-refraction"
+            x="-10%"
+            y="-10%"
+            width="120%"
+            height="120%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.009 0.012"
+              numOctaves="2"
+              seed="7"
+              result="noise"
+            />
+            <feGaussianBlur in="noise" stdDeviation="2" result="smooth" />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="smooth"
+              scale="13"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
+      <header className="topbar">
+        <button
+          className="brand"
+          onClick={() => navigate("discover")}
+          aria-label="Gamecol ana sayfa"
+        >
+          <span className="brand-icon">
+            <Box size={27} strokeWidth={1.5} />
+          </span>
+          gamecol<span className="brand-dot">.</span>
+        </button>
+        <nav className="main-nav glass" aria-label="Ana gezinme">
+          {navigation.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              className={page === id ? "active" : ""}
+              onClick={() => navigate(id)}
+              aria-current={page === id ? "page" : undefined}
+            >
+              <Icon size={17} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="top-actions">
+          <button
+            className="icon-button glass search-trigger"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Oyun ara"
+          >
+            <Search size={20} />
+          </button>
+          <button
+            className="icon-button glass appearance-trigger"
+            onClick={() => setSettings(true)}
+            aria-label="Görünümü özelleştir"
+          >
+            <SlidersHorizontal size={19} />
+          </button>
+          <button
+            className="avatar glass"
+            onClick={() => setSettings(true)}
+            aria-label="Hesap ve ayarlar"
+          >
+            B<span />
+          </button>
+        </div>
+      </header>
+      <main
+        id="main"
+        className={`main-content ${page !== "discover" ? "inner-page" : ""}`}
+      >
+        {page === "discover" && (
+          <>
+            <section className="hero">
+              <div
+                className="hero-art"
+                key={hero.id}
+                style={{ backgroundImage: `url("${hero.hero}")` }}
+              />
+              <div className="hero-scrim" />
+              <div className="hero-copy">
+                <span className="hero-eyebrow">
+                  <span className="live-dot" /> OYUNLARININ EVİ
+                </span>
+                <div className="hero-title">
+                  {hero.logo ? (
+                    <Art src={hero.logo} alt={hero.title} priority />
+                  ) : (
+                    <h1>{hero.title}</h1>
+                  )}
+                </div>
+                <p className="hero-genres">
+                  {hero.genre} <span>•</span> {hero.year}
+                </p>
+                <p className="hero-description">{hero.summary}</p>
+                <div className="hero-actions">
+                  <button
+                    className="button primary"
+                    onClick={() => openGame(hero)}
+                  >
+                    Oyunu keşfet
+                    <ArrowRight size={18} />
+                  </button>
+                  <button
+                    className="button glass hero-save"
+                    onClick={() =>
+                      entries.has(hero.id) ? openGame(hero) : add(hero)
+                    }
+                  >
+                    {entries.has(hero.id) ? (
+                      <Check size={18} />
+                    ) : (
+                      <Plus size={18} />
+                    )}
+                    <span>
+                      {entries.has(hero.id)
+                        ? "Koleksiyonumda"
+                        : "Koleksiyonuma ekle"}
+                    </span>
+                  </button>
+                </div>
+                <div className="hero-note">
+                  <Sparkles size={14} />
+                  <span>Bir sonraki unutulmaz hikâyen burada.</span>
+                </div>
+              </div>
+              <div className="hero-selector">
+                <span>BU DÜNYALARA BİR GÖZ AT</span>
+                <div>
+                  {[catalog[0], catalog[1], catalog[2], catalog[8]].map(
+                    (g, i) => (
+                      <button
+                        key={g.id}
+                        onClick={() => {
+                          setHero(g);
+                          setAmbient(g);
+                        }}
+                        className={hero.id === g.id ? "selected" : ""}
+                        aria-label={`${g.title} vitrini`}
+                        aria-pressed={hero.id === g.id}
+                      >
+                        <Art src={g.cover} alt="" />
+                        <span>{String(i + 1).padStart(2, "0")}</span>
+                      </button>
+                    ),
+                  )}
+                </div>
+              </div>
+              <div className="hero-bottom">
+                <span>
+                  {String(
+                    [catalog[0], catalog[1], catalog[2], catalog[8]].findIndex(
+                      (g) => g.id === hero.id,
+                    ) + 1,
+                  ).padStart(2, "0")}{" "}
+                  <span>/</span> 04
+                </span>
+                <span>
+                  Keşfetmeye devam et <ArrowDownWideNarrow size={14} />
+                </span>
+                <button
+                  className="text-button"
+                  onClick={() => setSettings(true)}
+                >
+                  <Palette size={14} />
+                  <span>Atmosferi değiştir</span>
+                </button>
+              </div>
+            </section>
+            <div className="discovery-body">
+              <section className="continue-section">
+                <SectionTitle
+                  title="Kaldığın yerden."
+                  eyebrow="HİKÂYEN DEVAM EDİYOR"
+                  action="Koleksiyonum"
+                  onAction={() => navigate("collection")}
+                />
+                <div className="continue-grid">
+                  {playing.slice(0, 3).map((e) => (
+                    <button
+                      className="continue-card glass"
+                      key={e.game.id}
+                      onClick={() => openGame(e.game)}
+                      onMouseEnter={() => setAmbient(e.game)}
+                    >
+                      <Art src={e.game.hero} alt="" />
+                      <div>
+                        <span className="now-playing">
+                          <span /> OYNUYORUM
+                        </span>
+                        <h3>{e.game.title}</h3>
+                        <p>
+                          {e.platform} <span>•</span> {e.hours} saat
+                        </p>
+                      </div>
+                      <span className="continue-arrow">
+                        <ArrowUpRight size={19} />
+                      </span>
+                    </button>
+                  ))}
+                  {playing.length === 0 && (
+                    <button
+                      className="continue-card glass empty-continue"
+                      onClick={() => navigate("collection")}
+                    >
+                      <Gamepad2 size={28} />
+                      <div>
+                        <h3>Yeni bir hikâyeye başla.</h3>
+                        <p>Oynadığın oyunları burada bulacaksın.</p>
+                      </div>
+                    </button>
+                  )}
+                  <button
+                    className="collection-teaser glass"
+                    onClick={() => navigate("podium")}
+                  >
+                    <span className="mini-crown">
+                      <Trophy size={24} />
+                    </span>
+                    <div>
+                      <span className="eyebrow">SENİN SEÇKİN</span>
+                      <h3>Her oyunun bir yeri var.</h3>
+                      <p>
+                        Kendi Podyum’unu oluştur <ArrowRight size={14} />
+                      </p>
+                    </div>
+                  </button>
+                </div>
+              </section>
+              <section>
+                <SectionTitle
+                  title="Bir sonraki dünyanı keşfet."
+                  eyebrow="RAFINDA YER AÇ"
+                  action="Tüm oyunlar"
+                  onAction={() => {
+                    setQuery("");
+                    setSearchOpen(true);
+                  }}
+                />
+                <div className="shelf-toolbar">
+                  <div className="mood-chips">
+                    {[
+                      ["all", "Senin için"],
+                      ["indie", "Bağımsız ruhlar"],
+                      ["world", "Keşfedilecek dünyalar"],
+                    ].map(([id, label]) => (
+                      <button
+                        className={`chip ${filter === id ? "selected" : ""}`}
+                        key={id}
+                        onClick={() => setFilter(id)}
+                      >
+                        {id === "all" && <Sparkles size={14} />} {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="shelf-arrows">
+                    <button
+                      className="icon-button glass"
+                      onClick={() =>
+                        shelf.current?.scrollBy({
+                          left: -600,
+                          behavior: appearance.motion ? "smooth" : "instant",
+                        })
+                      }
+                      aria-label="Önceki oyunlar"
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                    <button
+                      className="icon-button glass"
+                      onClick={() =>
+                        shelf.current?.scrollBy({
+                          left: 600,
+                          behavior: appearance.motion ? "smooth" : "instant",
+                        })
+                      }
+                      aria-label="Sonraki oyunlar"
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                  </div>
+                </div>
+                <div className="game-shelf" ref={shelf}>
+                  {catalog
+                    .filter((g) =>
+                      filter === "indie"
+                        ? g.genre.includes("Bağımsız")
+                        : filter === "world"
+                          ? g.genre.includes("dünya") || g.id === "demo-outer"
+                          : true,
+                    )
+                    .map((g) => (
+                      <Cover
+                        key={g.id}
+                        game={g}
+                        entry={entries.get(g.id)}
+                        onOpen={openGame}
+                        onFocus={setAmbient}
+                        onAdd={add}
+                      />
+                    ))}
+                </div>
+              </section>
+              <section className="editorial-row">
+                <button
+                  className="editorial-card"
+                  onClick={() => openGame(catalog[8])}
+                  style={{ backgroundImage: `url("${catalog[8].hero}")` }}
+                >
+                  <div>
+                    <span className="eyebrow">BİR ROTA DEĞİL, BİR MERAK</span>
+                    <h2>
+                      Biraz kaybolmaya
+                      <br />
+                      ne dersin?
+                    </h2>
+                    <p>Keşfetmenin kendisi ödül olduğunda.</p>
+                    <span className="button glass">
+                      Outer Wilds <ArrowUpRight size={16} />
+                    </span>
+                  </div>
+                </button>
+                <div className="personal-note glass">
+                  <BookOpen size={26} />
+                  <span className="eyebrow">OYUN BİTER. HİKÂYESİ KALIR.</span>
+                  <h2>
+                    Bir puandan
+                    <br /> çok daha fazlası.
+                  </h2>
+                  <p>
+                    Bir sahne, bir melodi, unutamadığın bir an.
+                    <br />
+                    Oyunların sende bıraktıklarını kaydet.
+                  </p>
+                  <button
+                    className="text-button"
+                    onClick={() => navigate("journal")}
+                  >
+                    Günlüğünü aç <ArrowRight size={17} />
+                  </button>
+                </div>
+              </section>
+            </div>
+          </>
+        )}
+        {page === "collection" && (
+          <>
+            <div className="page-heading">
+              <div>
+                <span className="eyebrow">BİRİKTİRDİĞİN DÜNYALAR</span>
+                <h1>
+                  Koleksiyonum<span>.</span>
+                </h1>
+                <p>Her kutunun, her oyunun bir hikâyesi var.</p>
+              </div>
+              <button
+                className="button primary"
+                onClick={() => setSearchOpen(true)}
+              >
+                <Plus size={18} /> Oyun ekle
+              </button>
+            </div>
+            <div className="collection-stats glass">
+              {[
+                [library.entries.length, "oyun", Layers3],
+                [
+                  library.entries.filter((e) => e.status === "completed")
+                    .length,
+                  "tamamlanan",
+                  Check,
+                ],
+                [
+                  library.entries.filter((e) => e.format === "physical").length,
+                  "fiziksel kopya",
+                  Disc3,
+                ],
+                [
+                  Math.round(library.entries.reduce((s, e) => s + e.hours, 0)),
+                  "saatlik hikâye",
+                  Clock3,
+                ],
+              ].map(([value, label, Icon]) => {
+                const I = Icon as typeof Layers3;
+                return (
+                  <div key={String(label)}>
+                    <I size={20} />
+                    <strong>{String(value)}</strong>
+                    <span>{String(label)}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="collection-tools">
+              <div className="mood-chips">
+                {[
+                  ["all", "Tümü"],
+                  ...statuses.map((s) => [s, statusLabels[s]]),
+                  ["favorites", "Favoriler"],
+                ].map(([id, label]) => (
+                  <button
+                    className={`chip ${filter === id ? "selected" : ""}`}
+                    key={id}
+                    onClick={() => setFilter(id)}
+                  >
+                    {id === "favorites" && <Heart size={14} />} {label}
+                  </button>
+                ))}
+              </div>
+              <div className="collection-controls">
+                <label className="inline-search glass">
+                  <Search size={17} />
+                  <input
+                    aria-label="Koleksiyonunda ara"
+                    placeholder="Koleksiyonunda ara"
+                    value={collectionQuery}
+                    onChange={(e) => setCollectionQuery(e.target.value)}
+                  />
+                </label>
+                <button
+                  className={`icon-button glass ${filtersOpen ? "selected" : ""}`}
+                  aria-label="Filtreler"
+                  aria-expanded={filtersOpen}
+                  onClick={() => setFiltersOpen(!filtersOpen)}
+                >
+                  <SlidersHorizontal size={18} />
+                </button>
+                <select
+                  aria-label="Sıralama"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                >
+                  <option value="recent">Son düzenlenen</option>
+                  <option value="title">Ada göre</option>
+                  <option value="rating">Puanıma göre</option>
+                  <option value="rank">Kendi sıralamam</option>
+                </select>
+                <button
+                  className="icon-button glass"
+                  aria-label={
+                    layout === "grid" ? "Liste görünümü" : "Izgara görünümü"
+                  }
+                  onClick={() => setLayout(layout === "grid" ? "list" : "grid")}
+                >
+                  {layout === "grid" ? (
+                    <List size={19} />
+                  ) : (
+                    <LayoutGrid size={19} />
+                  )}
+                </button>
+              </div>
+            </div>
+            {filtersOpen && (
+              <div className="filter-panel glass">
+                <label>
+                  Platform
+                  <select
+                    value={platform}
+                    onChange={(e) => setPlatform(e.target.value)}
+                  >
+                    <option value="all">Tüm platformlar</option>
+                    {Array.from(
+                      new Set(library.entries.map((e) => e.platform)),
+                    ).map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Sahiplik
+                  <select
+                    value={format}
+                    onChange={(e) => setFormat(e.target.value)}
+                  >
+                    <option value="all">Tüm kopyalar</option>
+                    <option value="digital">Dijital</option>
+                    <option value="physical">Fiziksel</option>
+                    <option value="subscription">Abonelik</option>
+                  </select>
+                </label>
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    setPlatform("all");
+                    setFormat("all");
+                    setFilter("all");
+                    setCollectionQuery("");
+                  }}
+                >
+                  Filtreleri temizle
+                </button>
+              </div>
+            )}
+            <p className="result-count">
+              {visible.length} oyun <span>•</span>{" "}
+              {mode === "demo"
+                ? "Örnek koleksiyon"
+                : mode === "cloud"
+                  ? "Kişisel bulut koleksiyonun"
+                  : "Bu cihazdaki koleksiyonun"}
+            </p>
+            {visible.length ? (
+              <div
+                className={
+                  layout === "grid" ? "collection-grid" : "collection-list"
+                }
+              >
+                {visible.map((e) =>
+                  layout === "grid" ? (
+                    <Cover
+                      key={e.game.id}
+                      game={e.game}
+                      entry={e}
+                      onOpen={openGame}
+                      onFocus={setAmbient}
+                      onAdd={add}
+                    />
+                  ) : (
+                    <button
+                      key={e.game.id}
+                      className="list-game glass"
+                      onClick={() => openGame(e.game)}
+                    >
+                      <Art src={e.game.cover} alt="" />
+                      <div>
+                        <h3>{e.game.title}</h3>
+                        <p>
+                          {e.platform} •{" "}
+                          {e.format === "physical"
+                            ? "Fiziksel"
+                            : e.format === "digital"
+                              ? "Dijital"
+                              : "Abonelik"}
+                        </p>
+                      </div>
+                      <span className="tag">{statusLabels[e.status]}</span>
+                      <span className="rank-rating">
+                        <Star size={14} />
+                        {e.rating ?? "—"}
+                      </span>
+                      <ChevronRight size={18} />
+                    </button>
+                  ),
+                )}
+              </div>
+            ) : (
+              <div className="empty-state">
+                <Layers3 size={40} />
+                <h3>
+                  {library.entries.length
+                    ? "Bu rafta eşleşme yok."
+                    : "İlk oyununa yer aç."}
+                </h3>
+                <p>
+                  {library.entries.length
+                    ? "Filtrelerini değiştirerek tekrar bakabilirsin."
+                    : "Bir oyun ekle, koleksiyonunun hikâyesi başlasın."}
+                </p>
+                <button
+                  className="button primary"
+                  onClick={() => {
+                    if (library.entries.length) {
+                      setFilter("all");
+                      setFormat("all");
+                      setPlatform("all");
+                      setCollectionQuery("");
+                    } else setSearchOpen(true);
+                  }}
+                >
+                  {library.entries.length ? "Filtreleri temizle" : "Oyun bul"}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+        {page === "podium" && (
+          <Podium library={library} onChange={store.update} onOpen={openGame} />
+        )}
+        {page === "journal" && (
+          <>
+            <div className="page-heading">
+              <div>
+                <span className="eyebrow">GERİYE KALAN HİKÂYELER</span>
+                <h1>
+                  Oyun günlüğüm<span>.</span>
+                </h1>
+                <p>Deneyimlerin, kendi kelimelerinle.</p>
+              </div>
+              <button
+                className="button primary"
+                onClick={() => {
+                  navigate("collection");
+                  setFilter("all");
+                }}
+              >
+                Bir inceleme yaz <Plus size={17} />
+              </button>
+            </div>
+            <div className="journal-grid">
+              {library.entries
+                .filter((e) => e.review.trim())
+                .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+                .map((e) => (
+                  <article className="journal-card glass" key={e.game.id}>
+                    <button
+                      className="journal-image"
+                      onClick={() => openGame(e.game)}
+                    >
+                      <Art src={e.game.hero} alt={e.game.title} />
+                    </button>
+                    <div className="journal-body">
+                      <span className="eyebrow">
+                        {new Date(e.updatedAt).toLocaleDateString("tr-TR", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })}
+                      </span>
+                      <h2>{e.game.title}</h2>
+                      <div className="review-meta">
+                        <span>
+                          <Star size={16} />
+                          {e.rating ?? "—"} / 10
+                        </span>
+                        <span>{statusLabels[e.status]}</span>
+                      </div>
+                      {e.spoiler && !journalSpoilers.includes(e.game.id) ? (
+                        <button
+                          className="spoiler-button glass"
+                          onClick={() =>
+                            setJournalSpoilers([...journalSpoilers, e.game.id])
+                          }
+                        >
+                          Spoiler içeriyor · İncelemeyi göster
+                        </button>
+                      ) : (
+                        <p className="review-text">{e.review}</p>
+                      )}
+                      <button
+                        className="text-button"
+                        onClick={() => openGame(e.game)}
+                      >
+                        İncelemeyi düzenle <ArrowUpRight size={15} />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+            </div>
+            {library.entries.every((e) => !e.review.trim()) && (
+              <div className="empty-state">
+                <BookOpen size={40} />
+                <h3>İlk sayfa seni bekliyor.</h3>
+                <p>Bir oyunu aç, Deneyimim sekmesinde kendi incelemeni yaz.</p>
+              </div>
+            )}
+          </>
+        )}
+        <footer className="footer">
+          <span className="footer-brand">gamecol.</span>
+          <span>Keşfet. Biriktir. İz bırak.</span>
+          <button
+            className="storage-status"
+            onClick={() =>
+              mode === "cloud" ? store.sync() : setSettings(true)
+            }
+            disabled={store.saving}
+          >
+            {mode === "cloud" ? (
+              <Cloud size={13} />
+            ) : (
+              <span className="status-dot" />
+            )}
+            {mode === "demo"
+              ? "Örnek koleksiyon"
+              : mode === "cloud"
+                ? store.saving
+                  ? "Kaydediliyor…"
+                  : store.dirty
+                    ? "Buluta kaydet"
+                    : "Buluta kaydedildi"
+                : "Bu cihazda kayıtlı"}
+          </button>
+        </footer>
+      </main>
+      <nav className="bottom-nav glass" aria-label="Mobil gezinme">
+        {navigation.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            className={page === id ? "active" : ""}
+            onClick={() => {
+              if (id === "collection") setFilter("all");
+              navigate(id);
+            }}
+            aria-current={page === id ? "page" : undefined}
+          >
+            <Icon size={21} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+      {detail && (
+        <GameDetail
+          key={detail.id}
+          game={detail}
+          entry={entries.get(detail.id)}
+          onClose={closeGame}
+          onSave={(e) => {
+            store.update(upsertEntry(library, e));
+            setToast("Oyun kaydedildi.");
+          }}
+          onRemove={() => {
+            store.update(removeEntry(library, detail.id));
+            closeGame();
+            setToast("Oyun koleksiyonundan kaldırıldı.");
+          }}
+        />
+      )}
+      {settings && (
+        <Settings
+          appearance={appearance}
+          onAppearance={changeAppearance}
+          onClose={() => setSettings(false)}
+          store={store}
+        />
+      )}
+      {searchOpen && (
+        <Dialog title="Oyun ara" onClose={() => setSearchOpen(false)} wide>
+          <div className="search-modal">
+            <div className="search-field">
+              <Search size={23} />
+              <input
+                ref={searchInput}
+                autoFocus
+                value={query}
+                maxLength={80}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Hangi dünyayı arıyorsun?"
+                aria-label="Oyun adı"
+              />
+              <kbd>ESC</kbd>
+            </div>
+            <div className="search-meta">
+              <span>
+                {query ? "Arama sonuçları" : "Keşfetmeye buradan başla"}
+              </span>
+              <span>
+                {source === "igdb"
+                  ? "IGDB kataloğu"
+                  : "Örnek katalog • 12 oyun"}
+              </span>
+            </div>
+            {source === "demo" && (
+              <p className="muted small search-notice">
+                Tüm oyun kataloğu hesap ve IGDB bağlantısı tamamlandığında
+                açılır.
+              </p>
+            )}
+            {searchState === "loading" && (
+              <p className="loading" role="status">
+                <LoaderCircle className="spin" size={18} /> Oyunlar aranıyor…
+              </p>
+            )}
+            {searchState === "error" ? (
+              <p className="error-banner" role="alert">
+                {searchError}
+              </p>
+            ) : (
+              <div className="search-results">
+                {found.map((g) => (
+                  <button
+                    key={g.id}
+                    className="search-result"
+                    onClick={() => openGame(g)}
+                  >
+                    <Art src={g.cover} alt="" />
+                    <div>
+                      <h3>{g.title}</h3>
+                      <p>
+                        {g.year} · {g.genre}
+                      </p>
+                    </div>
+                    {entries.has(g.id) ? (
+                      <Check size={18} />
+                    ) : (
+                      <ArrowUpRight size={18} />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            {searchState === "done" && !found.length && (
+              <div className="empty-state">
+                <Search />
+                <h3>Bu isimle oyun bulunamadı.</h3>
+                <p>Daha kısa bir isimle tekrar dene.</p>
+              </div>
+            )}
+          </div>
+        </Dialog>
+      )}
+      {toast && (
+        <div className="toast glass" role="status">
+          <Check size={17} />
+          {toast}
+        </div>
+      )}
+      {store.error && !settings && (
+        <div className="error-toast" role="alert">
+          <span>{store.error}</span>
+          <button onClick={() => store.setError("")} aria-label="Uyarıyı kapat">
+            <X size={17} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
