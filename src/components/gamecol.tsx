@@ -33,6 +33,7 @@ import { catalog } from "@/lib/catalog";
 import {
   Entry,
   Game,
+  allEntries,
   newEntry,
   removeEntry,
   searchGames,
@@ -317,7 +318,15 @@ export default function Ludex() {
     history.replaceState({}, "", `?view=${page}`);
   }
   function add(game: Game) {
-    store.update(upsertEntry(library, newEntry(game)));
+    const archived = library.archivedEntries.find((e) => e.game.id === game.id);
+    store.update(
+      upsertEntry(
+        library,
+        archived
+          ? { ...archived, updatedAt: new Date().toISOString() }
+          : newEntry(game),
+      ),
+    );
     setToast(`${game.title} koleksiyonuna eklendi.`);
   }
   function changeAppearance(next: Appearance) {
@@ -961,7 +970,7 @@ export default function Ludex() {
               </button>
             </div>
             <div className="journal-grid">
-              {library.entries
+              {allEntries(library)
                 .filter((e) => e.review.trim())
                 .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
                 .map((e) => (
@@ -1010,7 +1019,7 @@ export default function Ludex() {
                   </article>
                 ))}
             </div>
-            {library.entries.every((e) => !e.review.trim()) && (
+            {allEntries(library).every((e) => !e.review.trim()) && (
               <div className="empty-state">
                 <BookOpen size={40} />
                 <h3>İlk sayfa seni bekliyor.</h3>
@@ -1040,7 +1049,13 @@ export default function Ludex() {
                 ? store.saving
                   ? "Kaydediliyor…"
                   : store.dirty
-                    ? "Buluta kaydet"
+                    ? store.syncState === "conflict"
+                      ? "Kayıt çatışması"
+                      : store.syncState === "offline"
+                        ? "Çevrimdışı · taslak var"
+                        : store.syncState === "failed"
+                          ? "Kayıt başarısız · tekrar dene"
+                          : "Kaydedilmemiş değişiklikler"
                     : "Buluta kaydedildi"
                 : "Bu cihazda kayıtlı"}
           </button>
@@ -1066,11 +1081,22 @@ export default function Ludex() {
         <GameDetail
           key={detail.id}
           game={detail}
-          entry={entries.get(detail.id)}
+          entry={
+            entries.get(detail.id) ??
+            library.archivedEntries.find((e) => e.game.id === detail.id)
+          }
+          archived={
+            !entries.has(detail.id) &&
+            library.archivedEntries.some((e) => e.game.id === detail.id)
+          }
           onClose={closeGame}
           onSave={(e) => {
             store.update(upsertEntry(library, e));
-            setToast("Oyun kaydedildi.");
+            setToast(
+              mode === "cloud"
+                ? "Değişiklik yerelde hazır. Bulut kaydı bekleniyor."
+                : "Oyun kaydedildi.",
+            );
           }}
           onRemove={() => {
             store.update(removeEntry(library, detail.id));

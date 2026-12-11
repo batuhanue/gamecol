@@ -183,18 +183,18 @@ export default function Settings({
               <div className="setting-row">
                 <div>
                   <strong>Kaydedilmemiş taslağı kurtar</strong>
-                  <p>Bu cihazdaki son bulut düzenlemesini yükle.</p>
+                  <p>Kaydedilmemiş veya çakışan taslağı JSON olarak indir.</p>
                 </div>
                 <button
                   className="text-button"
                   onClick={() => {
                     store.restoreDraft();
                     setMessage(
-                      "Varsa taslak yüklendi. Buluta kaydetmeden önce kontrol et.",
+                      "Kurtarma dosyası bulut verisinin üzerine yazılmaz.",
                     );
                   }}
                 >
-                  Kurtar
+                  Taslağı indir
                 </button>
               </div>
             )}

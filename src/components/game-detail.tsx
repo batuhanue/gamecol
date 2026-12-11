@@ -17,12 +17,14 @@ import { Entry, Game, newEntry, statuses, statusLabels } from "@/lib/model";
 export default function GameDetail({
   game,
   entry,
+  archived = false,
   onClose,
   onSave,
   onRemove,
 }: {
   game: Game;
   entry?: Entry;
+  archived?: boolean;
   onClose: () => void;
   onSave: (e: Entry) => void;
   onRemove: () => void;
@@ -66,9 +68,11 @@ export default function GameDetail({
             )}{" "}
             {saved
               ? "Kaydedildi"
-              : entry
-                ? "Değişiklikleri kaydet"
-                : "Koleksiyonuma ekle"}
+              : archived
+                ? "Koleksiyona geri ekle"
+                : entry
+                  ? "Değişiklikleri kaydet"
+                  : "Koleksiyonuma ekle"}
           </button>
           <button
             className={`icon-button glass ${draft.favorite ? "liked" : ""}`}
@@ -363,6 +367,7 @@ export default function GameDetail({
             )}
           </span>
           {entry &&
+            !archived &&
             (remove ? (
               <div className="inline-confirm">
                 <span>

@@ -413,6 +413,7 @@ export function upsertEntry(library: Library, entry: Entry): Library {
   };
 }
 export function removeEntry(library: Library, id: string): Library {
+  if (!library.entries.some((e) => e.game.id === id)) return library;
   return {
     ...library,
     entries: library.entries.filter((e) => e.game.id !== id),
