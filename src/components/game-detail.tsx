@@ -365,7 +365,9 @@ export default function GameDetail({
           {entry &&
             (remove ? (
               <div className="inline-confirm">
-                <span>Kayıt ve ödülleri kaldırılsın mı?</span>
+                <span>
+                  Oyun raftan kaldırılsın mı? İnceleme ve ödül geçmişi korunur.
+                </span>
                 <button className="text-button danger" onClick={onRemove}>
                   Evet, kaldır
                 </button>

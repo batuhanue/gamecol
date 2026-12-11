@@ -3,15 +3,48 @@ import { useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
-  Award,
+  ArrowRight,
+  Check,
   Crown,
   Plus,
   Star,
-  Trash2,
   Trophy,
+  Play,
+  LockKeyhole,
+  RotateCcw,
 } from "lucide-react";
-import { Game, Library, moveRank } from "@/lib/model";
+import {
+  allEntries,
+  Ceremony,
+  CeremonyCategory,
+  Game,
+  Library,
+  moveRank,
+} from "@/lib/model";
+import {
+  chooseBest,
+  createCategory,
+  createCeremony,
+  nominate,
+  removeNominee,
+  reopenCategory,
+  sealWinner,
+  setCeremony,
+  weightedScore,
+} from "@/lib/ceremonies";
+import { awardAssets, AwardType } from "@/lib/award-assets";
 import Dialog from "./dialog";
+export function TrophyArt({ type = "category" }: { type?: AwardType }) {
+  const a = awardAssets[type];
+  return (
+    <img
+      className={`trophy-art ${type}`}
+      src={a.poster}
+      alt={a.label + " — geçici kupa görseli"}
+      loading="lazy"
+    />
+  );
+}
 export default function Podium({
   library,
   onChange,
@@ -21,136 +54,253 @@ export default function Podium({
   onChange: (l: Library) => void;
   onOpen: (g: Game) => void;
 }) {
-  const [tab, setTab] = useState("ranking"),
-    [adding, setAdding] = useState(false),
-    [title, setTitle] = useState(""),
-    [gameId, setGameId] = useState(library.entries[0]?.game.id ?? ""),
-    [year, setYear] = useState(new Date().getFullYear()),
-    [filter, setFilter] = useState("all"),
-    [remove, setRemove] = useState<string | null>(null);
-  const ranked = library.ranking
-    .map((id) => library.entries.find((e) => e.game.id === id))
-    .filter((e) => !!e);
-  const awards = library.awards.filter(
-    (a) => filter === "all" || a.year === Number(filter),
-  );
+  const [year, setYear] = useState(new Date().getFullYear()),
+    [view, setView] = useState("ceremony"),
+    [opened, setOpened] = useState<string | null>(null),
+    [step, setStep] = useState("nomination"),
+    [newTitle, setNewTitle] = useState(""),
+    [criterion, setCriterion] = useState(""),
+    [weight, setWeight] = useState(1),
+    [candidate, setCandidate] = useState(""),
+    [selected, setSelected] = useState(""),
+    [reason, setReason] = useState(""),
+    [bestOpen, setBestOpen] = useState(false),
+    [bestGame, setBestGame] = useState(""),
+    [bestReason, setBestReason] = useState(""),
+    [message, setMessage] = useState("");
+  const ceremony = library.ceremonies.find((c) => c.year === year),
+    category = ceremony?.categories.find((c) => c.id === opened);
+  const entries = allEntries(library),
+    game = (id: string) => entries.find((e) => e.game.id === id)?.game;
+  const activeBest = library.bestHistory.find((b) => !b.endedAt),
+    best = activeBest && game(activeBest.gameId);
+  const winners = ceremony?.categories.filter((c) => c.winner) ?? [];
+  function commit(c: Ceremony) {
+    onChange(setCeremony(library, c));
+  }
+  function patch(k: CeremonyCategory) {
+    if (ceremony)
+      commit({
+        ...ceremony,
+        categories: ceremony.categories.map((c) => (c.id === k.id ? k : c)),
+      });
+  }
+  function openCategory(k: CeremonyCategory) {
+    setOpened(k.id);
+    setStep(k.winner ? "reveal" : "nomination");
+    setSelected("");
+    setReason(k.reason);
+    if (ceremony) commit({ ...ceremony, currentCategory: k.id });
+  }
+  function start() {
+    if (!ceremony) {
+      const c = createCeremony(year);
+      commit(c);
+      setOpened(c.categories[0].id);
+      setStep("nomination");
+    } else {
+      const k =
+        ceremony.categories.find((c) => c.id === ceremony.currentCategory) ||
+        ceremony.categories.find((c) => !c.winner) ||
+        ceremony.categories[0];
+      if (k) openCategory(k);
+    }
+  }
   return (
-    <>
-      <div className="page-heading podium-heading">
+    <div className="podium-world">
+      <div className="ceremony-hero smoked-glass">
         <div>
-          <span className="eyebrow">
-            <Trophy size={15} /> SENİN JÜRİN. SENİN SEÇİMİN.
-          </span>
-          <h1>
-            Podyum<span>.</span>
-          </h1>
-          <p>İz bırakan oyunlar, hak ettikleri yerde.</p>
-        </div>
-        <button
-          className="button primary"
-          onClick={() => setAdding(true)}
-          disabled={!library.entries.length}
-        >
-          <Plus size={18} /> Ödül ver
-        </button>
-      </div>
-      <div className="podium-banner glass">
-        <div className="trophy-mark">
-          <Crown size={48} strokeWidth={1} />
-        </div>
-        <div>
-          <h2>En iyisini sen bilirsin.</h2>
-          <p>Popüler puanların ötesinde, sana ait bir oyun hafızası.</p>
-        </div>
-        <div className="podium-count">
-          <strong>{library.awards.length}</strong>
-          <span>kişisel ödül</span>
-        </div>
-      </div>
-      <div className="section-toolbar">
-        <div className="tab-line" role="tablist" aria-label="Podyum görünümü">
-          {[
-            ["ranking", "Benim sıralamam"],
-            ["awards", "Ödüllerim"],
-            ["scores", "Puanlarım"],
-          ].map(([id, label]) => (
-            <button
-              key={id}
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {tab === "awards" && (
-          <select
-            aria-label="Ödül yılı"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">Tüm yıllar</option>
-            {Array.from(new Set(library.awards.map((a) => a.year)))
-              .sort((a, b) => b - a)
-              .map((y) => (
-                <option key={y}>{y}</option>
-              ))}
-          </select>
-        )}
-      </div>
-      {!library.entries.length ? (
-        <div className="empty-state">
-          <Trophy />
-          <h3>İlk adayın kim?</h3>
+          <span className="eyebrow">L U D E X · SENİN OYUN DÜNYAN</span>
+          <h1>PODYUM</h1>
+          <label className="ceremony-year">
+            Tören yılı{" "}
+            <input
+              aria-label="Tören yılı"
+              type="number"
+              min={1970}
+              max={2100}
+              value={year}
+              onChange={(e) =>
+                setYear(Math.max(1970, Math.min(2100, Number(e.target.value))))
+              }
+            />
+          </label>
           <p>
-            Koleksiyonuna bir oyun eklediğinde kendi sıralamanı
-            oluşturabilirsin.
+            Senin oyun dünyanının ödül töreni.
+            <br />
+            Adayları belirle. İz bırakanları taçlandır.
+          </p>
+          <button className="button gold-button" onClick={start}>
+            <Play size={17} />
+            {ceremony ? "Törene devam et" : "Töreni başlat"}
+          </button>
+        </div>
+        <TrophyArt type="goty" />
+        <div className="ceremony-progress glass">
+          <span className="eyebrow">TÖREN İLERLEMESİ</span>
+          <strong>
+            {winners.length}
+            <small> / {ceremony?.categories.length ?? 15}</small>
+          </strong>
+          <progress
+            aria-label="Verilen ödüller"
+            value={winners.length}
+            max={ceremony?.categories.length || 15}
+          />
+          <p>
+            {ceremony
+              ? winners.length === ceremony.categories.length
+                ? "Tüm kararlar mühürlendi."
+                : "Her karar, sana ait bir hatıra."
+              : "İlk adayını bekleyen bir sahne."}
           </p>
         </div>
-      ) : tab === "awards" ? (
-        <div className="award-grid">
-          {awards.map((a) => {
-            const g = library.entries.find((e) => e.game.id === a.gameId)!.game;
-            return (
-              <article className="award-card glass" key={a.id}>
-                <img src={g.hero} alt="" loading="lazy" />
-                <div className="award-body">
-                  <span className="eyebrow">{a.year} • KİŞİSEL SEÇKİ</span>
-                  <Award size={34} />
-                  <h3>{a.title}</h3>
-                  <button className="text-button" onClick={() => onOpen(g)}>
-                    {g.title}
-                  </button>
-                  <button
-                    className="icon-button award-delete"
-                    onClick={() => setRemove(a.id)}
-                    aria-label={`${a.title} ödülünü kaldır`}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-          {awards.length === 0 && (
-            <div className="empty-state">
-              <Award />
-              <h3>Bu sahne senin.</h3>
-              <p>İlk ödülünü ver, kategorinin adını kendin koy.</p>
+      </div>
+      <div className="tab-line" role="tablist" aria-label="Podyum görünümü">
+        {[
+          ["ceremony", "Törenim"],
+          ["ranking", "Benim sıralamam"],
+          ["scores", "Puanlarım"],
+          ["archive", "Ödül arşivi"],
+        ].map(([id, label]) => (
+          <button
+            role="tab"
+            key={id}
+            aria-selected={view === id}
+            onClick={() => setView(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === "ceremony" && (
+        <>
+          <section className="best-card glass">
+            <div>
+              <span className="eyebrow">B E S T F O R M E</span>
+              <h2>{best?.title || "Bazı oyunların yeri başkadır."}</h2>
+              <p>
+                {activeBest?.reason ||
+                  "Tüm zamanların en iyisi. Yıllardan ve puanlardan bağımsız, yalnızca senin seçimin."}
+              </p>
+              <button
+                className="button glass"
+                onClick={() => setBestOpen(true)}
+              >
+                {best ? "Seçimimi değiştir" : "Kendi efsaneni seç"}
+                <ArrowRight size={16} />
+              </button>
+              {best && (
+                <button className="text-button" onClick={() => onOpen(best)}>
+                  Oyuna git
+                </button>
+              )}
             </div>
+            {best && <img className="best-game-art" src={best.hero} alt="" />}
+            <TrophyArt type="best-for-me" />
+          </section>
+          <div className="section-heading">
+            <h2>Ödül kategorileri</h2>
+            <span>{ceremony?.categories.length ?? 0} kategori</span>
+          </div>
+          {!ceremony ? (
+            <div className="empty-state">
+              <Trophy />
+              <h3>Sahne hazır.</h3>
+              <p>
+                Töreni başlat; hazır kategorileri düzenle veya kendi kategorini
+                ekle.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="category-grid">
+                {ceremony.categories.map((k) => (
+                  <button
+                    key={k.id}
+                    className={`category-tile glass ${k.winner ? "sealed" : ""}`}
+                    onClick={() => openCategory(k)}
+                  >
+                    <Trophy size={26} />
+                    <strong>{k.title}</strong>
+                    <small>
+                      {k.winner
+                        ? "Karar mühürlendi"
+                        : k.nominees.length
+                          ? `${k.nominees.length} aday`
+                          : "Adaylarını belirle"}
+                    </small>
+                    {k.winner && <Check size={17} />}
+                  </button>
+                ))}
+              </div>
+              <form
+                className="inline-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (newTitle.trim()) {
+                    commit({
+                      ...ceremony,
+                      categories: [
+                        ...ceremony.categories,
+                        createCategory(newTitle),
+                      ],
+                    });
+                    setNewTitle("");
+                  }
+                }}
+              >
+                <input
+                  aria-label="Yeni kategori adı"
+                  placeholder="Sana özel bir kategori…"
+                  maxLength={70}
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  required
+                />
+                <button className="button glass">
+                  <Plus size={18} />
+                  Kategori ekle
+                </button>
+              </form>
+            </>
           )}
-        </div>
-      ) : (
+          {winners.length > 0 && (
+            <>
+              <h2>Son ödüllerin</h2>
+              <div className="award-grid">
+                {winners.map((k) => {
+                  const g = game(k.winner!);
+                  return (
+                    <button
+                      className="winner-card glass"
+                      key={k.id}
+                      onClick={() => openCategory(k)}
+                    >
+                      {g && <img src={g.hero} alt="" loading="lazy" />}
+                      <TrophyArt type={k.type} />
+                      <span>{k.title}</span>
+                      <h3>{g?.title}</h3>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {(view === "ranking" || view === "scores") && (
         <div className="rank-list">
-          {(tab === "scores"
-            ? [...ranked]
+          {(view === "scores"
+            ? [...library.entries]
                 .filter((e) => e.rating !== null)
                 .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-            : ranked
+            : library.ranking.map(
+                (id) => library.entries.find((e) => e.game.id === id)!,
+              )
           ).map((e, i) => (
             <article className="rank-row glass" key={e.game.id}>
-              <span className={`rank-number rank-${i}`}>
+              <span className="rank-number">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <button className="rank-game" onClick={() => onOpen(e.game)}>
@@ -164,7 +314,7 @@ export default function Podium({
                 <Star size={15} />
                 {e.rating?.toFixed(1) ?? "—"}
               </span>
-              {tab === "ranking" && (
+              {view === "ranking" && (
                 <div className="rank-controls">
                   <button
                     className="icon-button"
@@ -182,7 +332,7 @@ export default function Podium({
                   <button
                     className="icon-button"
                     aria-label={`${e.game.title} aşağı`}
-                    disabled={i === ranked.length - 1}
+                    disabled={i === library.ranking.length - 1}
                     onClick={() =>
                       onChange({
                         ...library,
@@ -196,58 +346,511 @@ export default function Podium({
               )}
             </article>
           ))}
-          {tab === "scores" && ranked.every((e) => e.rating === null) && (
-            <div className="empty-state">
-              <Star />
-              <h3>Henüz puan yok.</h3>
-              <p>Bir oyunun Deneyimim sekmesinden puan ver.</p>
-            </div>
+        </div>
+      )}
+      {view === "archive" && (
+        <div className="award-archive">
+          <h2>Yıllar geçer. Hikâyeler kalır.</h2>
+          {[...library.ceremonies]
+            .sort((a, b) => b.year - a.year)
+            .map((c) => (
+              <section key={c.id}>
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    setYear(c.year);
+                    setView("ceremony");
+                  }}
+                >
+                  <h3>Podyum {c.year} ↗</h3>
+                </button>
+                {c.categories
+                  .filter((k) => k.winner)
+                  .map((k) => (
+                    <article className="archive-row glass" key={k.id}>
+                      <TrophyArt type={k.type} />
+                      <div>
+                        <span>{k.title}</span>
+                        <button
+                          className="text-button"
+                          onClick={() => {
+                            const g = game(k.winner!);
+                            if (g) onOpen(g);
+                          }}
+                        >
+                          {game(k.winner!)?.title}
+                        </button>
+                        <p>{k.reason}</p>
+                        <small>
+                          {k.sealedAt?.slice(0, 10)} · {k.revisions.length}{" "}
+                          önceki karar
+                        </small>
+                        {k.revisions.map((r, i) => (
+                          <p key={i} className="muted small">
+                            Önceki: {game(r.gameId)?.title} ·{" "}
+                            {r.sealedAt.slice(0, 10)} · {r.reason}
+                          </p>
+                        ))}
+                      </div>
+                    </article>
+                  ))}
+              </section>
+            ))}
+          <h3>Best for Me geçmişi</h3>
+          {library.bestHistory.length === 0 && (
+            <p className="muted">Henüz bir seçim yapmadın.</p>
+          )}
+          {[...library.bestHistory].reverse().map((b) => (
+            <article className="info-card glass" key={b.id}>
+              <h3>{game(b.gameId)?.title}</h3>
+              <p>{b.reason}</p>
+              <small>
+                {b.selectedAt.slice(0, 10)} —{" "}
+                {b.endedAt?.slice(0, 10) || "Güncel seçim"}
+              </small>
+            </article>
+          ))}
+          {library.awards.length > 0 && (
+            <>
+              <h3>Önceki sürümden korunan ödüller</h3>
+              {library.awards.map((a) => (
+                <p key={a.id}>
+                  {a.year} · {a.title} — {game(a.gameId)?.title}
+                </p>
+              ))}
+            </>
           )}
         </div>
       )}
-      {adding && (
-        <Dialog title="Yeni kişisel ödül" onClose={() => setAdding(false)}>
+      {category && ceremony && (
+        <Dialog
+          title={`${category.title} — Podyum ${year}`}
+          onClose={() => setOpened(null)}
+          wide
+        >
+          <div className="ceremony-sheet">
+            <span className="eyebrow">
+              PODYUM {year} · KATEGORİ{" "}
+              {ceremony.categories.indexOf(category) + 1} /{" "}
+              {ceremony.categories.length}
+            </span>
+            <h2>{category.title}</h2>
+            <div
+              className="tab-line"
+              role="tablist"
+              aria-label="Tören adımları"
+            >
+              {[
+                ["nomination", "Adaylar"],
+                ["evaluation", "Değerlendir"],
+                ["decision", "Karar"],
+                ["reveal", "Ödül"],
+              ].map(([id, title]) => (
+                <button
+                  role="tab"
+                  key={id}
+                  aria-selected={step === id}
+                  disabled={id === "reveal" && !category.winner}
+                  onClick={() => setStep(id)}
+                >
+                  {title}
+                </button>
+              ))}
+            </div>
+            {step === "nomination" && (
+              <>
+                <p className="muted">
+                  Çıkış yılı önemli değil; bu yıl sende iz bırakan oyunları seç.
+                </p>
+                <label>
+                  Kategori adı
+                  <input
+                    value={category.title}
+                    maxLength={70}
+                    disabled={!!category.sealedAt}
+                    onChange={(e) => {
+                      if (e.target.value.trim())
+                        patch({ ...category, title: e.target.value });
+                    }}
+                  />
+                </label>
+                <div className="nominee-list">
+                  {category.nominees.map((id, i) => {
+                    const g = game(id);
+                    return (
+                      <article className="nominee glass" key={id}>
+                        {g && <img src={g.cover} alt="" />}
+                        <strong>{g?.title}</strong>
+                        <button
+                          className="icon-button"
+                          aria-label={`${g?.title} adayını yukarı taşı`}
+                          disabled={!!category.sealedAt || i === 0}
+                          onClick={() =>
+                            patch({
+                              ...category,
+                              nominees: moveRank(category.nominees, id, -1),
+                            })
+                          }
+                        >
+                          <ArrowUp size={16} />
+                        </button>
+                        <button
+                          className="text-button"
+                          disabled={!!category.sealedAt}
+                          onClick={() => patch(removeNominee(category, id))}
+                        >
+                          Çıkar
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+                <form
+                  className="inline-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (candidate) {
+                      patch(nominate(category, candidate));
+                      setCandidate("");
+                    }
+                  }}
+                >
+                  <select
+                    aria-label="Aday oyun"
+                    required
+                    value={candidate}
+                    disabled={!!category.sealedAt}
+                    onChange={(e) => setCandidate(e.target.value)}
+                  >
+                    <option value="">Koleksiyonundan seç</option>
+                    {library.entries
+                      .filter((e) => !category.nominees.includes(e.game.id))
+                      .map((e) => (
+                        <option key={e.game.id} value={e.game.id}>
+                          {e.game.title}
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    className="button glass"
+                    disabled={!candidate || !!category.sealedAt}
+                  >
+                    <Plus size={16} />
+                    Aday ekle
+                  </button>
+                </form>
+                <button
+                  className="button gold-button"
+                  onClick={() => setStep("evaluation")}
+                >
+                  Değerlendirmeye geç
+                  <ArrowRight size={17} />
+                </button>
+              </>
+            )}
+            {step === "evaluation" && (
+              <>
+                <p className="muted">
+                  Kriterler isteğe bağlı. Ağırlıklı puan = puan × ağırlık
+                  toplamı / ağırlık toplamı. Puanlar kazananı otomatik seçmez.
+                </p>
+                {category.criteria.map((r) => (
+                  <div className="setting-row" key={r.id}>
+                    <span>
+                      {r.name} · ağırlık {r.weight}
+                    </span>
+                    <button
+                      className="text-button"
+                      disabled={!!category.sealedAt}
+                      onClick={() =>
+                        patch({
+                          ...category,
+                          criteria: category.criteria.filter(
+                            (c) => c.id !== r.id,
+                          ),
+                          evaluations: category.evaluations.filter(
+                            (e) => e.criterionId !== r.id,
+                          ),
+                        })
+                      }
+                    >
+                      Kriteri kaldır
+                    </button>
+                  </div>
+                ))}
+                <form
+                  className="inline-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (criterion.trim()) {
+                      patch({
+                        ...category,
+                        criteria: [
+                          ...category.criteria,
+                          {
+                            id: crypto.randomUUID(),
+                            name: criterion.trim(),
+                            weight,
+                          },
+                        ],
+                      });
+                      setCriterion("");
+                    }
+                  }}
+                >
+                  <input
+                    aria-label="Kriter adı"
+                    placeholder="Örn. Dünya tasarımı"
+                    maxLength={100}
+                    required
+                    value={criterion}
+                    disabled={!!category.sealedAt}
+                    onChange={(e) => setCriterion(e.target.value)}
+                  />
+                  <input
+                    aria-label="Kriter ağırlığı"
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={weight}
+                    onChange={(e) => setWeight(Number(e.target.value))}
+                  />
+                  <button
+                    className="button glass"
+                    disabled={!!category.sealedAt}
+                  >
+                    Kriter ekle
+                  </button>
+                </form>
+                {category.nominees.map((id) => (
+                  <div className="info-card glass" key={id}>
+                    <h3>
+                      {game(id)?.title}
+                      <span className="muted">
+                        {" "}
+                        ·{" "}
+                        {weightedScore(category, id)?.toFixed(2) ??
+                          "Puanlanmadı"}
+                      </span>
+                    </h3>
+                    <div className="form-grid">
+                      {category.criteria.map((r) => (
+                        <label key={r.id}>
+                          {r.name}
+                          <input
+                            type="number"
+                            min={0}
+                            max={10}
+                            step={0.1}
+                            disabled={!!category.sealedAt}
+                            value={
+                              category.evaluations.find(
+                                (e) =>
+                                  e.gameId === id && e.criterionId === r.id,
+                              )?.score ?? ""
+                            }
+                            onChange={(e) =>
+                              patch({
+                                ...category,
+                                evaluations: [
+                                  ...category.evaluations.filter(
+                                    (v) =>
+                                      !(
+                                        v.gameId === id &&
+                                        v.criterionId === r.id
+                                      ),
+                                  ),
+                                  ...(e.target.value === ""
+                                    ? []
+                                    : [
+                                        {
+                                          gameId: id,
+                                          criterionId: r.id,
+                                          score: Math.max(
+                                            0,
+                                            Math.min(
+                                              10,
+                                              Number(e.target.value),
+                                            ),
+                                          ),
+                                        },
+                                      ]),
+                                ],
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <label>
+                  Jüri notlarım
+                  <textarea
+                    maxLength={5000}
+                    value={category.notes}
+                    disabled={!!category.sealedAt}
+                    onChange={(e) =>
+                      patch({ ...category, notes: e.target.value })
+                    }
+                  />
+                </label>
+                <button
+                  className="button gold-button"
+                  onClick={() => setStep("decision")}
+                >
+                  Kararımı ver
+                  <ArrowRight size={17} />
+                </button>
+              </>
+            )}
+            {step === "decision" &&
+              (category.winner ? (
+                <div className="info-card glass">
+                  <LockKeyhole />
+                  <h3>Kararın mühürlendi.</h3>
+                  <p>{game(category.winner)?.title}</p>
+                  <button
+                    className="button glass"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Önceki karar arşivde korunarak düzenleme açılsın mı?",
+                        )
+                      ) {
+                        patch(reopenCategory(category));
+                        setSelected("");
+                        setStep("nomination");
+                      }
+                    }}
+                  >
+                    <RotateCcw size={16} />
+                    Kararı düzelt
+                  </button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!selected) return;
+                    const k = sealWinner(category, selected, reason);
+                    const categories = ceremony.categories.map((c) =>
+                      c.id === k.id ? k : c,
+                    );
+                    commit({
+                      ...ceremony,
+                      categories,
+                      stage: categories.every((c) => c.winner)
+                        ? "complete"
+                        : "reveal",
+                    });
+                    setStep("reveal");
+                  }}
+                >
+                  <label>
+                    Kazanan oyun
+                    <select
+                      required
+                      value={selected}
+                      onChange={(e) => setSelected(e.target.value)}
+                    >
+                      <option value="">Nihai seçimini yap</option>
+                      {category.nominees.map((id) => (
+                        <option key={id} value={id}>
+                          {game(id)?.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Kararımın gerekçesi
+                    <textarea
+                      maxLength={5000}
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+                  </label>
+                  <p className="muted">
+                    Mühürlediğinde kararın, gerekçen ve tarih arşive kaydedilir.
+                  </p>
+                  <button className="button gold-button" disabled={!selected}>
+                    <LockKeyhole size={16} />
+                    Kararı mühürle ve açıkla
+                  </button>
+                </form>
+              ))}
+            {step === "reveal" && category.winner && (
+              <div className="winner-stage">
+                {game(category.winner)?.hero && (
+                  <img
+                    className="winner-stage-bg"
+                    src={game(category.winner)!.hero}
+                    alt=""
+                  />
+                )}
+                <span className="eyebrow">K A Z A N A N</span>
+                <h2>{game(category.winner)?.title}</h2>
+                <TrophyArt type={category.type} />
+                <p>{category.reason}</p>
+                <span className="tag">
+                  <Check size={14} /> Ödül kaydedildi
+                </span>
+                <button
+                  className="button gold-button"
+                  onClick={() => {
+                    const next = ceremony.categories.find((c) => !c.winner);
+                    if (next) openCategory(next);
+                    else setOpened(null);
+                  }}
+                >
+                  Sonraki kategori
+                  <ArrowRight size={17} />
+                </button>
+              </div>
+            )}
+            <button className="text-button" onClick={() => setOpened(null)}>
+              Kaydedilen törene sonra devam et
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {bestOpen && (
+        <Dialog
+          title="Best for Me"
+          onClose={() => {
+            setBestOpen(false);
+            setMessage("");
+          }}
+        >
           <form
-            className="settings-content"
+            className="settings-content best-dialog"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!title.trim() || !gameId) return;
-              onChange({
-                ...library,
-                awards: [
-                  ...library.awards,
-                  {
-                    id: crypto.randomUUID(),
-                    title: title.trim(),
-                    gameId,
-                    year,
-                  },
-                ],
-              });
-              setAdding(false);
-              setTitle("");
-              setTab("awards");
+              try {
+                onChange(chooseBest(library, bestGame, bestReason));
+                setBestOpen(false);
+                setBestReason("");
+                setMessage("");
+              } catch (err) {
+                setMessage((err as Error).message);
+              }
             }}
           >
-            <span className="eyebrow">SAHNE SENİN</span>
-            <h2>Bir oyunu taçlandır.</h2>
+            <TrophyArt type="best-for-me" />
+            <span className="eyebrow">TÜM ZAMANLARIN EN İYİSİ</span>
+            <h2>Best for Me</h2>
+            <p>
+              Tek bir oyun. Sana ait bir hikâye. Seçimini değiştirirsen önceki
+              oyun ve gerekçen geçmişte korunur.
+            </p>
             <label>
-              Ödülün adı
-              <input
-                required
-                maxLength={70}
-                placeholder="Örn. En güzel kaybolduğum dünya"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </label>
-            <label>
-              Kazanan oyun
+              Hayatımda yeri ayrı olan oyun
               <select
-                value={gameId}
                 required
-                onChange={(e) => setGameId(e.target.value)}
+                value={bestGame}
+                onChange={(e) => setBestGame(e.target.value)}
               >
+                <option value="">Oyununu seç</option>
                 {library.entries.map((e) => (
                   <option key={e.game.id} value={e.game.id}>
                     {e.game.title}
@@ -256,47 +859,21 @@ export default function Podium({
               </select>
             </label>
             <label>
-              Ödül yılı
-              <input
-                type="number"
-                min="1970"
-                max="2100"
-                required
-                value={year}
-                onChange={(e) => setYear(Number(e.target.value))}
+              Neden bu oyun?
+              <textarea
+                maxLength={5000}
+                value={bestReason}
+                onChange={(e) => setBestReason(e.target.value)}
               />
             </label>
-            <button className="button primary" type="submit">
-              <Trophy size={18} /> Ödülü ver
+            <button className="button gold-button" disabled={!bestGame}>
+              <Crown size={18} />
+              Seçimimi onayla
             </button>
+            {message && <p role="alert">{message}</p>}
           </form>
         </Dialog>
       )}
-      {remove && (
-        <Dialog title="Ödülü kaldır" onClose={() => setRemove(null)}>
-          <div className="settings-content">
-            <h2>Ödül kaldırılsın mı?</h2>
-            <p className="muted">Oyun koleksiyonunda kalmaya devam eder.</p>
-            <div className="button-row">
-              <button
-                className="button primary"
-                onClick={() => {
-                  onChange({
-                    ...library,
-                    awards: library.awards.filter((a) => a.id !== remove),
-                  });
-                  setRemove(null);
-                }}
-              >
-                Ödülü kaldır
-              </button>
-              <button className="button glass" onClick={() => setRemove(null)}>
-                Vazgeç
-              </button>
-            </div>
-          </div>
-        </Dialog>
-      )}
-    </>
+    </div>
   );
 }

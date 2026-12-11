@@ -10,7 +10,7 @@ export async function GET() {
     return NextResponse.json({ error: "Bulut hazır değil." }, { status: 503 });
   try {
     const rows =
-      await db()`SELECT data, version FROM libraries WHERE owner_id='owner'`;
+      await db()`SELECT ludex.read_library('owner') AS data,version FROM ludex.users WHERE id='owner'`;
     return NextResponse.json(rows[0] || { data: emptyLibrary(), version: 0 }, {
       headers: { "Cache-Control": "no-store" },
     });
@@ -51,7 +51,7 @@ export async function PUT(request: Request) {
       );
     const sql = db();
     const rows =
-      await sql`INSERT INTO libraries (owner_id,data,version) SELECT 'owner',${JSON.stringify(result.data)}::jsonb,1 WHERE ${body.version}=0 ON CONFLICT(owner_id) DO UPDATE SET data=EXCLUDED.data,version=libraries.version+1,updated_at=now() WHERE libraries.version=${body.version} RETURNING version`;
+      await sql`SELECT ludex.save_library('owner',${body.version},${JSON.stringify(result.data)}::jsonb) AS version`;
     if (!rows.length)
       return NextResponse.json(
         {
@@ -61,7 +61,15 @@ export async function PUT(request: Request) {
         { status: 409 },
       );
     return NextResponse.json({ version: Number(rows[0].version) });
-  } catch {
+  } catch (error) {
+    if ((error as { code?: string }).code === "40001")
+      return NextResponse.json(
+        {
+          error:
+            "Koleksiyon başka bir cihazda değişti. Yerel taslağın korundu; buluttan yeniden yükle.",
+        },
+        { status: 409 },
+      );
     return NextResponse.json(
       { error: "Kaydedilemedi. Yerel kopyan korunuyor; tekrar dene." },
       { status: 503 },

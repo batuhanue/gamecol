@@ -31,18 +31,24 @@ test("collection edits persist, ranking moves, awards are custom", async ({
     .getByRole("navigation", { name: "Ana gezinme" })
     .getByRole("button", { name: "Podyum", exact: true })
     .click();
+  await page.getByRole("tab", { name: "Benim sıralamam", exact: true }).click();
   await page
     .getByRole("button", { name: "Red Dead Redemption 2 yukarı" })
     .click();
   await expect(page.locator(".rank-game").first()).toContainText(
     "Red Dead Redemption 2",
   );
-  await page.getByRole("button", { name: "Ödül ver", exact: true }).click();
-  await page.getByLabel("Ödülün adı").fill("En iyi keşif");
+  await page.getByRole("tab", { name: "Törenim" }).click();
+  await page
+    .getByRole("button", { name: "Töreni başlat", exact: true })
+    .click();
+  await page.getByLabel("Aday oyun").selectOption("demo-ori");
+  await page.getByRole("button", { name: "Aday ekle", exact: true }).click();
+  await page.getByRole("tab", { name: "Karar", exact: true }).click();
   await page.getByLabel("Kazanan oyun").selectOption("demo-ori");
-  await page.getByRole("button", { name: "Ödülü ver", exact: true }).click();
+  await page.getByRole("button", { name: "Kararı mühürle ve açıkla" }).click();
   await expect(
-    page.getByRole("heading", { name: "En iyi keşif" }),
+    page.getByText("Ödül kaydedildi", { exact: true }),
   ).toBeVisible();
 });
 test("search, add, filter, and remove operate on real state", async ({
@@ -85,7 +91,8 @@ test("settings, reduced effects and export work", async ({ page }) => {
 });
 for (const size of [
   { width: 390, height: 844 },
-  { width: 820, height: 1180 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
   { width: 1440, height: 1000 },
 ])
   test(`responsive ${size.width}`, async ({ page }) => {
