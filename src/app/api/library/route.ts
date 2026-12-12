@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { authenticated, sameOrigin } from "@/lib/auth";
 import { apiError } from "@/lib/api-errors";
 import { databaseError, ServiceError } from "@/lib/service-errors";
-import { db, cloudReady } from "@/lib/db";
+import { db, databaseUrl } from "@/lib/db";
 import {
   emptyLibrary,
   librarySchema,
@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 export async function GET() {
   if (!(await authenticated()))
     return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
-  if (!cloudReady())
+  if (!databaseUrl())
     return NextResponse.json({ error: "Bulut hazır değil." }, { status: 503 });
   try {
     const rows =

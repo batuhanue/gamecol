@@ -16,6 +16,7 @@
     "prebuild": "node --import tsx scripts/probe-services.mjs"
   },
   "dependencies": {
+    "@neondatabase/auth": "^0.7.0-beta",
     "@neondatabase/serverless": "^1.0.2",
     "jose": "^6.0.0",
     "lucide-react": "^0.468.0",

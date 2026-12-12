@@ -15,7 +15,7 @@ import {
   makeDraft,
 } from "@/lib/drafts";
 import { entryDelta } from "@/lib/library-delta";
-const localKey = "gamecol.library.v1";
+
 const savedDraftKey = "gamecol.cloud-conflict.v2";
 type Mode = "demo" | "local" | "cloud";
 type SyncState =
@@ -35,10 +35,18 @@ function download(data: unknown, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function useLibrary() {
-  const [library, setLibrary] = useState<Library>(demoLibrary),
+export function useLibrary(liveOnly = false) {
+  const localKey = liveOnly ? "ludex.owner.library.v1" : "gamecol.library.v1";
+  const [account, setAccount] = useState("");
+  const [identity, setIdentity] = useState<string | null>(null),
+    [origin, setOrigin] = useState(""),
+    [google, setGoogle] = useState(false);
+
+  const [library, setLibrary] = useState<Library>(() =>
+      liveOnly ? emptyLibrary() : demoLibrary(),
+    ),
     [ready, setReady] = useState(false),
-    [mode, setMode] = useState<Mode>("demo"),
+    [mode, setMode] = useState<Mode>(liveOnly ? "local" : "demo"),
     [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
     [dirty, setDirty] = useState(false),
@@ -49,7 +57,7 @@ export function useLibrary() {
     [hasRecovery, setHasRecovery] = useState(false);
   const remoteBase = useRef<Library | null>(null);
   const current = useRef(library),
-    modeRef = useRef<Mode>("demo"),
+    modeRef = useRef<Mode>(liveOnly ? "local" : "demo"),
     version = useRef(0),
     flight = useRef(false),
     pending = useRef(false),
@@ -140,11 +148,15 @@ export function useLibrary() {
     } catch {
       setError("Yerel kayıt okunamadı. Orijinal veriye dokunulmadı.");
     }
-    setReady(true);
+    if (!liveOnly) setReady(true);
     fetch("/api/auth", { cache: "no-store" })
       .then((r) => r.json())
       .then(async (a) => {
         if (cancelled) return;
+        setGoogle(a.google);
+        setAccount(a.account || "");
+        setIdentity(a.identity);
+        setOrigin(a.origin || "");
         setConfigured(a.configured);
         setIgdb(a.igdb);
         if (a.authenticated) await hydrateCloud();
@@ -154,12 +166,15 @@ export function useLibrary() {
           setError(
             "Bulut bağlantısı kontrol edilemedi. Yerel koleksiyon kullanılabilir.",
           );
+      })
+      .finally(() => {
+        if (!cancelled) setReady(true);
       });
     return () => {
       cancelled = true;
       epoch.current++;
     };
-  }, [hydrateCloud, replace, selectMode]);
+  }, [hydrateCloud, replace, selectMode, liveOnly, localKey]);
   function update(next: Library) {
     const checked = librarySchema.safeParse(next);
     if (!checked.success) {
@@ -299,6 +314,69 @@ export function useLibrary() {
       window.removeEventListener("offline", offline);
     };
   }, [sync]);
+  useEffect(() => {
+    if (!liveOnly || mode !== "cloud") return;
+    let disposed = false,
+      reading = false;
+    async function refresh() {
+      if (
+        reading ||
+        document.hidden ||
+        !navigator.onLine ||
+        pending.current ||
+        flight.current ||
+        blocked.current
+      )
+        return;
+      const op = epoch.current;
+      reading = true;
+      try {
+        const response = await fetch("/api/library", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000),
+        });
+        if (disposed || op !== epoch.current) return;
+        if (response.status === 401) {
+          location.reload();
+          return;
+        }
+        if (!response.ok) throw new Error();
+        const body = await response.json();
+        if (
+          disposed ||
+          op !== epoch.current ||
+          pending.current ||
+          flight.current ||
+          blocked.current
+        )
+          return;
+        if (
+          Number.isSafeInteger(body.version) &&
+          body.version > version.current
+        ) {
+          const next = librarySchema.parse(body.data);
+          version.current = body.version;
+          remoteBase.current = next;
+          replace(next);
+          setLastSaved(body.updated_at ?? null);
+        }
+      } catch {
+        if (!disposed)
+          setError("Güncel arşive ulaşılamadı. Mevcut kayıt korundu.");
+      } finally {
+        reading = false;
+      }
+    }
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      disposed = true;
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
+  }, [mode, liveOnly, replace]);
   async function login(password: string) {
     if (flight.current) return;
     setSaving(true);
@@ -346,6 +424,13 @@ export function useLibrary() {
   async function logout() {
     if (flight.current)
       throw new Error("Kayıt sürüyor; tamamlanınca tekrar dene.");
+    if (liveOnly && pending.current) {
+      await sync();
+      if (pending.current)
+        throw new Error(
+          "Kaydedilmemiş değişiklikler var. Çıkmadan önce eşitle.",
+        );
+    }
     if (
       modeRef.current === "cloud" &&
       pending.current &&
@@ -355,6 +440,10 @@ export function useLibrary() {
       throw new Error("Taslak güvenle saklanmadı. Önce dışa aktar.");
     const r = await fetch("/api/auth", { method: "DELETE" });
     if (!r.ok) throw new Error("Çıkış yapılamadı.");
+    if (liveOnly) {
+      location.replace("/");
+      return;
+    }
     epoch.current++;
     try {
       const raw = localStorage.getItem(localKey);
@@ -408,6 +497,11 @@ export function useLibrary() {
   return {
     library,
     ready,
+    identity,
+    account,
+    origin,
+    google,
+    liveOnly,
     mode,
     error,
     setError,

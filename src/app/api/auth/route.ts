@@ -1,3 +1,5 @@
+import { googleAuth, googleIdentity } from "@/lib/google";
+import { databaseUrl } from "@/lib/db";
 import { NextResponse } from "next/server";
 import {
   authenticated,
@@ -12,10 +14,19 @@ import { apiError } from "@/lib/api-errors";
 import { cloudReady, takeLimit } from "@/lib/db";
 export const runtime = "nodejs";
 export async function GET() {
+  const identity = await googleIdentity().catch(() => null);
   return NextResponse.json(
     {
       configured: cloudReady(),
-      authenticated: await authenticated(),
+      google: !!googleAuth(),
+      origin: process.env.LUDEX_AUTH_ORIGIN,
+      identity,
+      account:
+        identity === "owner" ? process.env.LUDEX_GOOGLE_OWNER : undefined,
+      authenticated:
+        identity === "owner"
+          ? !!databaseUrl()
+          : !identity && cloudReady() && (await authenticated()),
       steamgriddb: Boolean(process.env.STEAMGRIDDB_API_KEY),
       igdb: Boolean(
         process.env.IGDB_CLIENT_ID && process.env.IGDB_CLIENT_SECRET,
@@ -74,6 +85,8 @@ export async function DELETE(request: Request) {
   if (!sameOrigin(request))
     return NextResponse.json({ error: "Geçersiz istek." }, { status: 403 });
   try {
+    if (googleAuth() && (await googleAuth()!.signOut()).error)
+      throw new Error();
     await revokeSession();
   } catch (e) {
     return apiError(databaseError(e));
