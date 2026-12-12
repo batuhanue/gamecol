@@ -37,6 +37,7 @@ function download(data: unknown, name: string) {
 }
 export function useLibrary(liveOnly = false) {
   const localKey = liveOnly ? "ludex.owner.library.v1" : "gamecol.library.v1";
+  const [account, setAccount] = useState("");
   const [identity, setIdentity] = useState<string | null>(null),
     [origin, setOrigin] = useState(""),
     [google, setGoogle] = useState(false);
@@ -153,6 +154,7 @@ export function useLibrary(liveOnly = false) {
       .then(async (a) => {
         if (cancelled) return;
         setGoogle(a.google);
+        setAccount(a.account || "");
         setIdentity(a.identity);
         setOrigin(a.origin || "");
         setConfigured(a.configured);
@@ -312,6 +314,69 @@ export function useLibrary(liveOnly = false) {
       window.removeEventListener("offline", offline);
     };
   }, [sync]);
+  useEffect(() => {
+    if (!liveOnly || mode !== "cloud") return;
+    let disposed = false,
+      reading = false;
+    async function refresh() {
+      if (
+        reading ||
+        document.hidden ||
+        !navigator.onLine ||
+        pending.current ||
+        flight.current ||
+        blocked.current
+      )
+        return;
+      const op = epoch.current;
+      reading = true;
+      try {
+        const response = await fetch("/api/library", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000),
+        });
+        if (disposed || op !== epoch.current) return;
+        if (response.status === 401) {
+          location.reload();
+          return;
+        }
+        if (!response.ok) throw new Error();
+        const body = await response.json();
+        if (
+          disposed ||
+          op !== epoch.current ||
+          pending.current ||
+          flight.current ||
+          blocked.current
+        )
+          return;
+        if (
+          Number.isSafeInteger(body.version) &&
+          body.version > version.current
+        ) {
+          const next = librarySchema.parse(body.data);
+          version.current = body.version;
+          remoteBase.current = next;
+          replace(next);
+          setLastSaved(body.updated_at ?? null);
+        }
+      } catch {
+        if (!disposed)
+          setError("Güncel arşive ulaşılamadı. Mevcut kayıt korundu.");
+      } finally {
+        reading = false;
+      }
+    }
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      disposed = true;
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
+  }, [mode, liveOnly, replace]);
   async function login(password: string) {
     if (flight.current) return;
     setSaving(true);
@@ -359,6 +424,13 @@ export function useLibrary(liveOnly = false) {
   async function logout() {
     if (flight.current)
       throw new Error("Kayıt sürüyor; tamamlanınca tekrar dene.");
+    if (liveOnly && pending.current) {
+      await sync();
+      if (pending.current)
+        throw new Error(
+          "Kaydedilmemiş değişiklikler var. Çıkmadan önce eşitle.",
+        );
+    }
     if (
       modeRef.current === "cloud" &&
       pending.current &&
@@ -426,6 +498,7 @@ export function useLibrary(liveOnly = false) {
     library,
     ready,
     identity,
+    account,
     origin,
     google,
     liveOnly,

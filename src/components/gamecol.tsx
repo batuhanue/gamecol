@@ -503,6 +503,21 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     shownAmbient = artworkFor(
       live && ambient.id.startsWith("demo-") ? hero : ambient,
     );
+  if (liveOnly && store.ready && store.identity === "owner" && mode !== "cloud")
+    return (
+      <main className="sign-scene">
+        <section>
+          <h1>Ludex</h1>
+          <p role="alert">
+            Bulut arşivine ulaşılamadı. Kayıtların değiştirilmedi.
+          </p>
+          <a href="/" className="button primary">
+            Tekrar bağlan
+          </a>
+          <button onClick={() => store.logout()}>Çıkış yap</button>
+        </section>
+      </main>
+    );
   if (liveOnly && (!store.ready || store.identity !== "owner"))
     return (
       <main className="sign-scene">
@@ -545,7 +560,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                 {location.search.includes("login=failed") && (
                   <p role="alert">Google bağlantısı kurulamadı. Tekrar dene.</p>
                 )}
-                <p>Canlı katalog · Koleksiyon bu cihazda saklanır</p>
+                <p>Oyunların, incelemelerin ve ödüllerin tüm cihazlarında.</p>
               </>
             ) : (
               <p>

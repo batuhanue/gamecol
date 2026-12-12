@@ -21,6 +21,8 @@ export async function GET() {
       google: !!googleAuth(),
       origin: process.env.LUDEX_AUTH_ORIGIN,
       identity,
+      account:
+        identity === "owner" ? process.env.LUDEX_GOOGLE_OWNER : undefined,
       authenticated:
         identity === "owner"
           ? !!databaseUrl()

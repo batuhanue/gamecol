@@ -308,7 +308,7 @@ export default function Settings({
                 </h3>
                 <p className="muted">
                   {store.mode === "cloud"
-                    ? "Kişisel hesabına bağlısın."
+                    ? store.account || "Kişisel hesabına bağlısın."
                     : store.liveOnly
                       ? "Koleksiyon bu cihazda saklanıyor. Tarayıcı verilerini temizlemeden önce yedeğini indir."
                       : "Kişisel hesabınla cihazların arasında devam et."}

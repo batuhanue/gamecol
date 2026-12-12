@@ -65,3 +65,6 @@
 
 ## Google ve canlı katalog · feature/ludex-revision-1-1
 8a9d7c5 üzerine Neon Auth Google ve sabit dal adresi, IGDB ve SteamGridDB için doğrulanmış sahip, ayrı cihaz kaydı, mobil dialog konumlandırması, dinamik sahne ve paylaşımlı optik kart filtreleri eklendi. Google ayarları yalnız bu dalda LUDEX_AUTH_URL, LUDEX_AUTH_ORIGIN, LUDEX_AUTH_COOKIE_SECRET ve LUDEX_GOOGLE_OWNER. Parola aktarımı yapılmadı. SQL bağlantısı olmadan cihaz verileri ludex.owner.library.v1 altında, eski depolama korunuyor. Katalog sınırı bu durumda işlem başına. Derleme başarılı. Kişisel Google onayı ve gerçek telefon doğrulaması yapılmadı. Production için ayrı auth yapılandırılmadan birleştirme yapılmamalı.
+
+## Hesap eşitleme
+e3d9f54 sonrasında ayrı Neon bağlantısı kullanıcı onayıyla yalnız feature/ludex-revision-1-1 için Sensitive değişkenlere aktarıldı. Önceki cihaz kaydı kısıtı kaldırıldı. Google oturumunda arşiv okunamazsa yazma kapalıdır. Bekleyen düzenleme yoksa odak, görünürlük ve yeniden bağlantıda daha yeni sunucu sürümü yüklenir. Kişisel Google oturumu kullanıcıya aittir. Production değişmedi.
