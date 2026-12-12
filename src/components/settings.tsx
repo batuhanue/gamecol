@@ -301,11 +301,17 @@ export default function Settings({
             <div className="cloud-heading">
               <Cloud size={32} />
               <div>
-                <h3>Her ekranda aynı koleksiyon.</h3>
+                <h3>
+                  {store.liveOnly
+                    ? "Google hesabı"
+                    : "Her ekranda aynı koleksiyon."}
+                </h3>
                 <p className="muted">
                   {store.mode === "cloud"
                     ? "Kişisel hesabına bağlısın."
-                    : "Kişisel hesabınla cihazların arasında devam et."}
+                    : store.liveOnly
+                      ? "Koleksiyon bu cihazda saklanıyor. Tarayıcı verilerini temizlemeden önce yedeğini indir."
+                      : "Kişisel hesabınla cihazların arasında devam et."}
                 </p>
               </div>
             </div>
@@ -364,6 +370,13 @@ export default function Settings({
                   </div>
                 )}
               </>
+            ) : store.liveOnly ? (
+              <button
+                className="button glass"
+                onClick={() => action(store.logout)}
+              >
+                Çıkış yap
+              </button>
             ) : store.configured ? (
               <form
                 onSubmit={(e) => {

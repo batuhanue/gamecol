@@ -55,6 +55,7 @@ import Settings, { Appearance } from "./settings";
 import Podium from "./podium";
 import Dialog from "./dialog";
 import { FluidNav } from "./optical/fluid-nav";
+import CardGlass from "./optical/card-glass";
 import CrossfadeScene from "./optical/crossfade-scene";
 import { useGlassLight } from "./optical/glass-light";
 type Page = "discover" | "collection" | "podium" | "journal" | "ranking";
@@ -183,9 +184,10 @@ function SectionTitle({
     </div>
   );
 }
-export default function Ludex() {
-  const store = useLibrary();
+export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
+  const store = useLibrary(liveOnly);
   const { library, mode } = store;
+  const live = mode === "cloud" || (liveOnly && store.identity === "owner");
   const [page, setPage] = useState<Page>("discover"),
     [selectedHero, setHero] = useState(previewHero),
     [ambient, setAmbient] = useState(previewHero),
@@ -239,7 +241,9 @@ export default function Ludex() {
         view = params.get("view") as Page;
       if (navigation.some((n) => n.id === view)) setPage(view);
       else setPage("discover");
-      const g = catalog.find((g) => g.id === params.get("game"));
+      const g = liveOnly
+        ? undefined
+        : catalog.find((g) => g.id === params.get("game"));
       setDetail(g ?? null);
     };
     sync();
@@ -263,9 +267,9 @@ export default function Ludex() {
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
-    setSearchMode(mode === "cloud" ? "live" : "demo");
+    setSearchMode(live ? "live" : "demo");
     setSearchPage(0);
-  }, [mode]);
+  }, [live]);
   useEffect(() => {
     if (!searchOpen) return;
     const ctrl = new AbortController();
@@ -300,7 +304,7 @@ export default function Ludex() {
   }, [query, searchOpen, searchMode, searchPage]);
   useGlassLight(appearance.motion);
   useEffect(() => {
-    if (mode !== "cloud") {
+    if (!live) {
       setLiveGames([]);
       setLiveError("");
       return;
@@ -321,11 +325,11 @@ export default function Ludex() {
         if (!controller.signal.aborted) setLiveLoading(false);
       });
     return () => controller.abort();
-  }, [mode]);
-  const discoveryGames = mode === "cloud" ? liveGames : catalog;
+  }, [live]);
+  const discoveryGames = live ? liveGames : catalog;
   const features = useMemo(
     () =>
-      mode === "cloud"
+      live
         ? [
             ...new Map(
               [...library.entries.map((e) => e.game), ...liveGames].map((g) => [
@@ -335,7 +339,7 @@ export default function Ludex() {
             ).values(),
           ].slice(0, 4)
         : [previewHero, catalog[1], catalog[0], catalog[2], catalog[8]],
-    [mode, liveGames, library.entries],
+    [live, liveGames, library.entries],
   );
   const hero =
     features.find((g) => g.id === selectedHero.id) ?? features[0] ?? catalog[0];
@@ -344,13 +348,13 @@ export default function Ludex() {
     [library.entries],
   );
   useEffect(() => {
-    if (mode !== "cloud") return;
+    if (!live) return;
     const id = new URLSearchParams(location.search).get("game");
     if (!id) return;
     const game = allEntries(library).find((e) => e.game.id === id)?.game;
     if (game)
       setDetail((current) => (current?.id === game.id ? current : game));
-  }, [mode, library]);
+  }, [live, library]);
   const visible = useMemo(() => {
     const matches = new Set(
       searchGames(
@@ -497,29 +501,83 @@ export default function Ludex() {
     );
   const shownHero = artworkFor(hero),
     shownAmbient = artworkFor(
-      mode === "cloud" && ambient.id.startsWith("demo-") ? hero : ambient,
+      live && ambient.id.startsWith("demo-") ? hero : ambient,
+    );
+  if (liveOnly && (!store.ready || store.identity !== "owner"))
+    return (
+      <main className="sign-scene">
+        <section>
+          <div className="brand">
+            <span className="brand-icon">
+              <span className="brand-quad">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            </span>
+            Ludex
+          </div>
+          {store.ready &&
+            (store.identity === "denied" ? (
+              <>
+                <p>Bu Google hesabının arşive erişimi yok.</p>
+                <button
+                  className="button primary"
+                  onClick={() => store.logout()}
+                >
+                  Hesabı değiştir
+                </button>
+              </>
+            ) : store.google ? (
+              <>
+                {location.origin !== store.origin ? (
+                  <a className="button primary" href={store.origin}>
+                    Ludex’i aç
+                  </a>
+                ) : (
+                  <form method="post" action="/api/auth/google">
+                    <button className="button primary">
+                      <b>G</b> Google ile giriş yap
+                    </button>
+                  </form>
+                )}
+                {location.search.includes("login=failed") && (
+                  <p role="alert">Google bağlantısı kurulamadı. Tekrar dene.</p>
+                )}
+                <p>Canlı katalog · Koleksiyon bu cihazda saklanır</p>
+              </>
+            ) : (
+              <p>
+                Google bağlantısı hazır değil. <a href="/">Yenile</a>
+              </p>
+            ))}
+        </section>
+      </main>
     );
   return (
     <div
       className={`app view-${page} theme-${appearance.background} ${!appearance.motion ? "reduce-motion" : ""} ${appearance.opaque ? "opaque" : ""}`}
       style={
         {
-          "--accent": (mode === "cloud" && ambient.id.startsWith("demo-")
-            ? hero
-            : ambient
-          ).color,
+          "--scene-image":
+            !live || features.length
+              ? `url("${shownAmbient.hero || shownAmbient.cover}")`
+              : "none",
+          "--accent": (live && ambient.id.startsWith("demo-") ? hero : ambient)
+            .color,
         } as React.CSSProperties
       }
     >
       <a className="skip-link" href="#main">
         İçeriğe geç
       </a>
+      <CardGlass />
       <div className="ambient-base" />
       {appearance.background === "dynamic" &&
-        page !== "discover" &&
-        (mode !== "cloud" || features.length > 0) && (
+        (!live || features.length > 0) && (
           <CrossfadeScene
-            src={shownAmbient.hero}
+            src={shownAmbient.hero || shownAmbient.cover}
             className="ambient-art"
             motion={appearance.motion}
           />
@@ -662,7 +720,7 @@ export default function Ludex() {
             {features.length > 0 ? (
               <section className="hero">
                 <CrossfadeScene
-                  src={shownHero.hero}
+                  src={shownHero.hero || shownHero.cover}
                   className="hero-art"
                   motion={appearance.motion}
                 />
@@ -670,7 +728,7 @@ export default function Ludex() {
                 <div className="hero-copy">
                   <span className="hero-eyebrow">
                     <span className="live-dot" />{" "}
-                    {mode === "cloud"
+                    {live
                       ? "OYUNLARININ EVİ · CANLI KATALOG"
                       : "ÖRNEK KATALOG · OYUNLARININ EVİ"}
                   </span>
@@ -775,6 +833,7 @@ export default function Ludex() {
                       key={e.game.id}
                       onClick={() => openGame(e.game)}
                       onMouseEnter={() => setAmbient(e.game)}
+                      onFocus={() => setAmbient(e.game)}
                     >
                       <Art
                         src={e.artwork?.landscape ?? artworkFor(e.game).hero}
@@ -834,7 +893,7 @@ export default function Ludex() {
                 <div className="shelf-toolbar">
                   <div className="mood-chips">
                     {[
-                      ["all", mode === "cloud" ? "Canlı IGDB" : "Örnek seçki"],
+                      ["all", live ? "Canlı IGDB" : "Örnek seçki"],
                       ["indie", "Bağımsız ruhlar"],
                       ["world", "Keşfedilecek dünyalar"],
                     ].map(([id, label]) => (
@@ -874,7 +933,7 @@ export default function Ludex() {
                     </button>
                   </div>
                 </div>
-                {mode === "cloud" && (
+                {live && (
                   <p className="catalog-status" role="status">
                     {liveLoading
                       ? "Canlı katalog yükleniyor…"
@@ -908,7 +967,7 @@ export default function Ludex() {
                 </div>
               </section>
               <section className="editorial-row">
-                {mode !== "cloud" && (
+                {!live && (
                   <button
                     className="editorial-card"
                     onClick={() => openGame(catalog[8])}
@@ -1389,16 +1448,18 @@ export default function Ludex() {
               >
                 Canlı IGDB
               </button>
-              <button
-                className={`chip ${searchMode === "demo" ? "selected" : ""}`}
-                onClick={() => {
-                  setSearchMode("demo");
-                  setSearchPage(0);
-                  setSearchState("loading");
-                }}
-              >
-                Örnek katalog
-              </button>
+              {!liveOnly && (
+                <button
+                  className={`chip ${searchMode === "demo" ? "selected" : ""}`}
+                  onClick={() => {
+                    setSearchMode("demo");
+                    setSearchPage(0);
+                    setSearchState("loading");
+                  }}
+                >
+                  Örnek katalog
+                </button>
+              )}
             </div>
             <div className="search-meta">
               <span>

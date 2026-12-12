@@ -15,7 +15,7 @@ import {
   makeDraft,
 } from "@/lib/drafts";
 import { entryDelta } from "@/lib/library-delta";
-const localKey = "gamecol.library.v1";
+
 const savedDraftKey = "gamecol.cloud-conflict.v2";
 type Mode = "demo" | "local" | "cloud";
 type SyncState =
@@ -35,10 +35,17 @@ function download(data: unknown, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function useLibrary() {
-  const [library, setLibrary] = useState<Library>(demoLibrary),
+export function useLibrary(liveOnly = false) {
+  const localKey = liveOnly ? "ludex.owner.library.v1" : "gamecol.library.v1";
+  const [identity, setIdentity] = useState<string | null>(null),
+    [origin, setOrigin] = useState(""),
+    [google, setGoogle] = useState(false);
+
+  const [library, setLibrary] = useState<Library>(() =>
+      liveOnly ? emptyLibrary() : demoLibrary(),
+    ),
     [ready, setReady] = useState(false),
-    [mode, setMode] = useState<Mode>("demo"),
+    [mode, setMode] = useState<Mode>(liveOnly ? "local" : "demo"),
     [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
     [dirty, setDirty] = useState(false),
@@ -49,7 +56,7 @@ export function useLibrary() {
     [hasRecovery, setHasRecovery] = useState(false);
   const remoteBase = useRef<Library | null>(null);
   const current = useRef(library),
-    modeRef = useRef<Mode>("demo"),
+    modeRef = useRef<Mode>(liveOnly ? "local" : "demo"),
     version = useRef(0),
     flight = useRef(false),
     pending = useRef(false),
@@ -140,11 +147,14 @@ export function useLibrary() {
     } catch {
       setError("Yerel kayıt okunamadı. Orijinal veriye dokunulmadı.");
     }
-    setReady(true);
+    if (!liveOnly) setReady(true);
     fetch("/api/auth", { cache: "no-store" })
       .then((r) => r.json())
       .then(async (a) => {
         if (cancelled) return;
+        setGoogle(a.google);
+        setIdentity(a.identity);
+        setOrigin(a.origin || "");
         setConfigured(a.configured);
         setIgdb(a.igdb);
         if (a.authenticated) await hydrateCloud();
@@ -154,12 +164,15 @@ export function useLibrary() {
           setError(
             "Bulut bağlantısı kontrol edilemedi. Yerel koleksiyon kullanılabilir.",
           );
+      })
+      .finally(() => {
+        if (!cancelled) setReady(true);
       });
     return () => {
       cancelled = true;
       epoch.current++;
     };
-  }, [hydrateCloud, replace, selectMode]);
+  }, [hydrateCloud, replace, selectMode, liveOnly, localKey]);
   function update(next: Library) {
     const checked = librarySchema.safeParse(next);
     if (!checked.success) {
@@ -355,6 +368,10 @@ export function useLibrary() {
       throw new Error("Taslak güvenle saklanmadı. Önce dışa aktar.");
     const r = await fetch("/api/auth", { method: "DELETE" });
     if (!r.ok) throw new Error("Çıkış yapılamadı.");
+    if (liveOnly) {
+      location.replace("/");
+      return;
+    }
     epoch.current++;
     try {
       const raw = localStorage.getItem(localKey);
@@ -408,6 +425,10 @@ export function useLibrary() {
   return {
     library,
     ready,
+    identity,
+    origin,
+    google,
+    liveOnly,
     mode,
     error,
     setError,

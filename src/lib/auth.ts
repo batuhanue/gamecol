@@ -1,3 +1,4 @@
+import { googleIdentity } from "./google";
 import "server-only";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
@@ -28,6 +29,7 @@ async function sessionId() {
   }
 }
 export async function authenticated() {
+  if ((await googleIdentity().catch(() => null)) === "owner") return true;
   const id = await sessionId();
   if (!id) return false;
   try {

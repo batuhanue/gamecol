@@ -1,6 +1,6 @@
 import "server-only";
 import { neon } from "@neondatabase/serverless";
-function databaseUrl() {
+export function databaseUrl() {
   if (process.env.VERCEL_ENV !== "preview") return process.env.DATABASE_URL;
   const url = process.env.LUDEX_PREVIEW_DATABASE_URL;
   const expectedHost = process.env.LUDEX_PREVIEW_DB_HOST;
@@ -34,6 +34,15 @@ export async function takeLimit(
   limit: number,
   windowSeconds: number,
 ) {
+  if (!databaseUrl() && (key === "igdb-owner" || key === "sgdb-owner")) {
+    const now = Date.now();
+    let bucket = limits.get(key);
+    if (!bucket || now >= bucket.end) {
+      bucket = { hits: 0, end: now + windowSeconds * 1000 };
+      limits.set(key, bucket);
+    }
+    return ++bucket.hits <= limit;
+  }
   const sql = db();
   const rows =
     await sql`INSERT INTO rate_limits (key, hits, resets_at) VALUES (${key},1,now() + ${windowSeconds} * interval '1 second') ON CONFLICT (key) DO UPDATE SET hits=CASE WHEN rate_limits.resets_at <= now() THEN 1 ELSE rate_limits.hits+1 END, resets_at=CASE WHEN rate_limits.resets_at<=now() THEN now()+${windowSeconds} * interval '1 second' ELSE rate_limits.resets_at END RETURNING hits`;
@@ -47,3 +56,5 @@ export async function recordCatalogSuccess(service: "igdb" | "steamgriddb") {
     // Provider data stays available when telemetry cannot be recorded.
   }
 }
+
+const limits = new Map<string, { hits: number; end: number }>();
