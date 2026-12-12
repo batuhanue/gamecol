@@ -100,3 +100,71 @@ test("SteamGridDB strict identity matching and safe image filtering", async () =
   assert.equal(displayGame(e.game, e).cover, good.url);
   assert.notEqual(e.game.cover, good.url);
 });
+test("discovery combines current attention and release timing, preserving independent shelves", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  let requests = 0;
+  const game = (id: number, age: number) => ({
+    id,
+    name: "Title " + id,
+    first_release_date: now - age * 86400,
+    cover: { image_id: "co1" },
+    artworks: [
+      { image_id: "portrait", width: 900, height: 1500 },
+      { image_id: "wide", width: 1920, height: 1080 },
+    ],
+  });
+  const client = createIgdbClient({
+    id: "test",
+    secret: "test",
+    fetcher: async (input, init) => {
+      if (String(input).includes("twitch.tv"))
+        return json({ access_token: "fake", expires_in: 3600 });
+      requests++;
+      if (String(input).endsWith("multiquery")) {
+        assert.match(String(init?.body), /popularity_primitives/);
+        return json([
+          ...[1, 2, 3].map((t) => ({
+            name: "signal" + t,
+            result: [
+              { game_id: 1, value: 10, popularity_type: t },
+              { game_id: 2, value: 9, popularity_type: t },
+              {
+                game_id: 3,
+                value: 100,
+                calculated_at: now - 8 * 86400,
+                popularity_type: t,
+              },
+            ],
+          })),
+          { name: "recent", result: [game(2, 3)] },
+          { name: "upcoming", result: [game(4, -10)] },
+        ]);
+      }
+      assert.match(String(init?.body), /id = \(1,2\)/);
+      return json([game(1, 4000), game(2, 3)]);
+    },
+  });
+  const [a, b] = await Promise.all([client.discover(), client.discover()]);
+  assert.deepEqual(
+    a.trending.map((g) => g.igdbId),
+    [2, 1],
+  );
+  assert.match(a.trending[0].hero, /wide.jpg/);
+  assert.equal(a.upcoming[0].igdbId, 4);
+  assert.equal(a, b);
+  await client.search("");
+  assert.equal(requests, 2);
+});
+test("missing popularity results show only date shelves, never old all-time rankings", async () => {
+  const client = createIgdbClient({
+    id: "ok",
+    secret: "ok",
+    fetcher: async (input) =>
+      String(input).includes("twitch.tv")
+        ? json({ access_token: "fake", expires_in: 3600 })
+        : json([{ name: "recent", result: [{ id: 5, name: "Fresh" }] }]),
+  });
+  const d = await client.discover();
+  assert.equal(d.trending.length, 0);
+  assert.equal(d.recent[0].title, "Fresh");
+});

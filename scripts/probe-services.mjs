@@ -40,6 +40,33 @@ if (
   }
   console.log("[ludex] Account schema and Neon branch verified");
 }
+// Preview only: check the actual feed with public catalog metadata, never account data.
+if (
+  preview &&
+  process.env.VERCEL_GIT_COMMIT_REF === "feature/ludex-revision-1-1" &&
+  process.env.IGDB_CLIENT_ID &&
+  process.env.IGDB_CLIENT_SECRET
+) {
+  try {
+    const { createIgdbClient } = await import("../src/lib/igdb-client.ts");
+    const feed = await createIgdbClient({
+      id: process.env.IGDB_CLIENT_ID,
+      secret: process.env.IGDB_CLIENT_SECRET,
+    }).discover();
+    console.log(
+      "[ludex-discovery]",
+      JSON.stringify({
+        signals: feed.signals,
+        trending: feed.trending.length,
+        recent: feed.recent.length,
+        upcoming: feed.upcoming.length,
+        head: feed.trending.slice(0, 6).map((g) => g.title),
+      }),
+    );
+  } catch {
+    console.warn("[ludex-discovery] unavailable");
+  }
+}
 if (
   !preview ||
   process.env.LUDEX_LIVE_PROBE !== "1" ||

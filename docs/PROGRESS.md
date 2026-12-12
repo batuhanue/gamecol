@@ -74,3 +74,6 @@ e3d9f54 sonrasında ayrı Neon bağlantısı kullanıcı onayıyla yalnız featu
 
 ## Google dönüşü ve canlı kurulum
 39158d1 ve aynı içerikteki main 987332b temel alındı. Üretim için ayrı Neon Auth alanı, güvenilen gamecol-two.vercel.app adresi, Vercel değişkenleri ve eksik 001–005 migration kayıtları kuruldu. Önizlemeden kullanıcı verisi kopyalanmadı. Giriş sayfasına doğrudan dönen doğrulama isteği SDK tarafından atlanıyordu. Artık /auth/callback kullanılıyor. src/proxy.ts ve src/lib/oauth-return.ts eski dönüşleri de karşılar. scripts/probe-services.mjs yayın öncesinde veritabanı ve Auth dalını doğrular. 23/23 test geçti. Yerel Next sunucusunda sağlayıcı yanıtları simüle edilerek Google yönlendirmesi, oturum çerezi ve /api/auth hesap tanıması doğrulandı. Kişisel Google onayı yapılmadı. Sonraki adım gerçek kullanıcı oturumundan bulut kayıt kontrolü.
+
+## Keşfet • 12 Aralık 2026
+feature/ludex-revision-1-1, a840680 sonrası. Canlı 5b8f794 korunuyor. src/lib/discovery.ts ve IGDB istemcisi ziyaret, istek ve oynama sıralarını birleştirir. Yeni çıkış ve yaklaşan oyun rafları bağımsız. API ve sağlayıcı testleri güncellendi. TypeScript ve 25/25 test geçti. Şema ve ortam değişkenleri değişmedi. Sırada Preview IGDB sonucu ve çoklu ekran incelemesi var.

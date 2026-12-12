@@ -1,3 +1,4 @@
+import { createDiscovery } from "./discovery";
 import { gameSchema, Game } from "./model";
 import { ServiceError } from "./service-errors";
 type Named = { id?: number; name: string };
@@ -7,7 +8,7 @@ export type RawGame = {
   first_release_date?: number;
   summary?: string;
   cover?: { image_id: string };
-  artworks?: { image_id: string }[];
+  artworks?: { image_id: string; width?: number; height?: number }[];
   screenshots?: { image_id: string }[];
   genres?: Named[];
   platforms?: Named[];
@@ -87,7 +88,9 @@ export function mapGame(g: RawGame): Game {
     platforms: g.platforms?.map((x) => x.name) || [],
     cover: image(g.cover?.image_id, "t_cover_big"),
     hero: image(
-      g.artworks?.[0]?.image_id ||
+      g.artworks
+        ?.filter((a) => !a.width || !a.height || a.width / a.height >= 1.42)
+        .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0]?.image_id ||
         g.screenshots?.[0]?.image_id ||
         g.cover?.image_id,
       "t_1080p",
@@ -182,19 +185,21 @@ export function createIgdbClient(config: {
     }
   }
   const fields =
-    "name,summary,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,genres.name,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,videos.video_id,alternative_names.name,themes.name,game_modes.name,franchises.name,rating,rating_count,release_dates.date,release_dates.region,release_dates.platform.name,similar_games.name,dlcs.name,expansions.name,remakes.name,remasters.name,parent_game.name,version_parent.name,external_games.uid,external_games.external_game_source.name";
-  async function request(body: string, refresh = false) {
+    "name,summary,first_release_date,cover.image_id,artworks.image_id,artworks.width,artworks.height,screenshots.image_id,genres.name,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,videos.video_id,alternative_names.name,themes.name,game_modes.name,franchises.name,rating,rating_count,release_dates.date,release_dates.region,release_dates.platform.name,similar_games.name,dlcs.name,expansions.name,remakes.name,remasters.name,parent_game.name,version_parent.name,external_games.uid,external_games.external_game_source.name";
+  async function post(
+    endpoint: "games" | "multiquery",
+    body: string,
+  ): Promise<unknown[]> {
     if (!config.id || !config.secret)
       throw new ServiceError(
         "IGDB_NOT_CONFIGURED",
         503,
         "IGDB anahtarları tanımlı değil.",
       );
-    const found = cache.get(body);
-    if (!refresh && found && found.until > Date.now()) return found.games;
+
     let response: Response | undefined;
     for (let attempt = 0; attempt < 2; attempt++) {
-      response = await send("https://api.igdb.com/v4/games", {
+      response = await send("https://api.igdb.com/v4/" + endpoint, {
         method: "POST",
         headers: {
           "Client-ID": config.id,
@@ -232,13 +237,22 @@ export function createIgdbClient(config: {
       );
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("Invalid catalog response");
-    const games = data.flatMap((g) => {
+    return data;
+  }
+  function mapRows(data: unknown[]) {
+    return data.flatMap((g) => {
       try {
-        return [mapGame(g)];
+        return [mapGame(g as RawGame)];
       } catch {
         return [];
       }
     });
+  }
+  async function request(body: string, refresh = false) {
+    const found = cache.get(body);
+    if (!refresh && found && found.until > Date.now()) return found.games;
+    const data = await post("games", body),
+      games = mapRows(data);
     if (data.length && !games.length)
       throw new ServiceError(
         "IGDB_UNAVAILABLE",
@@ -249,11 +263,17 @@ export function createIgdbClient(config: {
     cache.set(body, { until: Date.now() + 3600000, games });
     return games;
   }
+  const discover = createDiscovery(post, fields, mapRows);
   return {
+    discover,
     search(query: string, page = 0) {
       const safe = query.replace(/[^\p{L}\p{N}\s:.'’\-]/gu, " ").slice(0, 80);
+      if (!safe.trim())
+        return discover().then((d) =>
+          d.trending.length ? d.trending : d.recent,
+        );
       return request(
-        `fields ${fields}; ${safe ? `search "${safe}";` : "sort total_rating_count desc; where cover != null;"} limit 24; offset ${Math.min(9999, Math.max(0, Math.floor(page))) * 24};`,
+        `fields ${fields}; search "${safe}"; limit 24; offset ${Math.min(9999, Math.max(0, Math.floor(page))) * 24};`,
       );
     },
     async game(id: number, refresh = false) {
