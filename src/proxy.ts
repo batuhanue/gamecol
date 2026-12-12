@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { googleAuth } from "./lib/google";
-export const config = { matcher: "/" };
+import { finishGoogleLogin, returnPath } from "./lib/oauth-return";
+export const config = { matcher: ["/", "/auth/callback"] };
 export function proxy(request: NextRequest) {
+  const origin = process.env.LUDEX_AUTH_ORIGIN;
   if (
-    request.nextUrl.searchParams.has("neon_auth_session_verifier") &&
-    request.nextUrl.origin === process.env.LUDEX_AUTH_ORIGIN
+    origin &&
+    (request.nextUrl.pathname === returnPath ||
+      request.nextUrl.searchParams.has("neon_auth_session_verifier"))
   ) {
-    const auth = googleAuth();
-    if (auth) return auth.middleware({ loginUrl: "/" })(request);
+    return finishGoogleLogin(request, googleAuth(), origin);
   }
   return NextResponse.next();
 }

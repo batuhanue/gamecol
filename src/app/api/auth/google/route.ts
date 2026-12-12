@@ -1,3 +1,4 @@
+import { returnPath } from "@/lib/oauth-return";
 import { NextResponse } from "next/server";
 import { googleAuth } from "@/lib/google";
 import { sameOrigin } from "@/lib/auth";
@@ -9,7 +10,7 @@ export async function POST(req: Request) {
   try {
     const { data } = await auth.signIn.social({
       provider: "google",
-      callbackURL: origin + "/",
+      callbackURL: origin + returnPath,
     });
     if (
       data?.url &&
