@@ -1,65 +1,81 @@
 "use client";
 import { useEffect, useState } from "react";
 import { timing } from "@/lib/motion";
+type Frame = { url: string; shape: string };
 export default function CrossfadeScene({
   src,
+  fallback,
+  cover,
   className,
   motion = true,
 }: {
   src: string;
+  fallback?: string;
+  cover?: string;
   className: string;
   motion?: boolean;
 }) {
-  const [layers, setLayers] = useState({ current: src, previous: "" });
+  const [layers, setLayers] = useState<{ current: Frame; previous?: Frame }>({
+    current: { url: src, shape: "" },
+  });
   useEffect(() => {
-    let cancelled = false;
-    if (!src) {
-      setLayers({ current: "", previous: "" });
-      return;
-    }
+    const candidates = [...new Set([src, fallback, cover].filter(Boolean))];
     const img = new Image();
-    img.onload = () => {
-      if (!cancelled)
-        setLayers((l) =>
-          l.current === src ? l : { current: src, previous: l.current },
+    let cancelled = false;
+    function next() {
+      if (cancelled) return;
+      const url = candidates.shift();
+      if (!url) {
+        setLayers({ current: { url: "", shape: "" } });
+        return;
+      }
+      img.onload = () => {
+        if (cancelled) return;
+        const ratio = img.naturalWidth / img.naturalHeight;
+        const current = {
+          url,
+          shape: ratio > 2.28 ? "panorama" : ratio < 1 ? "portrait" : "",
+        };
+        setLayers((old) =>
+          old.current.url === url
+            ? { ...old, current }
+            : { current, previous: old.current },
         );
-    };
-    img.src = src;
-    if (img.complete && img.naturalWidth) img.onload?.(new Event("load"));
+      };
+      img.onerror = next;
+      img.src = url;
+    }
+    next();
     return () => {
       cancelled = true;
+      img.onerror = img.onload = null;
     };
-  }, [src]);
+  }, [src, fallback, cover]);
   useEffect(() => {
     if (!layers.previous) return;
     const timer = setTimeout(
-      () => setLayers((l) => ({ ...l, previous: "" })),
+      () => setLayers((l) => ({ current: l.current })),
       motion ? timing.atmosphere : 0,
     );
     return () => clearTimeout(timer);
-  }, [layers.current, layers.previous, motion]);
+  }, [layers.previous, motion]);
+  const frame = (f: Frame, kind: string) => (
+    <div
+      key={f.url}
+      aria-hidden
+      className={`${className} scene-${kind} ${f.shape} ${motion ? "" : "scene-no-motion"}`}
+      style={
+        {
+          backgroundImage: f.url ? `url("${f.url}")` : "none",
+          "--scene-duration": `${timing.atmosphere}ms`,
+        } as React.CSSProperties
+      }
+    />
+  );
   return (
     <>
-      {layers.previous && motion && (
-        <div
-          aria-hidden
-          className={`${className} scene-previous`}
-          style={{ backgroundImage: `url("${layers.previous}")` }}
-        />
-      )}
-      <div
-        key={layers.current}
-        aria-hidden
-        className={`${className} scene-current ${motion ? "" : "scene-no-motion"}`}
-        style={
-          {
-            backgroundImage: layers.current
-              ? `url("${layers.current}")`
-              : "none",
-            "--scene-duration": `${timing.atmosphere}ms`,
-          } as React.CSSProperties
-        }
-      />
+      {layers.previous && motion && frame(layers.previous, "previous")}
+      {frame(layers.current, "current")}
     </>
   );
 }

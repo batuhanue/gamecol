@@ -77,3 +77,11 @@ e3d9f54 sonrasında ayrı Neon bağlantısı kullanıcı onayıyla yalnız featu
 
 ## Keşfet • 12 Aralık 2026
 feature/ludex-revision-1-1, a840680 sonrası. Canlı 5b8f794 korunuyor. src/lib/discovery.ts ve IGDB istemcisi ziyaret, istek ve oynama sıralarını birleştirir. Yeni çıkış ve yaklaşan oyun rafları bağımsız. API ve sağlayıcı testleri güncellendi. TypeScript ve 25/25 test geçti. Şema ve ortam değişkenleri değişmedi. Sırada Preview IGDB sonucu ve çoklu ekran incelemesi var.
+
+## Gündem ve ekran incelemesi • 12 Aralık 2026
+
+- Dal `feature/ludex-revision-1-1`, önceki güvenli kayıt `034dda4ddde6e6a15c263e63ea03ee328ad8dd8c`. Vercel Preview `dpl_FnifB8SFBPgdpJmRnaAYgYDXCxu7` gerçek IGDB PopScore 1, 2 ve 3 sorgularını doğruladı. 24 gündem oyunu, 20 yeni çıkış, 20 yaklaşan oyun döndü. Bu sayı raf kapasitesidir. Aynı oyun gündem ve tarih raflarında yer alabilir.
+- Kaynak https://api-docs.igdb.com/#popularity . Ludex, IGDB ziyaretleri (%50), istek listesine eklemeler (%20) ve oynuyor listesine eklemeler (%30) için sıra puanlarını birleştirir. İlk 35 günde giderek azalan çıkış ağırlığı vardır. Tarih rafları son 45 günü ve gelecek 90 günü kapsar. Önbellek 30 dakika. Oyun adına göre öncelik yoktur.
+- src/components/gamecol.tsx vitrin, dokunma ve rafları yönetir. spotlight.tsx, api/artwork ve optical/crossfade-scene yalnız odaktaki oyuna SteamGridDB önerisi getirir, kişisel seçime öncelik verir ve IGDB görseli veya kapağa döner. game-detail, podium ve src/app/composition.css mobil, tablet ve masaüstü düzenlerini günceller.
+- Yerel Chromium üzerinde 390, 768, 1024, 1440 pikselde 30 görünüm yakalandı. Örnek oturum ve oyunlar kullanıldı. 768 pikselde ayrıntı taşması giderildi. Yeni hesapta boş devam kartı kaldırıldı. Podyum şablon sayısı düzeltildi. tests/e2e/discovery.spec.ts eklendi. Typecheck, Next üretim derlemesi, npm test 25/25, Playwright 18/18 geçti. Ayrı lint komutu yok.
+- Bu aşamada migration ve ortam değişkeni değişikliği yok. Production 5b8f794 korunuyor. Yeni arayüzün gerçek Google oturumunda, fiziksel iOS ve Android cihazlarda, özellikle çok geniş kapaklar ve uzun isimlerle kontrolü bekliyor. Sonraki adım önizleme değerlendirmesi.

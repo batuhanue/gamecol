@@ -49,6 +49,8 @@ import {
   statuses,
   upsertEntry,
 } from "@/lib/model";
+import type { Discovery } from "@/lib/discovery";
+import { useSpotlight, Wordmark } from "./spotlight";
 import { useLibrary } from "./use-library";
 import GameDetail from "./game-detail";
 import Settings, { Appearance } from "./settings";
@@ -107,7 +109,9 @@ function Cover({
   onOpen,
   onFocus,
   onAdd,
+  date = false,
 }: {
+  date?: boolean;
   game: Game;
   entry?: Entry;
   onOpen: (g: Game) => void;
@@ -143,7 +147,16 @@ function Cover({
         <div>
           <h3>{game.title}</h3>
           <p>
-            {entry ? statusLabels[entry.status] : game.genre.split(" • ")[0]}
+            {entry
+              ? statusLabels[entry.status]
+              : date && game.releaseDate
+                ? new Date(game.releaseDate).toLocaleDateString("tr-TR", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })
+                : game.genre.split(" • ")[0]}
           </p>
         </div>
         <button
@@ -185,6 +198,51 @@ function SectionTitle({
     </div>
   );
 }
+function Rail({
+  title,
+  children,
+  motion,
+}: {
+  title: string;
+  children: React.ReactNode;
+  motion: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const slide = (direction: number) => {
+    const el = ref.current;
+    if (el)
+      el.scrollBy({
+        left: direction * el.clientWidth * 0.84,
+        behavior: motion ? "smooth" : "instant",
+      });
+  };
+  return (
+    <section className="live-rail" aria-label={title}>
+      <div className="section-heading">
+        <h2>{title}</h2>
+        <div className="rail-controls">
+          <button
+            className="icon-button glass"
+            aria-label={title + " önceki"}
+            onClick={() => slide(-1)}
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <button
+            className="icon-button glass"
+            aria-label={title + " sonraki"}
+            onClick={() => slide(1)}
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      </div>
+      <div className="game-shelf" ref={ref}>
+        {children}
+      </div>
+    </section>
+  );
+}
 export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   const [community, setCommunity] = useState(false);
   const store = useLibrary(liveOnly);
@@ -212,7 +270,8 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     [searchPage, setSearchPage] = useState(0),
     [hasMore, setHasMore] = useState(false),
     [toast, setToast] = useState(""),
-    [liveGames, setLiveGames] = useState<Game[]>([]),
+    [feed, setFeed] = useState<Discovery>(),
+    [refresh, setRefresh] = useState(0),
     [liveError, setLiveError] = useState(""),
     [liveLoading, setLiveLoading] = useState(false);
   const [filter, setFilter] = useState("all"),
@@ -307,42 +366,79 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   useGlassLight(appearance.motion);
   useEffect(() => {
     if (!live) {
-      setLiveGames([]);
+      setFeed(undefined);
       setLiveError("");
       return;
     }
-    const controller = new AbortController();
-    setLiveLoading(true);
-    setLiveError("");
-    fetch("/api/games?mode=live&page=0", { signal: controller.signal })
-      .then(async (r) => {
+    let controller: AbortController | undefined;
+    const load = async () => {
+      if (controller || document.hidden) return;
+      controller = new AbortController();
+      const { signal } = controller;
+      setLiveLoading(true);
+      try {
+        const r = await fetch("/api/games?mode=live&page=0", {
+          signal,
+          cache: "no-store",
+        });
         const b = await r.json();
         if (!r.ok) throw new Error(b.error || "Katalog yüklenemedi");
-        if (!controller.signal.aborted) setLiveGames(b.games);
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setLiveError(e.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLiveLoading(false);
-      });
-    return () => controller.abort();
-  }, [live]);
-  const discoveryGames = live ? liveGames : catalog;
-  const features = useMemo(
-    () =>
-      live
-        ? [
-            ...new Map(
-              [...library.entries.map((e) => e.game), ...liveGames].map((g) => [
-                g.id,
-                g,
-              ]),
-            ).values(),
-          ].slice(0, 4)
-        : [previewHero, catalog[1], catalog[0], catalog[2], catalog[8]],
-    [live, liveGames, library.entries],
-  );
+        if (![b.trending, b.recent, b.upcoming].every(Array.isArray))
+          throw new Error("Keşfet akışı alınamadı.");
+        if (!signal.aborted) {
+          setFeed(b);
+          setLiveError("");
+        }
+      } catch (e) {
+        if (!signal.aborted) setLiveError((e as Error).message);
+      } finally {
+        if (!signal.aborted) setLiveLoading(false);
+        controller = undefined;
+      }
+    };
+    void load();
+    let last = Date.now();
+    const check = () => {
+      if (!document.hidden && Date.now() - last >= 1800000) {
+        last = Date.now();
+        void load();
+      }
+    };
+    const interval = setInterval(check, 60000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      controller?.abort();
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [live, refresh]);
+  const discoveryGames = catalog;
+  const shelves = [
+    { label: "Gündemde", games: feed?.trending ?? [] },
+    { label: "Yeni çıkanlar", games: feed?.recent ?? [] },
+    { label: "Yakında", games: feed?.upcoming ?? [] },
+  ].filter((s) => s.games.length);
+  const features = useMemo(() => {
+    if (!live)
+      return [previewHero, catalog[1], catalog[0], catalog[2], catalog[8]];
+    if (!feed) return [];
+    const { trending, recent, upcoming } = feed;
+    const top: Game[] = [];
+    const take = (games: Game[]) => {
+      const g = games.find(
+        (x) => x.hero && !top.some((other) => other.id === x.id),
+      );
+      if (g) top.push(g);
+    };
+    for (const pool of [trending, trending, recent, trending, upcoming])
+      take(pool);
+    for (const g of [...trending, ...recent, ...upcoming]) {
+      if (top.length >= 5) break;
+      take([g]);
+    }
+    return top;
+  }, [live, feed]);
+  const gesture = useRef<[number, number] | null>(null);
   const hero =
     features.find((g) => g.id === selectedHero.id) ?? features[0] ?? catalog[0];
   const entries = useMemo(
@@ -387,7 +483,9 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
               : b.updatedAt.localeCompare(a.updatedAt),
       );
   }, [library, filter, platform, format, sort, collectionQuery]);
-  const playing = library.entries.filter((e) => e.status === "playing");
+  const playing = library.entries.filter(
+    (e) => e.status === "playing" || e.status === "replaying",
+  );
   if (mode === "demo") {
     const order = [
       "demo-rdr2",
@@ -502,10 +600,39 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       entries.get(g.id) ??
         library.archivedEntries.find((e) => e.game.id === g.id),
     );
-  const shownHero = artworkFor(hero),
-    shownAmbient = artworkFor(
-      live && ambient.id.startsWith("demo-") ? hero : ambient,
-    );
+  const focus = detail ?? hero;
+  const accent = useSpotlight(
+    focus,
+    live && !!store.igdb && (page === "discover" || !!detail),
+  );
+  const sceneFor = (g: Game) => {
+    const base = artworkFor(g);
+    const custom =
+      entries.get(g.id)?.artwork ??
+      library.archivedEntries.find((e) => e.game.id === g.id)?.artwork;
+    if (!accent || g.id !== focus.id) return base;
+    return {
+      ...base,
+      hero: custom?.hero || accent.hero || base.hero,
+      logo: custom?.logo || accent.logo || base.logo,
+    };
+  };
+  const shownHero = sceneFor(hero);
+  const subject =
+    detail ??
+    (live && ambient.id.startsWith("demo-")
+      ? (features[0] ?? library.entries[0]?.game)
+      : ambient);
+  const shownAmbient = subject ? sceneFor(subject) : undefined;
+  const headline = feed?.trending.some((g) => g.id === hero.id)
+    ? "Gündemde"
+    : feed?.upcoming.some((g) => g.id === hero.id)
+      ? "Yakında"
+      : "Yeni çıkanlar";
+  function selectHero(game: Game) {
+    setHero(game);
+    setAmbient(game);
+  }
   if (liveOnly && store.ready && !!store.identity && mode !== "cloud")
     return (
       <main className="sign-scene">
@@ -582,10 +709,9 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       className={`app view-${page} theme-${appearance.background} ${!appearance.motion ? "reduce-motion" : ""} ${appearance.opaque ? "opaque" : ""}`}
       style={
         {
-          "--scene-image":
-            !live || features.length
-              ? `url("${shownAmbient.hero || shownAmbient.cover}")`
-              : "none",
+          "--scene-image": shownAmbient
+            ? `url("${shownAmbient.hero || shownAmbient.cover}")`
+            : "none",
           "--accent": (live && ambient.id.startsWith("demo-") ? hero : ambient)
             .color,
         } as React.CSSProperties
@@ -596,14 +722,15 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       </a>
       <CardGlass />
       <div className="ambient-base" />
-      {appearance.background === "dynamic" &&
-        (!live || features.length > 0) && (
-          <CrossfadeScene
-            src={shownAmbient.hero || shownAmbient.cover}
-            className="ambient-art"
-            motion={appearance.motion}
-          />
-        )}
+      {appearance.background === "dynamic" && shownAmbient && (
+        <CrossfadeScene
+          src={shownAmbient.hero || shownAmbient.cover}
+          fallback={subject?.hero}
+          cover={shownAmbient.cover}
+          className="ambient-art"
+          motion={appearance.motion}
+        />
+      )}
       <div className="ambient-shade" />
       <svg className="filter-defs" aria-hidden="true">
         <defs>
@@ -741,9 +868,37 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         {page === "discover" && (
           <>
             {features.length > 0 ? (
-              <section className="hero">
+              <section
+                className="hero"
+                aria-label="Vitrin"
+                onTouchStart={(e) => {
+                  const t = e.touches[0];
+                  gesture.current =
+                    e.touches.length === 1 ? [t.clientX, t.clientY] : null;
+                }}
+                onTouchCancel={() => (gesture.current = null)}
+                onTouchEnd={(e) => {
+                  const start = gesture.current;
+                  gesture.current = null;
+                  if (!start) return;
+                  const t = e.changedTouches[0],
+                    dx = t.clientX - start[0],
+                    dy = t.clientY - start[1];
+                  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.6)
+                    selectHero(
+                      features[
+                        (features.indexOf(hero) +
+                          (dx < 0 ? 1 : -1) +
+                          features.length) %
+                          features.length
+                      ],
+                    );
+                }}
+              >
                 <CrossfadeScene
                   src={shownHero.hero || shownHero.cover}
+                  fallback={hero.hero}
+                  cover={shownHero.cover}
                   className="hero-art"
                   motion={appearance.motion}
                 />
@@ -751,13 +906,11 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                 <div className="hero-copy">
                   <span className="hero-eyebrow">
                     <span className="live-dot" />{" "}
-                    {live
-                      ? "OYUNLARININ EVİ · CANLI KATALOG"
-                      : "ÖRNEK KATALOG · OYUNLARININ EVİ"}
+                    {live ? headline : "ÖRNEK KATALOG · OYUNLARININ EVİ"}
                   </span>
                   <div className="hero-title">
                     {shownHero.logo ? (
-                      <Art src={shownHero.logo} alt={hero.title} priority />
+                      <Wordmark src={shownHero.logo} title={hero.title} />
                     ) : (
                       <h1>
                         {hero.id === "demo-valhalla" ? (
@@ -772,7 +925,18 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                     )}
                   </div>
                   <p className="hero-genres">
-                    {hero.genre} <span>•</span> {hero.year}
+                    {hero.genre}{" "}
+                    {hero.year && (
+                      <>
+                        <span>•</span>
+                        {hero.year}
+                      </>
+                    )}{" "}
+                    {hero.rating != null && (
+                      <b className="igdb-rating" title="IGDB">
+                        {Math.round(hero.rating)}
+                      </b>
+                    )}
                   </p>
                   <p className="hero-description">{hero.summary}</p>
                   <div className="hero-actions">
@@ -806,8 +970,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                     <button
                       key={g.id}
                       onClick={() => {
-                        setHero(g);
-                        setAmbient(g);
+                        selectHero(g);
                       }}
                       className={hero.id === g.id ? "selected" : ""}
                       aria-label={`${g.title} vitrini`}
@@ -843,193 +1006,221 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
               </section>
             )}
             <div className="discovery-body">
-              <section className="continue-section">
-                <SectionTitle
-                  title="Devam Et"
-                  action="Tümünü Gör"
-                  onAction={() => navigate("collection")}
-                />
-                <div className="continue-grid">
-                  {playing.slice(0, 5).map((e) => (
-                    <button
-                      className="continue-card glass"
-                      key={e.game.id}
-                      onClick={() => openGame(e.game)}
-                      onMouseEnter={() => setAmbient(e.game)}
-                      onFocus={() => setAmbient(e.game)}
-                    >
-                      <Art
-                        src={e.artwork?.landscape ?? artworkFor(e.game).hero}
-                        alt=""
-                      />
-                      <div>
-                        {artworkFor(e.game).logo ? (
-                          <img
-                            className="continue-logo"
-                            src={artworkFor(e.game).logo}
-                            alt={e.game.title}
-                          />
-                        ) : (
-                          <h3>{e.game.title}</h3>
-                        )}
-                        {e.progress !== null ? (
-                          <span className="continue-progress">
-                            <progress
-                              value={e.progress}
-                              max={100}
-                              aria-label="Oyun ilerlemesi"
-                            />
-                            <small>%{e.progress}</small>
-                          </span>
-                        ) : (
-                          <p>
-                            {e.platform} · {e.hours} saat
-                          </p>
-                        )}
-                      </div>
-                    </button>
-                  ))}
-                  {playing.length === 0 && (
-                    <button
-                      className="continue-card glass empty-continue"
-                      onClick={() => navigate("collection")}
-                    >
-                      <Gamepad2 size={28} />
-                      <div>
-                        <h3>Yeni bir hikâyeye başla.</h3>
-                        <p>Oynadığın oyunları burada bulacaksın.</p>
-                      </div>
-                    </button>
-                  )}
-                </div>
-              </section>
-              <section>
-                <SectionTitle
-                  title="Bir sonraki dünyanı keşfet."
-                  eyebrow="RAFINDA YER AÇ"
-                  action="Tüm oyunlar"
-                  onAction={() => {
-                    setQuery("");
-                    setSearchOpen(true);
-                  }}
-                />
-                <div className="shelf-toolbar">
-                  <div className="mood-chips">
-                    {[
-                      ["all", live ? "Canlı IGDB" : "Örnek seçki"],
-                      ["indie", "Bağımsız ruhlar"],
-                      ["world", "Keşfedilecek dünyalar"],
-                    ].map(([id, label]) => (
+              {playing.length > 0 && (
+                <section className="continue-section">
+                  <SectionTitle
+                    title="Devam Et"
+                    action="Tümünü Gör"
+                    onAction={() => navigate("collection")}
+                  />
+                  <div className="continue-grid">
+                    {playing.slice(0, 5).map((e) => (
                       <button
-                        className={`chip ${filter === id ? "selected" : ""}`}
-                        key={id}
-                        onClick={() => setFilter(id)}
+                        className="continue-card glass"
+                        key={e.game.id}
+                        onClick={() => openGame(e.game)}
+                        onMouseEnter={() => setAmbient(e.game)}
+                        onFocus={() => setAmbient(e.game)}
                       >
-                        {id === "all" && <Sparkles size={14} />} {label}
+                        <Art
+                          src={e.artwork?.landscape ?? artworkFor(e.game).hero}
+                          alt=""
+                        />
+                        <div>
+                          {artworkFor(e.game).logo ? (
+                            <img
+                              className="continue-logo"
+                              src={artworkFor(e.game).logo}
+                              alt={e.game.title}
+                            />
+                          ) : (
+                            <h3>{e.game.title}</h3>
+                          )}
+                          {e.progress !== null ? (
+                            <span className="continue-progress">
+                              <progress
+                                value={e.progress}
+                                max={100}
+                                aria-label="Oyun ilerlemesi"
+                              />
+                              <small>%{e.progress}</small>
+                            </span>
+                          ) : (
+                            <p>
+                              {e.platform} · {e.hours} saat
+                            </p>
+                          )}
+                        </div>
                       </button>
                     ))}
                   </div>
-                  <div className="shelf-arrows">
+                </section>
+              )}
+              {live && (
+                <>
+                  {liveError && feed && (
+                    <p role="status">
+                      Güncelleme yapılamadı. Son yüklenen oyunları görüyorsun.
+                    </p>
+                  )}
+                  {liveError && (
                     <button
-                      className="icon-button glass"
-                      onClick={() =>
-                        shelf.current?.scrollBy({
-                          left: -600,
-                          behavior: appearance.motion ? "smooth" : "instant",
-                        })
-                      }
-                      aria-label="Önceki oyunlar"
+                      className="button glass"
+                      onClick={() => setRefresh((x) => x + 1)}
+                      disabled={liveLoading}
                     >
-                      <ChevronLeft size={18} />
+                      Tekrar dene
                     </button>
-                    <button
-                      className="icon-button glass"
-                      onClick={() =>
-                        shelf.current?.scrollBy({
-                          left: 600,
-                          behavior: appearance.motion ? "smooth" : "instant",
-                        })
-                      }
-                      aria-label="Sonraki oyunlar"
-                    >
-                      <ChevronRight size={18} />
-                    </button>
-                  </div>
-                </div>
-                {live && (
-                  <p className="catalog-status" role="status">
-                    {liveLoading
-                      ? "Canlı katalog yükleniyor…"
-                      : liveError ||
-                        (liveGames.length
-                          ? "IGDB · canlı katalog"
-                          : "Oyun bulunamadı")}
-                  </p>
-                )}
-                <div className="game-shelf" ref={shelf}>
-                  {discoveryGames
-                    .filter((g) =>
-                      filter === "indie"
-                        ? /bağımsız|indie/i.test(g.genre)
-                        : filter === "world"
-                          ? /dünya|open world|adventure|macera/i.test(
-                              g.genre,
-                            ) || g.id === "demo-outer"
-                          : true,
-                    )
-                    .map((g) => (
-                      <Cover
-                        key={g.id}
-                        game={g}
-                        entry={entries.get(g.id)}
-                        onOpen={openGame}
-                        onFocus={setAmbient}
-                        onAdd={add}
-                      />
-                    ))}
-                </div>
-              </section>
-              <section className="editorial-row">
-                {!live && (
-                  <button
-                    className="editorial-card"
-                    onClick={() => openGame(catalog[8])}
-                    style={{ backgroundImage: `url("${catalog[8].hero}")` }}
-                  >
-                    <div>
-                      <span className="eyebrow">BİR ROTA DEĞİL, BİR MERAK</span>
-                      <h2>
-                        Biraz kaybolmaya
-                        <br />
-                        ne dersin?
-                      </h2>
-                      <p>Keşfetmenin kendisi ödül olduğunda.</p>
-                      <span className="button glass">
-                        Outer Wilds <ArrowUpRight size={16} />
-                      </span>
+                  )}
+                  {feed && !feed.trending.length && (
+                    <p role="status">Gündem verisi şu an alınamıyor.</p>
+                  )}
+                  {shelves.map(({ label, games }) => (
+                    <Rail title={label} key={label} motion={appearance.motion}>
+                      {games.map((g) => (
+                        <Cover
+                          key={g.id}
+                          game={g}
+                          entry={entries.get(g.id)}
+                          onOpen={openGame}
+                          onFocus={setAmbient}
+                          onAdd={add}
+                          date={label !== "Gündemde"}
+                        />
+                      ))}
+                    </Rail>
+                  ))}
+                </>
+              )}
+              {!live && (
+                <>
+                  <section>
+                    <SectionTitle
+                      title="Bir sonraki dünyanı keşfet."
+                      eyebrow="RAFINDA YER AÇ"
+                      action="Tüm oyunlar"
+                      onAction={() => {
+                        setQuery("");
+                        setSearchOpen(true);
+                      }}
+                    />
+                    <div className="shelf-toolbar">
+                      <div className="mood-chips">
+                        {[
+                          ["all", live ? "Canlı IGDB" : "Örnek seçki"],
+                          ["indie", "Bağımsız ruhlar"],
+                          ["world", "Keşfedilecek dünyalar"],
+                        ].map(([id, label]) => (
+                          <button
+                            className={`chip ${filter === id ? "selected" : ""}`}
+                            key={id}
+                            onClick={() => setFilter(id)}
+                          >
+                            {id === "all" && <Sparkles size={14} />} {label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="shelf-arrows">
+                        <button
+                          className="icon-button glass"
+                          onClick={() =>
+                            shelf.current?.scrollBy({
+                              left: -600,
+                              behavior: appearance.motion
+                                ? "smooth"
+                                : "instant",
+                            })
+                          }
+                          aria-label="Önceki oyunlar"
+                        >
+                          <ChevronLeft size={18} />
+                        </button>
+                        <button
+                          className="icon-button glass"
+                          onClick={() =>
+                            shelf.current?.scrollBy({
+                              left: 600,
+                              behavior: appearance.motion
+                                ? "smooth"
+                                : "instant",
+                            })
+                          }
+                          aria-label="Sonraki oyunlar"
+                        >
+                          <ChevronRight size={18} />
+                        </button>
+                      </div>
                     </div>
-                  </button>
-                )}
-                <div className="personal-note glass">
-                  <BookOpen size={26} />
-                  <span className="eyebrow">OYUN BİTER. HİKÂYESİ KALIR.</span>
-                  <h2>
-                    Bir puandan
-                    <br /> çok daha fazlası.
-                  </h2>
-                  <p>
-                    Bir sahne, bir melodi, unutamadığın bir an.
-                    <br />
-                    Oyunların sende bıraktıklarını kaydet.
-                  </p>
-                  <button
-                    className="text-button"
-                    onClick={() => navigate("journal")}
-                  >
-                    Günlüğünü aç <ArrowRight size={17} />
-                  </button>
-                </div>
-              </section>
+                    <div className="game-shelf" ref={shelf}>
+                      {discoveryGames
+                        .filter((g) =>
+                          filter === "indie"
+                            ? /bağımsız|indie/i.test(g.genre)
+                            : filter === "world"
+                              ? /dünya|open world|adventure|macera/i.test(
+                                  g.genre,
+                                ) || g.id === "demo-outer"
+                              : true,
+                        )
+                        .map((g) => (
+                          <Cover
+                            key={g.id}
+                            game={g}
+                            entry={entries.get(g.id)}
+                            onOpen={openGame}
+                            onFocus={setAmbient}
+                            onAdd={add}
+                          />
+                        ))}
+                    </div>
+                  </section>
+                  <section className="editorial-row">
+                    {!live && (
+                      <button
+                        className="editorial-card"
+                        onClick={() => openGame(catalog[8])}
+                        style={{ backgroundImage: `url("${catalog[8].hero}")` }}
+                      >
+                        <div>
+                          <span className="eyebrow">
+                            BİR ROTA DEĞİL, BİR MERAK
+                          </span>
+                          <h2>
+                            Biraz kaybolmaya
+                            <br />
+                            ne dersin?
+                          </h2>
+                          <p>Keşfetmenin kendisi ödül olduğunda.</p>
+                          <span className="button glass">
+                            Outer Wilds <ArrowUpRight size={16} />
+                          </span>
+                        </div>
+                      </button>
+                    )}
+                    <div className="personal-note glass">
+                      <BookOpen size={26} />
+                      <span className="eyebrow">
+                        OYUN BİTER. HİKÂYESİ KALIR.
+                      </span>
+                      <h2>
+                        Bir puandan
+                        <br /> çok daha fazlası.
+                      </h2>
+                      <p>
+                        Bir sahne, bir melodi, unutamadığın bir an.
+                        <br />
+                        Oyunların sende bıraktıklarını kaydet.
+                      </p>
+                      <button
+                        className="text-button"
+                        onClick={() => navigate("journal")}
+                      >
+                        Günlüğünü aç <ArrowRight size={17} />
+                      </button>
+                    </div>
+                  </section>
+                </>
+              )}
             </div>
           </>
         )}
@@ -1425,6 +1616,8 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         <GameDetail
           key={detail.id}
           game={detail}
+          motion={appearance.motion}
+          suggestion={accent}
           entry={
             entries.get(detail.id) ??
             library.archivedEntries.find((e) => e.game.id === detail.id)

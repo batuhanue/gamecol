@@ -19,6 +19,8 @@ import {
   Gamepad2,
   BookOpen,
 } from "lucide-react";
+import CrossfadeScene from "./optical/crossfade-scene";
+import { Wordmark } from "./spotlight";
 import Dialog from "./dialog";
 import ArtworkPicker from "./artwork-picker";
 import OwnedCopies from "./owned-copies";
@@ -38,6 +40,8 @@ import {
 } from "@/lib/model";
 export default function GameDetail({
   game,
+  suggestion,
+  motion = true,
   entry,
   archived = false,
   cloud = false,
@@ -49,6 +53,8 @@ export default function GameDetail({
   onRemove,
 }: {
   game: Game;
+  motion?: boolean;
+  suggestion?: { hero?: string; logo?: string };
   entry?: Entry;
   archived?: boolean;
   cloud?: boolean;
@@ -132,21 +138,19 @@ export default function GameDetail({
           <Ellipsis size={20} />
         </button>
       </div>
-      <div
-        className="detail-cover"
-        style={{
-          backgroundImage: `url("${art.hero || art.cover}")`,
-        }}
-      >
-        {displayGame(draft.game, draft).logo ? (
-          <img
-            className="detail-game-logo"
-            src={displayGame(draft.game, draft).logo}
-            alt={game.title}
-          />
-        ) : (
-          <h1>{game.title}</h1>
-        )}
+      <div className="detail-cover">
+        <CrossfadeScene
+          src={draft.artwork?.hero || suggestion?.hero || art.hero || art.cover}
+          fallback={draft.game.hero}
+          cover={art.cover}
+          motion={motion}
+          className="detail-scene"
+        />
+        <Wordmark
+          className="detail-game-logo"
+          src={draft.artwork?.logo || suggestion?.logo || art.logo}
+          title={game.title}
+        />
         <div className="detail-meta">
           {game.developer} {game.year && <> · {game.year}</>}
         </div>
@@ -444,6 +448,12 @@ export default function GameDetail({
             ].map((a, i) => (
               <div className="detail-award glass" key={i}>
                 <Trophy size={26} />
+                <img
+                  className="award-mini"
+                  alt=""
+                  src="/awards/podium-stage.webp"
+                  loading="lazy"
+                />
                 <span>
                   <small>Podyum {a.year}</small>
                   <b>{a.title}</b>
