@@ -17,7 +17,9 @@ export async function GET() {
     );
   let neon = "connected",
     migration = "unverified",
-    lastSaved: string | null = null;
+    lastSaved: string | null = null,
+    lastCatalogQuery: string | null = null,
+    lastArtworkQuery: string | null = null;
   try {
     const sql = db();
     const r = await sql`SELECT 1 AS connected`;
@@ -27,6 +29,13 @@ export async function GET() {
     migration = migrations.map((x) => x.name).join(", ") || "required";
     const rows = await sql`SELECT updated_at FROM ludex.users WHERE id='owner'`;
     lastSaved = rows[0]?.updated_at ?? null;
+    const serviceChecks =
+      await sql`SELECT service,last_success FROM ludex.service_checks WHERE owner_id='owner'`;
+    lastCatalogQuery =
+      serviceChecks.find((row) => row.service === "igdb")?.last_success ?? null;
+    lastArtworkQuery =
+      serviceChecks.find((row) => row.service === "steamgriddb")
+        ?.last_success ?? null;
     if (!(await takeLimit("health-owner", 2, 60)))
       return apiError(
         new ServiceError(
@@ -78,6 +87,8 @@ export async function GET() {
       igdb,
       steamgriddb: steam,
       lastSaved,
+      lastCatalogQuery,
+      lastArtworkQuery,
       checkedAt: new Date().toISOString(),
     },
     { headers: { "Cache-Control": "no-store" } },

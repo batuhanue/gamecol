@@ -91,14 +91,44 @@ export default function Podium({
   }
   function openCategory(k: CeremonyCategory) {
     setOpened(k.id);
-    setStep(k.winner ? "reveal" : "nomination");
+    const resume =
+      ceremony?.currentCategory === k.id &&
+      ["nomination", "evaluation", "decision"].includes(ceremony.stage)
+        ? ceremony.stage
+        : "nomination";
+    const nextStep = k.winner ? "reveal" : resume;
+    setStep(nextStep);
     setSelected("");
     setReason(k.reason);
-    if (ceremony) commit({ ...ceremony, currentCategory: k.id });
+    if (ceremony)
+      commit({
+        ...ceremony,
+        currentCategory: k.id,
+        stage: ceremony.categories.every((c) => c.winner)
+          ? "complete"
+          : nextStep,
+      });
+  }
+  function transitionStep(next: string) {
+    setStep(next);
+    if (
+      ceremony &&
+      category &&
+      ["nomination", "evaluation", "decision", "reveal"].includes(next)
+    ) {
+      commit({
+        ...ceremony,
+        currentCategory: category.id,
+        stage: ceremony.categories.every((c) => c.winner)
+          ? "complete"
+          : (next as Ceremony["stage"]),
+      });
+    }
   }
   function start() {
     if (!ceremony) {
       const c = createCeremony(year);
+      c.currentCategory = c.categories[0].id;
       commit(c);
       setOpened(c.categories[0].id);
       setStep("nomination");
@@ -455,7 +485,7 @@ export default function Podium({
                   key={id}
                   aria-selected={step === id}
                   disabled={id === "reveal" && !category.winner}
-                  onClick={() => setStep(id)}
+                  onClick={() => transitionStep(id)}
                 >
                   {title}
                 </button>
@@ -545,7 +575,7 @@ export default function Podium({
                 </form>
                 <button
                   className="button gold-button"
-                  onClick={() => setStep("evaluation")}
+                  onClick={() => transitionStep("evaluation")}
                 >
                   Değerlendirmeye geç
                   <ArrowRight size={17} />
@@ -701,7 +731,7 @@ export default function Podium({
                 </label>
                 <button
                   className="button gold-button"
-                  onClick={() => setStep("decision")}
+                  onClick={() => transitionStep("decision")}
                 >
                   Kararımı ver
                   <ArrowRight size={17} />
@@ -722,7 +752,14 @@ export default function Podium({
                           "Önceki karar arşivde korunarak düzenleme açılsın mı?",
                         )
                       ) {
-                        patch(reopenCategory(category));
+                        commit({
+                          ...ceremony,
+                          stage: "nomination",
+                          currentCategory: category.id,
+                          categories: ceremony.categories.map((c) =>
+                            c.id === category.id ? reopenCategory(category) : c,
+                          ),
+                        });
                         setSelected("");
                         setStep("nomination");
                       }

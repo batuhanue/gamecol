@@ -3884,3 +3884,4 @@ input[type="range"] {
 @media(min-width:768px){.hero{height:clamp(530px,64vh,660px);min-height:530px;padding-top:112px;padding-bottom:77px}}
 @media(max-width:767px){.hero{height:610px;padding-top:215px}.hero-art{background-size:auto 475px}.bottom-nav.optical-nav{background:none}}
 .reduce-motion .button:active,.reduce-motion .icon-button:active,.reduce-motion .quick-add:active{transform:none}
+.play-history{display:grid;gap:14px;border-block:1px solid #ffffff22;padding:18px 0}.play-history h3{display:flex;align-items:center;gap:8px}.play-history>.button{justify-self:start}.play-row{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff14;padding:10px 0}

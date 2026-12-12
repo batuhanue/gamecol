@@ -156,6 +156,14 @@ export const artworkSchema = z.object({
   icon: sgdbImageSchema.optional(),
 });
 export type Artwork = z.infer<typeof artworkSchema>;
+export const playSessionSchema = z.object({
+  id: z.string().min(1).max(80),
+  date: z.iso.date(),
+  minutes: z.number().int().min(1).max(1440),
+  platform: z.string().max(100),
+  note: z.string().max(1000),
+});
+export type PlaySession = z.infer<typeof playSessionSchema>;
 export const entrySchema = z.object({
   game: gameSchema,
   artwork: artworkSchema.optional(),
@@ -169,6 +177,7 @@ export const entrySchema = z.object({
   favorite: z.boolean(),
   updatedAt: z.string().datetime(),
   copies: z.array(copySchema).max(100).default([]),
+  playSessions: z.array(playSessionSchema).max(5000).default([]),
   notes: z.string().max(10000).default(""),
   progress: z.number().min(0).max(100).nullable().default(null),
   startedAt: z.string().max(10).default(""),
@@ -230,7 +239,14 @@ export const ceremonySchema = z.object({
   year: z.number().int().min(1970).max(2100),
   categories: z.array(ceremonyCategorySchema).max(100),
   currentCategory: z.string().max(80).nullable(),
-  stage: z.enum(["draft", "nomination", "evaluation", "reveal", "complete"]),
+  stage: z.enum([
+    "draft",
+    "nomination",
+    "evaluation",
+    "decision",
+    "reveal",
+    "complete",
+  ]),
 });
 export type Ceremony = z.infer<typeof ceremonySchema>;
 const bestSchema = z.object({
@@ -333,6 +349,7 @@ export const librarySchema = z
     for (const e of all)
       if (
         !unique(e.copies.map((c) => c.id)) ||
+        !unique(e.playSessions.map((s) => s.id)) ||
         e.copies.some((c) => !unique(c.items.map((i) => i.id)))
       )
         fail("Tekrarlı kopya veya içerik");
@@ -434,6 +451,7 @@ export function newEntry(game: Game, status: Status = "backlog"): Entry {
   return {
     game,
     copies: [],
+    playSessions: [],
     notes: "",
     progress: null,
     startedAt: "",

@@ -28,6 +28,8 @@ export default function SystemHealth() {
     igdb: "IGDB",
     steamgriddb: "SteamGridDB",
     lastSaved: "Son bulut kaydı",
+    lastCatalogQuery: "Son başarılı IGDB sorgusu",
+    lastArtworkQuery: "Son başarılı SteamGridDB sorgusu",
     checkedAt: "Kontrol zamanı",
   };
   return (

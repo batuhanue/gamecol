@@ -413,8 +413,13 @@ export default function Ludex() {
     );
     setToast(`${game.title} koleksiyonuna eklendi.`);
   }
+  useEffect(() => {
+    if (mode === "cloud" && library.preferences)
+      setAppearance(library.preferences);
+  }, [mode, library.preferences]);
   function changeAppearance(next: Appearance) {
     setAppearance(next);
+    if (mode === "cloud") store.update({ ...library, preferences: next });
     try {
       localStorage.setItem("gamecol.appearance.v1", JSON.stringify(next));
     } catch {

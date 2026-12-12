@@ -16,6 +16,7 @@ import Dialog from "./dialog";
 import ArtworkPicker from "./artwork-picker";
 import OwnedCopies from "./owned-copies";
 import CatalogLink from "./catalog-link";
+import PlaySessions from "./play-sessions";
 import {
   Entry,
   Library,
@@ -353,6 +354,11 @@ export default function GameDetail({
                 }
               />
             </label>
+            <PlaySessions
+              sessions={draft.playSessions}
+              platforms={draft.game.platforms}
+              onChange={(playSessions) => patch({ playSessions })}
+            />
             <div className="rating-field full">
               <label htmlFor="rating">
                 Benim puanım{" "}

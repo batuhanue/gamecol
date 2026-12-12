@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { authenticated } from "@/lib/auth";
-import { takeLimit } from "@/lib/db";
+import { takeLimit, recordCatalogSuccess } from "@/lib/db";
 import { steamGrid } from "@/lib/steamgriddb";
 import { fetchGame } from "@/lib/igdb";
 import { artKinds, ArtKind, exactMatch } from "@/lib/steamgriddb-client";
@@ -49,11 +49,14 @@ export async function GET(req: Request) {
     return apiError(databaseError(e));
   }
   try {
-    if (id)
+    if (id) {
+      const images = await steamGrid.artwork(id, kind);
+      await recordCatalogSuccess("steamgriddb");
       return NextResponse.json(
-        { images: await steamGrid.artwork(id, kind) },
+        { images },
         { headers: { "Cache-Control": "no-store" } },
       );
+    }
     const game = igdb ? await fetchGame(igdb) : null;
     const candidates = await steamGrid.search(game?.title || title);
     let match = game ? exactMatch(candidates, game.title, game.year) : null;
@@ -63,6 +66,7 @@ export async function GET(req: Request) {
       } catch {
         /* manual candidate review remains available */
       }
+    await recordCatalogSuccess("steamgriddb");
     return NextResponse.json(
       { candidates, match },
       { headers: { "Cache-Control": "no-store" } },
