@@ -27,3 +27,7 @@ Preview access requires existing Vercel authentication. Do not weaken deployment
 ### Legacy import (only on verified isolated database, or reviewed production cutover)
 
 After migration 003, set `LUDEX_BACKUP_DIR` to an existing private directory outside this checkout and run `node --env-file=.env.local --import tsx scripts/import-legacy.ts`. It writes a private JSON backup with checksum before the atomic version-locked import, never modifies the legacy table, refuses an already populated target, and verifies entry/award/score/review/ranking signatures. If verification reports a mismatch, stop and retain both schemas and the backup. `npm run db:migrate` now uses one locked direct Postgres transaction and checks recorded checksums; no migration runs automatically from requests.
+
+### Isolated Preview database
+
+Preview app code accepts `LUDEX_PREVIEW_DATABASE_URL` only when its hostname matches `LUDEX_PREVIEW_DB_HOST`. Apply both to the revision Git branch in Vercel Preview once connection transfer is approved. Use the pooled isolated endpoint as the Sensitive URL. Production reads `DATABASE_URL`. The Neon `ludex-preview` branch has 001–004 applied and verified. Preview owner login will also require separately generated `OWNER_PASSWORD_HASH` and `SESSION_SECRET`.

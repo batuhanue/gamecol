@@ -28,6 +28,11 @@ import {
   Clock3,
   ArrowUpRight,
   Box,
+  ChartNoAxesColumnIncreasing,
+  UserRound,
+  Bookmark,
+  Play,
+  House,
 } from "lucide-react";
 import { catalog } from "@/lib/catalog";
 import {
@@ -52,10 +57,16 @@ import Dialog from "./dialog";
 import { FluidNav } from "./optical/fluid-nav";
 import CrossfadeScene from "./optical/crossfade-scene";
 import { useGlassLight } from "./optical/glass-light";
-type Page = "discover" | "collection" | "podium" | "journal";
+type Page = "discover" | "collection" | "podium" | "journal" | "ranking";
+const previewHero = catalog.find((g) => g.id === "demo-valhalla") ?? catalog[0];
 const navigation = [
   { id: "discover" as Page, label: "Keşfet", icon: Compass },
   { id: "collection" as Page, label: "Koleksiyon", icon: Layers3 },
+  {
+    id: "ranking" as Page,
+    label: "Sıralamam",
+    icon: ChartNoAxesColumnIncreasing,
+  },
   { id: "podium" as Page, label: "Podyum", icon: Trophy },
   { id: "journal" as Page, label: "Günlük", icon: BookOpen },
 ];
@@ -176,8 +187,8 @@ export default function Ludex() {
   const store = useLibrary();
   const { library, mode } = store;
   const [page, setPage] = useState<Page>("discover"),
-    [selectedHero, setHero] = useState(catalog[0]),
-    [ambient, setAmbient] = useState(catalog[0]),
+    [selectedHero, setHero] = useState(previewHero),
+    [ambient, setAmbient] = useState(previewHero),
     [detail, setDetail] = useState<Game | null>(null),
     [settings, setSettings] = useState(false),
     [appearance, setAppearance] = useState<Appearance>({
@@ -323,7 +334,7 @@ export default function Ludex() {
               ]),
             ).values(),
           ].slice(0, 4)
-        : [catalog[0], catalog[1], catalog[2], catalog[8]],
+        : [previewHero, catalog[1], catalog[0], catalog[2], catalog[8]],
     [mode, liveGames, library.entries],
   );
   const hero =
@@ -371,6 +382,16 @@ export default function Ludex() {
       );
   }, [library, filter, platform, format, sort, collectionQuery]);
   const playing = library.entries.filter((e) => e.status === "playing");
+  if (mode === "demo") {
+    const order = [
+      "demo-rdr2",
+      "demo-elden",
+      "demo-hollow",
+      "demo-ori",
+      "demo-forza",
+    ];
+    playing.sort((a, b) => order.indexOf(a.game.id) - order.indexOf(b.game.id));
+  }
   function navigate(next: Page) {
     setPage(next);
     setFilter("all");
@@ -413,13 +434,59 @@ export default function Ludex() {
     );
     setToast(`${game.title} koleksiyonuna eklendi.`);
   }
+  useEffect(() => {
+    if (mode === "cloud" && library.preferences)
+      setAppearance(library.preferences);
+  }, [mode, library.preferences]);
   function changeAppearance(next: Appearance) {
     setAppearance(next);
+    if (mode === "cloud") store.update({ ...library, preferences: next });
     try {
       localStorage.setItem("gamecol.appearance.v1", JSON.stringify(next));
     } catch {
       setToast("Görünüm tercihi bu oturumda uygulandı.");
     }
+  }
+  function renderDock(
+    active: Page,
+    className: string,
+    label: string,
+    close: () => void = () => {},
+  ) {
+    const tabs = ["discover", "collection", "podium", "ranking"].map(
+      (id) => navigation.find((n) => n.id === id)!,
+    );
+    return (
+      <FluidNav
+        className={className}
+        label={label}
+        active={active}
+        motion={appearance.motion}
+      >
+        {tabs.map(({ id, label: tabLabel, icon: Icon }) => (
+          <button
+            key={id}
+            aria-label={tabLabel}
+            aria-current={id === active ? "page" : undefined}
+            onClick={() => {
+              close();
+              navigate(id);
+            }}
+          >
+            {id === "discover" ? <House size={21} /> : <Icon size={21} />}
+          </button>
+        ))}
+        <button
+          aria-label="Profil ve ayarlar"
+          onClick={() => {
+            close();
+            setSettings(true);
+          }}
+        >
+          <UserRound size={21} />
+        </button>
+      </FluidNav>
+    );
   }
   const found = searchState === "done" ? remote : [];
   const artworkFor = (g: Game) =>
@@ -434,7 +501,7 @@ export default function Ludex() {
     );
   return (
     <div
-      className={`app theme-${appearance.background} ${!appearance.motion ? "reduce-motion" : ""} ${appearance.opaque ? "opaque" : ""}`}
+      className={`app view-${page} theme-${appearance.background} ${!appearance.motion ? "reduce-motion" : ""} ${appearance.opaque ? "opaque" : ""}`}
       style={
         {
           "--accent": (mode === "cloud" && ambient.id.startsWith("demo-")
@@ -449,6 +516,7 @@ export default function Ludex() {
       </a>
       <div className="ambient-base" />
       {appearance.background === "dynamic" &&
+        page !== "discover" &&
         (mode !== "cloud" || features.length > 0) && (
           <CrossfadeScene
             src={shownAmbient.hero}
@@ -485,6 +553,32 @@ export default function Ludex() {
           </filter>
         </defs>
       </svg>
+      {page === "podium" && (
+        <aside className="podium-sidebar">
+          <button className="brand" onClick={() => navigate("discover")}>
+            <Gamepad2 size={25} /> Ludex
+          </button>
+          <nav aria-label="Podyum yan menüsü">
+            {[
+              ...navigation.filter((n) => n.id !== "journal"),
+              navigation.find((n) => n.id === "journal")!,
+            ].map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                aria-current={page === id ? "page" : undefined}
+                onClick={() => navigate(id)}
+              >
+                <Icon size={19} />
+                {id === "collection"
+                  ? "Koleksiyonum"
+                  : id === "journal"
+                    ? "İncelemeler"
+                    : label}
+              </button>
+            ))}
+          </nav>
+        </aside>
+      )}
       <header className="topbar">
         <button
           className="brand"
@@ -492,9 +586,14 @@ export default function Ludex() {
           aria-label="Ludex ana sayfa"
         >
           <span className="brand-icon">
-            <Box size={27} strokeWidth={1.5} />
+            <span className="brand-quad" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
           </span>
-          Ludex<span className="brand-dot">.</span>
+          Ludex
         </button>
         <FluidNav
           className="main-nav"
@@ -508,12 +607,28 @@ export default function Ludex() {
               className={page === id ? "active" : ""}
               onClick={() => navigate(id)}
               aria-current={page === id ? "page" : undefined}
+              aria-label={label}
             >
-              <Icon size={17} />
-              <span>{label}</span>
+              <span>
+                {id === "collection"
+                  ? "Koleksiyonum"
+                  : id === "podium"
+                    ? "Ödüller"
+                    : id === "journal"
+                      ? "İncelemeler"
+                      : label}
+              </span>
             </button>
           ))}
         </FluidNav>
+        {page === "podium" && (
+          <button
+            className="podium-search button glass"
+            onClick={() => setSearchOpen(true)}
+          >
+            <Search size={20} /> Oyun, seri, yapımcı veya kategori ara…
+          </button>
+        )}
         <div className="top-actions">
           <button
             className="icon-button glass search-trigger"
@@ -563,7 +678,16 @@ export default function Ludex() {
                     {shownHero.logo ? (
                       <Art src={shownHero.logo} alt={hero.title} priority />
                     ) : (
-                      <h1>{hero.title}</h1>
+                      <h1>
+                        {hero.id === "demo-valhalla" ? (
+                          <span className="valhalla-wordmark">
+                            ASSASSIN’S <small>CREED</small>
+                            <strong>VALHALLA</strong>
+                          </span>
+                        ) : (
+                          hero.title
+                        )}
+                      </h1>
                     )}
                   </div>
                   <p className="hero-genres">
@@ -573,71 +697,44 @@ export default function Ludex() {
                   <div className="hero-actions">
                     <button
                       className="button primary"
+                      aria-label="Oyunu keşfet"
                       onClick={() => openGame(hero)}
                     >
-                      Oyunu keşfet
-                      <ArrowRight size={18} />
+                      <Play size={15} fill="currentColor" /> İncelemeyi Gör
                     </button>
                     <button
                       className="button glass hero-save"
+                      aria-label={
+                        entries.has(hero.id)
+                          ? "Koleksiyonumda"
+                          : "Koleksiyonuma ekle"
+                      }
                       onClick={() =>
                         entries.has(hero.id) ? openGame(hero) : add(hero)
                       }
                     >
-                      {entries.has(hero.id) ? (
-                        <Check size={18} />
-                      ) : (
-                        <Plus size={18} />
-                      )}
-                      <span>
-                        {entries.has(hero.id)
-                          ? "Koleksiyonumda"
-                          : "Koleksiyonuma ekle"}
-                      </span>
+                      <Bookmark
+                        size={18}
+                        fill={entries.has(hero.id) ? "currentColor" : "none"}
+                      />
                     </button>
                   </div>
-                  <div className="hero-note">
-                    <Sparkles size={14} />
-                    <span>Bir sonraki unutulmaz hikâyen burada.</span>
-                  </div>
                 </div>
-                <div className="hero-selector">
-                  <span>BU DÜNYALARA BİR GÖZ AT</span>
-                  <div>
-                    {features.map((g, i) => (
-                      <button
-                        key={g.id}
-                        onClick={() => {
-                          setHero(g);
-                          setAmbient(g);
-                        }}
-                        className={hero.id === g.id ? "selected" : ""}
-                        aria-label={`${g.title} vitrini`}
-                        aria-pressed={hero.id === g.id}
-                      >
-                        <Art src={artworkFor(g).cover} alt="" />
-                        <span>{String(i + 1).padStart(2, "0")}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="hero-bottom">
-                  <span>
-                    {String(
-                      features.findIndex((g) => g.id === hero.id) + 1,
-                    ).padStart(2, "0")}{" "}
-                    <span>/</span> {String(features.length).padStart(2, "0")}
-                  </span>
-                  <span>
-                    Keşfetmeye devam et <ArrowDownWideNarrow size={14} />
-                  </span>
-                  <button
-                    className="text-button"
-                    onClick={() => setSettings(true)}
-                  >
-                    <Palette size={14} />
-                    <span>Atmosferi değiştir</span>
-                  </button>
+                <div className="hero-selector" aria-label="Vitrin oyunları">
+                  {features.map((g) => (
+                    <button
+                      key={g.id}
+                      onClick={() => {
+                        setHero(g);
+                        setAmbient(g);
+                      }}
+                      className={hero.id === g.id ? "selected" : ""}
+                      aria-label={`${g.title} vitrini`}
+                      aria-pressed={hero.id === g.id}
+                    >
+                      <span />
+                    </button>
+                  ))}
                 </div>
               </section>
             ) : (
@@ -667,13 +764,12 @@ export default function Ludex() {
             <div className="discovery-body">
               <section className="continue-section">
                 <SectionTitle
-                  title="Kaldığın yerden."
-                  eyebrow="HİKÂYEN DEVAM EDİYOR"
-                  action="Koleksiyonum"
+                  title="Devam Et"
+                  action="Tümünü Gör"
                   onAction={() => navigate("collection")}
                 />
                 <div className="continue-grid">
-                  {playing.slice(0, 3).map((e) => (
+                  {playing.slice(0, 5).map((e) => (
                     <button
                       className="continue-card glass"
                       key={e.game.id}
@@ -685,17 +781,30 @@ export default function Ludex() {
                         alt=""
                       />
                       <div>
-                        <span className="now-playing">
-                          <span /> OYNUYORUM
-                        </span>
-                        <h3>{e.game.title}</h3>
-                        <p>
-                          {e.platform} <span>•</span> {e.hours} saat
-                        </p>
+                        {artworkFor(e.game).logo ? (
+                          <img
+                            className="continue-logo"
+                            src={artworkFor(e.game).logo}
+                            alt={e.game.title}
+                          />
+                        ) : (
+                          <h3>{e.game.title}</h3>
+                        )}
+                        {e.progress !== null ? (
+                          <span className="continue-progress">
+                            <progress
+                              value={e.progress}
+                              max={100}
+                              aria-label="Oyun ilerlemesi"
+                            />
+                            <small>%{e.progress}</small>
+                          </span>
+                        ) : (
+                          <p>
+                            {e.platform} · {e.hours} saat
+                          </p>
+                        )}
                       </div>
-                      <span className="continue-arrow">
-                        <ArrowUpRight size={19} />
-                      </span>
                     </button>
                   ))}
                   {playing.length === 0 && (
@@ -710,21 +819,6 @@ export default function Ludex() {
                       </div>
                     </button>
                   )}
-                  <button
-                    className="collection-teaser glass"
-                    onClick={() => navigate("podium")}
-                  >
-                    <span className="mini-crown">
-                      <Trophy size={24} />
-                    </span>
-                    <div>
-                      <span className="eyebrow">SENİN SEÇKİN</span>
-                      <h3>Her oyunun bir yeri var.</h3>
-                      <p>
-                        Kendi Podyum’unu oluştur <ArrowRight size={14} />
-                      </p>
-                    </div>
-                  </button>
                 </div>
               </section>
               <section>
@@ -1092,8 +1186,19 @@ export default function Ludex() {
             )}
           </>
         )}
-        {page === "podium" && (
-          <Podium library={library} onChange={store.update} onOpen={openGame} />
+        {(page === "podium" || page === "ranking") && (
+          <Podium
+            key={page}
+            library={library}
+            onChange={store.update}
+            onOpen={openGame}
+            rankingOnly={page === "ranking"}
+            demo={mode === "demo"}
+            waitingForCloud={mode === "cloud" && store.dirty}
+            renderDock={(close) =>
+              renderDock("podium", "detail-dock", "Tören gezinme", close)
+            }
+          />
         )}
         {page === "journal" && (
           <>
@@ -1175,7 +1280,7 @@ export default function Ludex() {
           </>
         )}
         <footer className="footer">
-          <span className="footer-brand">gamecol.</span>
+          <span className="footer-brand">Ludex</span>
           <span>Keşfet. Biriktir. İz bırak.</span>
           <button
             className="storage-status"
@@ -1207,27 +1312,7 @@ export default function Ludex() {
           </button>
         </footer>
       </main>
-      <FluidNav
-        className="bottom-nav"
-        label="Mobil gezinme"
-        active={page}
-        motion={appearance.motion}
-      >
-        {navigation.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            className={page === id ? "active" : ""}
-            onClick={() => {
-              if (id === "collection") setFilter("all");
-              navigate(id);
-            }}
-            aria-current={page === id ? "page" : undefined}
-          >
-            <Icon size={21} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </FluidNav>
+      {renderDock(page, "bottom-nav", "Mobil gezinme")}
       {detail && (
         <GameDetail
           key={detail.id}
@@ -1239,21 +1324,28 @@ export default function Ludex() {
           cloud={mode === "cloud"}
           syncState={store.syncState}
           library={library}
+          footerNav={renderDock(
+            "collection",
+            "detail-dock",
+            "Oyun ayrıntısı gezinme",
+            closeGame,
+          )}
           archived={
             !entries.has(detail.id) &&
             library.archivedEntries.some((e) => e.game.id === detail.id)
           }
           onClose={closeGame}
           onSave={(e) => {
-            store.update(upsertEntry(library, e));
+            if (!store.update(upsertEntry(library, e))) return false;
             setToast(
               mode === "cloud"
                 ? "Değişiklik yerelde hazır. Bulut kaydı bekleniyor."
                 : "Oyun kaydedildi.",
             );
+            return true;
           }}
           onRemove={() => {
-            store.update(removeEntry(library, detail.id));
+            if (!store.update(removeEntry(library, detail.id))) return;
             closeGame();
             setToast("Oyun koleksiyonundan kaldırıldı.");
           }}

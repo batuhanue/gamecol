@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { catalog } from "@/lib/catalog";
 import { searchGames } from "@/lib/model";
 import { authenticated } from "@/lib/auth";
-import { takeLimit } from "@/lib/db";
+import { takeLimit, recordCatalogSuccess } from "@/lib/db";
 import { fetchGames, fetchGame } from "@/lib/igdb";
 import { apiError } from "@/lib/api-errors";
 import { databaseError, ServiceError } from "@/lib/service-errors";
@@ -65,6 +65,7 @@ export async function GET(request: Request) {
     const games = id
       ? [await fetchGame(id, params.get("refresh") === "1")].filter(Boolean)
       : await fetchGames(q, page);
+    await recordCatalogSuccess("igdb");
     return NextResponse.json(
       { games, source: "igdb", page, hasMore: !id && games.length === 24 },
       { headers: { "Cache-Control": "private, no-store" } },

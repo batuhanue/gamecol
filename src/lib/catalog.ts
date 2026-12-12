@@ -41,17 +41,25 @@ export const catalog: Game[] = [
     "#71d9ee",
     "Küçük bir ruh, kocaman bir dünya. Işıkla örülmüş ormanlarda kaybol, unutulmaz bir dostluğun izini sür ve her köşesinde yeni bir sır saklayan Niwen’i keşfet.",
   ),
-  game(
-    "demo-rdr2",
-    "Red Dead Redemption 2",
-    1174180,
-    2018,
-    "Açık dünya • Macera",
-    "Rockstar Games",
-    "#ed6b49",
-    "Arthur Morgan ve Van der Linde çetesinin hikâyesinde, değişen bir dünyanın kıyısında kendi yolunu bul. Uçsuz bucaksız doğa ve küçük karşılaşmalarla yaşayan bir dünya.",
-    ["Xbox One", "PlayStation 4", "PC"],
-  ),
+  {
+    ...game(
+      "demo-rdr2",
+      "Red Dead Redemption 2",
+      1174180,
+      2018,
+      "Açık dünya • Macera",
+      "Rockstar Games",
+      "#ed6b49",
+      "Arthur Morgan ve Van der Linde çetesinin hikâyesinde, değişen bir dünyanın kıyısında kendi yolunu bul. Uçsuz bucaksız doğa ve küçük karşılaşmalarla yaşayan bir dünya.",
+      ["Xbox One", "PlayStation 4", "PC"],
+    ),
+    hero: "/art/rdr2-sunset.webp",
+    screenshots: [
+      "/art/rdr2-media-1.webp",
+      "/art/rdr2-media-2.webp",
+      "/art/rdr2-media-3.webp",
+    ],
+  },
   game(
     "demo-cyberpunk",
     "Cyberpunk 2077",
@@ -160,6 +168,17 @@ export const catalog: Game[] = [
     "Boyutlar arasında atla, farklı dünyalarda yeni dostlarla tanış ve renkli bir galaktik maceranın parçası ol.",
     ["PlayStation 5", "PC"],
   ),
+  game(
+    "demo-valhalla",
+    "Assassin’s Creed Valhalla",
+    2208920,
+    2020,
+    "Aksiyon-RYO",
+    "Ubisoft Montreal",
+    "#a8b9cc",
+    "Viking Çağı İngiltere’sinde yerleşimini kur ve Eivor’un keşif yolculuğuna katıl.",
+    ["Xbox Series X|S", "PlayStation 5", "PC"],
+  ),
 ];
 export function demoLibrary(): Library {
   const entries = catalog.slice(0, 8).map((g, i) => ({
@@ -168,17 +187,18 @@ export function demoLibrary(): Library {
       (
         [
           "playing",
-          "completed",
-          "backlog",
-          "completed",
           "playing",
           "backlog",
+          "playing",
+          "playing",
+          "playing",
           "completed",
           "paused",
         ] as const
       )[i],
     ),
-    hours: [12, 86, 0, 35, 24, 0, 28, 8][i],
+    hours: [12, 86, 0, 35, 24, 37, 28, 8][i],
+    progress: [70, 64, null, 81, 52, 42, null, null][i],
     rating: [9.5, 10, null, 9, null, null, 9.2, null][i],
     favorite: i === 0 || i === 1,
     review:
@@ -187,6 +207,10 @@ export function demoLibrary(): Library {
         : "",
     updatedAt: "2026-01-01T12:00:00.000Z",
   }));
+  entries.push({
+    ...newEntry(catalog.find((g) => g.id === "demo-valhalla")!),
+    updatedAt: "2026-01-01T12:00:00.000Z",
+  });
   return {
     schemaVersion: 2,
     archivedEntries: [],

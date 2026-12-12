@@ -26,10 +26,10 @@ const safeError = (e) =>
       ? "SQL_" + e.code
       : "CONNECTION_OR_RESPONSE_ERROR";
 async function database() {
-  if (!process.env.DATABASE_URL)
+  if (!process.env.LUDEX_PREVIEW_DATABASE_URL)
     return report("neon", { state: "NOT_CONFIGURED" });
   try {
-    const sql = neon(process.env.DATABASE_URL, {
+    const sql = neon(process.env.LUDEX_PREVIEW_DATABASE_URL, {
       fetchOptions: { signal: AbortSignal.timeout(12000) },
     });
     const [r] =

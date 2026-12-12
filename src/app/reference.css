@@ -1,0 +1,1261 @@
+/* Layout and surface hierarchy from the approved Ludex reference screens. */
+:root {
+  --ludex-white: #f4f2f0;
+  --ludex-gold: #f2d49a;
+  --ludex-black: #101115;
+  --ludex-glass: #ffffff13;
+}
+
+.brand {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+}
+.brand-icon {
+  width: 46px;
+  height: 46px;
+  border: 1px solid #fff3;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 25%,
+    #eeedf066,
+    #837c7840 70%,
+    #a78a624d
+  );
+  box-shadow: inset 0 1px 0 #fff5;
+}
+.brand-quad {
+  display: grid;
+  grid-template-columns: repeat(2, 7px);
+  gap: 4px;
+}
+.brand-quad i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ludex-white);
+}
+.main-nav button {
+  padding: 9px clamp(10px, 1.45vw, 22px);
+}
+.topbar .optical-nav {
+  border-color: #ffffff2a;
+}
+.topbar .optical-nav > .optical-surface .optical-tint {
+  background: #31384746;
+}
+.view-discover .hero {
+  height: clamp(500px, 63dvh, 660px);
+  padding-top: 94px;
+  padding-bottom: 61px;
+  min-height: 0;
+  border-radius: 0;
+}
+.view-discover .hero-art {
+  background-position: center 44%;
+}
+.view-discover .hero-scrim {
+  background:
+    linear-gradient(90deg, #090e19de 0%, #0a111b6b 41%, transparent 74%),
+    linear-gradient(0deg, #10151e 0%, #10151e4d 29%, transparent 64%, #0a0d184d);
+}
+.view-discover .hero-title {
+  height: auto;
+  min-height: 80px;
+  margin: 12px 0 7px;
+}
+.view-discover .hero-title img {
+  width: min(330px, 70vw);
+  max-height: 150px;
+}
+.valhalla-wordmark {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  font:
+    500 clamp(27px, 4vw, 55px) / 0.85 Georgia,
+    serif;
+  text-align: center;
+  letter-spacing: -0.045em;
+  text-shadow: 0 3px 22px #000;
+}
+.valhalla-wordmark small {
+  display: block;
+  font-size: 0.58em;
+  letter-spacing: 0.13em;
+  margin: 4px 0 7px;
+}
+.valhalla-wordmark strong {
+  font-size: 0.69em;
+  letter-spacing: 0.28em;
+  font-weight: 500;
+  line-height: 1.1;
+}
+.view-discover .hero-description {
+  margin: 10px 0 16px;
+  max-width: 325px;
+}
+.view-discover .hero-actions .primary {
+  color: #17171c;
+  background: linear-gradient(135deg, #f5f4f6, #b4b5c0);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 8px 18px #0004;
+}
+.view-discover .hero-actions .hero-save {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+.view-discover .hero-selector {
+  position: absolute;
+  inset: auto auto 12px 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0;
+}
+.view-discover .hero-selector button,
+.view-discover .hero-selector button.selected {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.view-discover .hero-selector button span {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 5px;
+  background: #ffffff62;
+  transition:
+    width 0.24s ease,
+    background 0.24s ease;
+}
+.view-discover .hero-selector button.selected span {
+  width: 24px;
+  background: white;
+}
+.view-discover .discovery-body {
+  background: linear-gradient(#10151e, #101319 350px);
+}
+.continue-section .section-heading h2 {
+  font-size: clamp(18px, 2vw, 27px);
+  font-weight: 620;
+  letter-spacing: -0.4px;
+}
+.continue-section .continue-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max(172px, calc((100% - 60px) / 5));
+  grid-template-columns: none;
+  gap: 14px;
+  overflow: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  padding: 4px 2px 10px;
+}
+.continue-section .continue-card {
+  min-height: 108px;
+  aspect-ratio: 1.9;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 17px;
+  display: flex;
+  align-items: end;
+  scroll-snap-align: start;
+  padding: 12px;
+  background: #282b35;
+}
+.continue-section .continue-card > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.continue-section .continue-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #08090df5, transparent 85%);
+  pointer-events: none;
+  z-index: -1;
+}
+.continue-section .continue-card > div {
+  width: 100%;
+  padding: 0;
+}
+.continue-card .continue-logo {
+  width: 65%;
+  height: 36px;
+  object-fit: contain;
+  object-position: left;
+}
+.continue-progress {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 7px;
+  color: white;
+}
+.continue-progress progress {
+  width: 100%;
+  height: 4px;
+  accent-color: #eee;
+}
+.podium-sidebar,
+.podium-search {
+  display: none;
+}
+.view-podium {
+  --accent: #e8c889;
+}
+.view-podium .ambient-base {
+  background:
+    radial-gradient(ellipse at 73% 11%, #584128 0%, transparent 42%), #101114;
+}
+.view-podium .ambient-art {
+  display: none;
+}
+.view-podium .ambient-shade {
+  background: radial-gradient(
+    ellipse at 78% 10%,
+    transparent 0%,
+    #090b0e75 63%,
+    #0b0c10
+  );
+}
+.podium-dashboard {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+}
+.podium-dashboard > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.podium-world .ceremony-hero {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  grid-template-columns: 1fr;
+  min-height: 302px;
+  padding: 26px clamp(18px, 4vw, 50px);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 73% 67%, #855b2966, transparent 68%);
+}
+.podium-world .ceremony-hero .podium-title {
+  position: relative;
+  z-index: 2;
+  display: block;
+  text-align: center;
+}
+.podium-world .ceremony-hero h1 {
+  margin: 6px 0 1px;
+  font:
+    500 clamp(43px, 5.6vw, 87px) / 1 Georgia,
+    serif;
+  letter-spacing: 0.05em;
+}
+.podium-world .ceremony-hero p {
+  font:
+    italic 16px Georgia,
+    serif;
+  color: #e3d6c6;
+  margin: 7px 0 13px;
+}
+.podium-world .ceremony-year {
+  justify-content: center;
+}
+.podium-world .ceremony-year input {
+  width: 100px;
+  font-size: 17px;
+  letter-spacing: 0.23em;
+  border: 0;
+  text-align: center;
+  background: transparent;
+  padding: 0;
+}
+.podium-stage-art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(59%, 520px);
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  mask-image: linear-gradient(
+    90deg,
+    transparent 1%,
+    #000 21%,
+    #000 90%,
+    transparent
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+.podium-world .ceremony-start {
+  position: relative;
+  z-index: 2;
+  margin-top: 7px;
+  margin-left: 28px;
+}
+.podium-side {
+  display: grid;
+  gap: 14px;
+}
+.podium-side .ceremony-progress,
+.recent-podium {
+  padding: 18px;
+  border-radius: 19px;
+  background: linear-gradient(125deg, #24272e, #222127c9);
+}
+.podium-side .ceremony-progress {
+  display: grid;
+  gap: 13px;
+}
+.ceremony-progress h2 {
+  font-size: 17px;
+}
+.ceremony-ring {
+  position: relative;
+  width: 118px;
+  aspect-ratio: 1;
+  margin: 2px auto 6px;
+  border-radius: 50%;
+  background: conic-gradient(#edc581 var(--completion), #ffffff1c 0);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  isolation: isolate;
+}
+.ceremony-ring::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  background: #24252b;
+  border-radius: 50%;
+  z-index: -1;
+}
+.ceremony-progress .ceremony-ring strong {
+  font-size: 27px;
+  margin: 0;
+  line-height: 1.15;
+}
+.ceremony-ring span {
+  font-size: 11px;
+  color: #d2c9bd;
+}
+.ceremony-progress .ceremony-ring small {
+  font-size: 15px;
+}
+.podium-side .ceremony-progress > progress {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.ceremony-counts {
+  display: grid;
+  gap: 0;
+}
+.ceremony-counts > span {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 7px;
+  align-items: center;
+  padding: 9px 2px;
+  font-size: 12px;
+  border-top: 1px solid #ffffff18;
+}
+.recent-podium > .text-button {
+  width: 100%;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 640;
+  padding-bottom: 8px;
+}
+.recent-award {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 43px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  border-top: 1px solid #ffffff18;
+  padding: 8px 0;
+  min-width: 0;
+}
+.recent-award img {
+  width: 41px;
+  height: 47px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.recent-award strong,
+.recent-award small {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.recent-award small {
+  color: #ccc3b9;
+  margin-top: 3px;
+}
+.recent-award svg {
+  color: var(--ludex-gold);
+}
+.podium-workflow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.podium-workflow button {
+  border-radius: 18px;
+  background: linear-gradient(135deg, #3e3d40b5, #2c2319a8);
+  min-height: 68px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 12px;
+}
+.podium-workflow small {
+  display: block;
+  font-size: 10px;
+  color: #d2c8bb;
+  margin-top: 4px;
+}
+.podium-workflow svg:first-child {
+  color: var(--ludex-gold);
+}
+.podium-world .best-card {
+  min-height: 164px;
+  background:
+    radial-gradient(ellipse at 76% 74%, #743a3d76, transparent 62%),
+    linear-gradient(130deg, #342129, #1a141a);
+}
+.podium-world .best-card .best-game-art {
+  opacity: 0.86;
+}
+.podium-world .category-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  grid-auto-columns: minmax(104px, 1fr);
+  gap: 9px;
+  overflow-x: auto;
+  padding: 3px 3px 9px;
+  scrollbar-width: thin;
+}
+.podium-world .category-tile {
+  min-height: 128px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #3b3b43, #1c1c22);
+  padding: 13px 8px;
+}
+.podium-world .category-tile.first-category {
+  border-color: #f8db9d;
+  background: linear-gradient(140deg, #4d3823, #54382466);
+  box-shadow:
+    inset 0 0 14px #cda16c66,
+    0 0 10px #e4b97230;
+}
+.podium-world .category-tile svg {
+  color: var(--ludex-gold);
+}
+.rank-overview {
+  margin-bottom: 18px;
+}
+.rank-overview h1 {
+  font-size: clamp(28px, 4vw, 46px);
+  margin-bottom: 19px;
+}
+.rank-level {
+  display: grid;
+  grid-template-columns: 58px 1fr minmax(60px, 30%);
+  gap: 14px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(125deg, #31333c, #35291e);
+}
+.rank-level > span {
+  display: grid;
+  place-items: center;
+  background: #d3a87129;
+  border: 1px solid #f2d49a7a;
+  border-radius: 18px;
+  aspect-ratio: 1;
+  color: var(--ludex-gold);
+}
+.rank-level strong,
+.rank-level small {
+  display: block;
+}
+.rank-level strong {
+  font-size: 29px;
+}
+.rank-level progress {
+  width: 100%;
+  accent-color: #f6d69a;
+}
+.rank-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 10px;
+}
+.rank-metrics > div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-radius: 15px;
+  padding: 13px;
+}
+.rank-metrics strong {
+  display: block;
+  margin-top: 2px;
+}
+.rank-metrics svg {
+  color: var(--ludex-gold);
+}
+.ceremony-mobile-title,
+.ceremony-segments {
+  display: none;
+}
+@media (min-width: 1120px) {
+  .view-podium .topbar {
+    max-width: none;
+    left: 181px;
+    padding: 13px 25px;
+  }
+  .view-podium .topbar .main-nav,
+  .view-podium .topbar > .brand {
+    display: none;
+  }
+  .view-podium .podium-search {
+    display: flex;
+    min-width: min(420px, 42%);
+    justify-content: start;
+    color: #ddd9d1;
+  }
+  .podium-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 25;
+    width: 180px;
+    display: block;
+    padding: 27px 10px;
+    background: linear-gradient(140deg, #282423, #131416 64%, #493c2d);
+    border-right: 1px solid #fee4b532;
+    border-radius: 0 26px 26px 0;
+    box-shadow: 10px 0 40px #0003;
+  }
+  .podium-sidebar > .brand {
+    padding: 8px 12px 26px;
+    color: var(--ludex-white);
+  }
+  .podium-sidebar > .brand svg {
+    color: var(--ludex-gold);
+  }
+  .podium-sidebar nav {
+    display: grid;
+    gap: 3px;
+  }
+  .podium-sidebar nav button {
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    padding: 13px 11px;
+    border-radius: 22px;
+    min-height: 45px;
+    color: #e5ddd7;
+  }
+  .podium-sidebar nav button[aria-current] {
+    color: white;
+    background: linear-gradient(120deg, #8e6e43, #77614b44);
+    box-shadow: inset 0 1px 1px #ffe9ab89;
+  }
+  .view-podium .inner-page {
+    width: auto;
+    max-width: 1640px;
+    margin-left: 180px;
+    padding: 68px 22px 0;
+  }
+  .podium-dashboard {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 26%);
+    column-gap: 18px;
+  }
+  .podium-dashboard > :not(.podium-side) {
+    grid-column: 1;
+  }
+  .podium-side {
+    grid-column: 2;
+    grid-row: 1 / span 8;
+    padding-top: 15px;
+  }
+}
+
+.detail-sheet {
+  background: #101014;
+  border-color: #ffffff28;
+  --ink: #f7f4f0;
+}
+.detail-sheet .close-button,
+.ceremony-dialog .close-button {
+  left: 17px;
+  right: auto;
+}
+.detail-toolstrip {
+  position: absolute;
+  z-index: 4;
+  top: 17px;
+  right: 17px;
+  left: 61px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.detail-toolstrip strong {
+  display: none;
+}
+.detail-toolstrip button {
+  width: 38px;
+  height: 38px;
+  background: #2d272959;
+}
+.detail-sheet .detail-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: start;
+  height: clamp(260px, 42vh, 415px);
+  padding: 50px 28px 24px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center 35%;
+  isolation: isolate;
+}
+.detail-sheet .detail-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #101014, #16111572 42%, transparent 88%),
+    linear-gradient(90deg, #09091075, transparent 75%);
+}
+.detail-sheet .detail-cover h1 {
+  max-width: 620px;
+  font-size: clamp(31px, 5.5vw, 53px);
+  margin: 0 0 9px;
+}
+.detail-sheet .detail-game-logo {
+  width: min(46%, 370px);
+  max-height: 140px;
+}
+.detail-genre,
+.detail-platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.detail-genre .tag,
+.detail-platforms .tag {
+  font-size: 11px;
+  border-radius: 15px;
+  background: #ffffff13;
+}
+.detail-sheet .detail-content {
+  padding: 0 27px 32px;
+}
+.detail-sheet .detail-actions {
+  display: flex;
+  margin: 0 0 12px;
+  align-items: stretch;
+  gap: 8px;
+}
+.detail-sheet .detail-collection-button {
+  min-height: 49px;
+  width: clamp(230px, 50%, 420px);
+  border: 1px solid #eac1a552;
+  background: linear-gradient(153deg, #735345c9, #392927cf);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 2px #ffdec983,
+    0 7px 18px #0004;
+}
+.detail-sheet .detail-actions .icon-button {
+  width: 49px;
+  height: 49px;
+}
+.detail-score-strip {
+  border-radius: 17px;
+  margin: 14px 0;
+  padding: 14px 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: linear-gradient(135deg, #302524, #252125);
+}
+.detail-score-strip > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 0 4px;
+  gap: 4px;
+}
+.detail-score-strip > div:first-child:has(svg) {
+  flex-direction: row;
+  color: var(--ludex-gold);
+}
+.detail-score-strip > div + div {
+  border-inline-start: 1px solid #ffffff24;
+}
+.detail-score-strip b,
+.detail-score-strip small {
+  display: block;
+}
+.detail-score-strip b {
+  font-size: 20px;
+  color: white;
+}
+.detail-score-strip small {
+  font-size: 10px;
+  color: #dad0cb;
+  margin-top: 2px;
+}
+.detail-sheet .tab-line {
+  display: flex;
+  width: 100%;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: #ffffff0c;
+  padding: 4px;
+  border-radius: 22px;
+  margin-bottom: 18px;
+}
+.detail-sheet .tab-line > button {
+  flex: 0 0 auto;
+  border-radius: 18px;
+  min-height: 40px;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+.detail-sheet .tab-line > button[aria-selected="true"] {
+  background: linear-gradient(140deg, #fff, #cfcacf);
+  color: #161317;
+  border-color: #fff;
+  box-shadow: 0 2px 11px #ffeece34;
+}
+.detail-media,
+.detail-stats {
+  display: grid;
+  gap: 14px;
+  animation: detail-fade 170ms ease-out both;
+}
+@keyframes detail-fade {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.detail-media h3,
+.detail-stats h3 {
+  font-size: 18px;
+}
+.media-feature {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 15px;
+  position: relative;
+  aspect-ratio: 16/8.8;
+  background: #23242c;
+}
+.media-feature img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.media-feature span {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+.detail-facts {
+  display: grid;
+  border-radius: 17px;
+  padding: 9px 13px;
+  background: #242125;
+}
+.detail-facts > div {
+  display: grid;
+  grid-template-columns: 20px minmax(70px, 1fr) 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #ffffff13;
+  font-size: 12px;
+}
+.detail-facts b {
+  text-align: end;
+}
+.detail-stats .info-card {
+  background: linear-gradient(145deg, #2e2727, #201d21);
+}
+.detail-stats progress {
+  width: 100%;
+  accent-color: var(--ludex-gold);
+}
+.detail-award {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 16px;
+  padding: 16px;
+  background: linear-gradient(135deg, #2e2519, #503a23);
+  color: var(--ludex-gold);
+}
+.detail-award span > * {
+  display: block;
+}
+.detail-award b {
+  color: white;
+}
+.detail-dock {
+  display: none;
+}
+
+@media (max-width: 1119px) {
+  .podium-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .podium-side {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 767px) {
+  .brand-icon {
+    width: 35px;
+    height: 35px;
+  }
+  .brand-quad {
+    grid-template-columns: repeat(2, 5px);
+    gap: 3px;
+  }
+  .brand-quad i {
+    width: 5px;
+    height: 5px;
+  }
+  .view-discover .hero {
+    height: 525px;
+    min-height: 0;
+    align-items: end;
+    padding-top: 120px;
+    padding-bottom: 62px;
+  }
+  .view-discover .hero-art {
+    background-size: cover;
+    background-position: 63% center;
+  }
+  .view-discover .hero-scrim {
+    background:
+      linear-gradient(0deg, #10151e 0%, #0c1220c7 25%, transparent 80%),
+      linear-gradient(90deg, #0b101952, transparent);
+  }
+  .view-discover .hero-title {
+    min-height: 66px;
+  }
+  .view-discover .hero-title img {
+    max-height: 112px;
+  }
+  .view-discover .hero-selector {
+    bottom: 10px;
+  }
+  .continue-section .continue-grid {
+    grid-auto-columns: 65%;
+  }
+  .bottom-nav.optical-nav > .optical-surface .optical-tint,
+  .detail-dock.optical-nav > .optical-surface .optical-tint {
+    background: linear-gradient(150deg, #4c47486b, #272229de);
+  }
+  .bottom-nav.optical-nav > button,
+  .detail-dock > button {
+    display: grid;
+    place-items: center;
+    min-height: 47px;
+    flex: 1;
+    padding: 0;
+  }
+  .view-podium .bottom-nav .fluid-indicator .optical-tint,
+  .detail-dock .fluid-indicator .optical-tint {
+    background: linear-gradient(145deg, #d4ad7c6b, #683f2c6b);
+  }
+  .podium-world .ceremony-hero {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding: 12px 5px 0;
+  }
+  .podium-world .ceremony-hero .podium-title {
+    max-width: 100%;
+  }
+  .podium-world .ceremony-hero h1 {
+    font-size: clamp(39px, 11vw, 55px);
+  }
+  .podium-world .ceremony-start {
+    width: 95%;
+    margin: 4px auto 10px;
+  }
+  .podium-stage-art {
+    position: relative;
+    inset: unset;
+    width: 100%;
+    height: 212px;
+    object-fit: cover;
+    mask-image: radial-gradient(ellipse at 52% 49%, #000 39%, transparent 80%);
+  }
+  .podium-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .podium-side .recent-podium,
+  .podium-workflow {
+    display: none;
+  }
+  .podium-side .ceremony-progress {
+    grid-template-columns: 52px 1fr;
+    align-items: center;
+    row-gap: 5px;
+    padding: 14px;
+  }
+  .podium-side .ceremony-progress h2 {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .ceremony-ring {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: 52px;
+    margin: 0;
+  }
+  .ceremony-ring::before {
+    inset: 4px;
+  }
+  .ceremony-progress .ceremony-ring strong {
+    font-size: 15px;
+  }
+  .ceremony-progress .ceremony-ring small {
+    font-size: 9px;
+  }
+  .ceremony-ring span,
+  .ceremony-counts {
+    display: none;
+  }
+  .podium-side .ceremony-progress > progress {
+    position: static;
+    width: 100%;
+    height: 6px;
+    opacity: 1;
+  }
+  .podium-world .category-grid {
+    grid-auto-columns: minmax(74px, 25%);
+  }
+  .podium-world .category-tile {
+    min-height: 121px;
+  }
+  .podium-world .category-tile small {
+    display: none;
+  }
+
+  .detail-sheet,
+  .ceremony-dialog {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(87px + env(safe-area-inset-bottom));
+  }
+  .detail-sheet .close-button,
+  .ceremony-dialog .close-button {
+    top: max(14px, env(safe-area-inset-top));
+  }
+  .detail-sheet .detail-toolstrip {
+    top: max(14px, env(safe-area-inset-top));
+  }
+  .detail-sheet .detail-content {
+    padding: 0 17px 26px;
+  }
+  .detail-sheet .detail-cover {
+    height: min(465px, 60dvh);
+    padding: 64px 18px 15px;
+    background-position: 56% center;
+  }
+  .detail-sheet .detail-game-logo {
+    width: min(72%, 300px);
+    max-height: 110px;
+  }
+  .detail-sheet .detail-collection-button {
+    flex: 1;
+    width: auto;
+  }
+  .detail-sheet:not(.detail-mode-overview) .detail-toolstrip strong {
+    display: block;
+    margin-right: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .detail-sheet:not(.detail-mode-overview) .detail-cover {
+    height: 70px;
+    min-height: 70px;
+    padding: 0;
+    background: #171416 !important;
+  }
+  .detail-sheet:not(.detail-mode-overview) .detail-cover > * {
+    display: none;
+  }
+  .detail-sheet:not(.detail-mode-overview) .detail-actions {
+    position: sticky;
+    top: 4px;
+    z-index: 3;
+    padding: 3px;
+    border-radius: 30px;
+    background: #161318e8;
+  }
+  .detail-sheet:is(.detail-mode-media, .detail-mode-stats) .detail-actions {
+    display: none;
+  }
+  .detail-sheet .overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .detail-dock {
+    position: fixed;
+    inset: auto 17px max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    padding: 5px;
+    border-radius: 28px;
+    z-index: 8;
+  }
+  .ceremony-dialog {
+    background:
+      radial-gradient(ellipse at 92% 14%, #6f4b26aa, transparent 40%), #111115;
+  }
+  .ceremony-sheet {
+    padding: 18px 16px 24px;
+  }
+  .ceremony-mobile-title {
+    display: block;
+    text-align: center;
+    min-height: 43px;
+    font-size: 15px;
+    font-weight: 640;
+  }
+  .ceremony-segments {
+    display: flex;
+    gap: 3px;
+    margin: 5px 5px 16px;
+  }
+  .ceremony-segments i {
+    width: 100%;
+    height: 3px;
+    border-radius: 3px;
+    background: #ffffff21;
+  }
+  .ceremony-segments i.current {
+    background: #eddcb7;
+  }
+  .ceremony-sheet > h2,
+  .ceremony-sheet > .eyebrow {
+    text-align: center;
+  }
+  .ceremony-sheet > .eyebrow {
+    display: block;
+  }
+  .ceremony-sheet h2 {
+    font:
+      500 34px/1.02 Georgia,
+      serif;
+    color: #f2dfbd;
+  }
+  .ceremony-sheet .nominee {
+    padding: 0 7px 0 0;
+    overflow: hidden;
+    border-radius: 15px;
+  }
+  .ceremony-sheet .nominee img {
+    width: 34%;
+    height: 61px;
+    object-fit: cover;
+  }
+  .ceremony-sheet .winner-stage {
+    min-height: 500px;
+  }
+  .ceremony-sheet .winner-stage .winner-stage-bg {
+    height: 68%;
+    object-fit: cover;
+    mask-image: linear-gradient(#000, transparent);
+    opacity: 0.85;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .detail-media,
+  .detail-stats,
+  .view-discover .hero-selector button span {
+    animation: none;
+    transition: none;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.view-discover .hero-selector {
+  margin: 0;
+}
+.view-discover .hero-selector button.selected {
+  outline: none;
+}
+.view-discover .hero-selector button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 0;
+}
+.view-discover .hero-selector button::after {
+  display: none;
+}
+.view-discover .hero-selector button > span {
+  position: static;
+}
+.podium-stage-art {
+  mask-image: radial-gradient(
+    ellipse 73% 67% at 58% 59%,
+    black 49%,
+    transparent 100%
+  );
+}
+.podium-world .ceremony-hero .podium-title {
+  align-self: center;
+}
+.podium-world .best-card {
+  min-height: 151px;
+  padding: 17px 24px;
+  border-radius: 21px;
+}
+.podium-world .best-card h2 {
+  margin: 8px 0 3px;
+  font-size: clamp(18px, 2.6vw, 29px);
+}
+.podium-world .best-card .trophy-art {
+  width: 90px;
+  height: 100px;
+  object-fit: contain;
+}
+.podium-world .best-card.has-best-art > div {
+  margin-left: 47%;
+  max-width: 53%;
+}
+.podium-world .best-card.has-best-art .best-game-art {
+  right: auto;
+  left: 0;
+  width: 57%;
+  object-position: center;
+  mask-image: linear-gradient(90deg, black 65%, transparent);
+}
+.podium-world .best-card .button {
+  min-height: 36px;
+  padding: 7px 13px;
+  margin-top: 6px;
+}
+.podium-dashboard > .tab-line {
+  margin: 0;
+  padding: 0;
+}
+.podium-dashboard > .tab-line button {
+  min-height: 30px;
+  padding: 6px 8px;
+  font-size: 11px;
+}
+.winner-stage .trophy-art.goty {
+  width: min(100%, 440px);
+  aspect-ratio: 1.38;
+  object-fit: cover;
+  mask-image: radial-gradient(ellipse, black 51%, transparent 79%);
+}
+@media (min-width: 1120px) {
+  .podium-dashboard {
+    gap: 13px 17px;
+  }
+  .podium-world .ceremony-hero {
+    min-height: 285px;
+  }
+}
+@media (max-width: 767px) {
+  .detail-sheet.wide,
+  .ceremony-dialog.wide {
+    width: 100%;
+    max-width: 100%;
+    inset: 0;
+    scroll-padding-bottom: 90px;
+  }
+  .detail-sheet .detail-cover {
+    background-position: center 36%;
+  }
+  .podium-world .best-card.has-best-art > div {
+    margin-left: 0;
+    max-width: 72%;
+  }
+  .podium-world .best-card.has-best-art .best-game-art {
+    right: 0;
+    left: auto;
+    width: 74%;
+    mask-image: linear-gradient(90deg, transparent 7%, black 58%);
+  }
+  .podium-stage-art {
+    mask-image: radial-gradient(ellipse at center, black 52%, transparent 77%);
+  }
+  .ceremony-sheet .tab-line {
+    gap: 5px;
+  }
+  .ceremony-sheet .tab-line button {
+    padding: 8px 7px;
+  }
+}
+
+.view-discover .hero-art.scene-current {
+  will-change: opacity;
+}

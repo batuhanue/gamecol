@@ -1,16 +1,20 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 export default function Dialog({
   children,
   title,
   onClose,
   wide = false,
+  variant = "",
+  back = false,
 }: {
   children: React.ReactNode;
   title: string;
   onClose: () => void;
   wide?: boolean;
+  variant?: string;
+  back?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -31,7 +35,7 @@ export default function Dialog({
   return (
     <dialog
       ref={ref}
-      className={`sheet ${wide ? "wide" : ""}`}
+      className={`sheet ${wide ? "wide" : ""} ${variant}`}
       onCancel={onClose}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -52,7 +56,7 @@ export default function Dialog({
         onClick={onClose}
         aria-label="Kapat"
       >
-        <X size={20} />
+        {back ? <ChevronLeft size={20} /> : <X size={20} />}
       </button>
       {children}
     </dialog>
