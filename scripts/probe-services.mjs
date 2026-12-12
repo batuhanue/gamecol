@@ -2,6 +2,44 @@
 // connection URLs, database names, user data or provider exception messages.
 import { neon } from "@neondatabase/serverless";
 const preview = process.env.VERCEL_ENV === "preview";
+// Prevent an incomplete auth configuration or mismatched Neon branches from
+// replacing the working deployment. Read-only, no customer data.
+if (
+  process.env.VERCEL_ENV === "production" ||
+  (preview && process.env.LUDEX_AUTH_ORIGIN)
+) {
+  const env = process.env;
+  const url = preview ? env.LUDEX_PREVIEW_DATABASE_URL : env.DATABASE_URL;
+  if (
+    !url ||
+    !env.LUDEX_AUTH_ORIGIN ||
+    !env.LUDEX_AUTH_URL ||
+    !(env.LUDEX_AUTH_COOKIE_SECRET?.length >= 32)
+  )
+    throw Error("Missing Ludex login configuration");
+  try {
+    const host = new URL(url).hostname;
+    if (
+      (preview && host !== env.LUDEX_PREVIEW_DB_HOST) ||
+      host.split(".")[0].replace(/-pooler$/, "") !==
+        new URL(env.LUDEX_AUTH_URL).hostname.split(".")[0]
+    )
+      throw Error();
+  } catch {
+    throw Error("Unexpected Neon branch for Ludex login");
+  }
+  try {
+    const sql = neon(url, {
+      fetchOptions: { signal: AbortSignal.timeout(15000) },
+    });
+    const [row] =
+      await sql`SELECT to_regprocedure('ludex.account_read_library(text)') is not null and exists(select 1 from schema_migrations where name='005_community.sql') as ready`;
+    if (!row.ready) throw Error();
+  } catch {
+    throw Error("Ludex account schema unavailable");
+  }
+  console.log("[ludex] Account schema and Neon branch verified");
+}
 if (
   !preview ||
   process.env.LUDEX_LIVE_PROBE !== "1" ||

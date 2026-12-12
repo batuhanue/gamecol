@@ -169,7 +169,11 @@ export function useLibrary(liveOnly = false) {
         setOrigin(a.origin || "");
         setConfigured(a.configured);
         setIgdb(a.igdb);
-        if (a.authenticated) await hydrateCloud();
+        if (a.authenticated) {
+          await hydrateCloud();
+          if (!cancelled && location.search === "?login=complete")
+            history.replaceState({}, "", "/");
+        }
       })
       .catch(() => {
         if (!cancelled)

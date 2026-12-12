@@ -71,3 +71,6 @@ e3d9f54 sonrasında ayrı Neon bağlantısı kullanıcı onayıyla yalnız featu
 
 ## Çok kullanıcılı Ludex
 1039bc6 üzerine Google oturum kimliğine bağlı ayrı arşivler, hesaba özel taslaklar ve İncelemeler altında isteğe bağlı Topluluk akışı eklendi. Eski sahip arşivi korunur. 005_community.sql yalnız ludex-preview üzerinde uygulandı. Üyeler takma adla gönderi paylaşabilir, beğenebilir ve kendi gönderilerini kaldırabilir. Uygulama derlendi. npm test 22/22 geçti. Gerçek iki ayrı Google oturumu doğrulanmadı. Production değiştirilmedi.
+
+## Google dönüşü ve canlı kurulum
+39158d1 ve aynı içerikteki main 987332b temel alındı. Üretim için ayrı Neon Auth alanı, güvenilen gamecol-two.vercel.app adresi, Vercel değişkenleri ve eksik 001–005 migration kayıtları kuruldu. Önizlemeden kullanıcı verisi kopyalanmadı. Giriş sayfasına doğrudan dönen doğrulama isteği SDK tarafından atlanıyordu. Artık /auth/callback kullanılıyor. src/proxy.ts ve src/lib/oauth-return.ts eski dönüşleri de karşılar. scripts/probe-services.mjs yayın öncesinde veritabanı ve Auth dalını doğrular. 23/23 test geçti. Yerel Next sunucusunda sağlayıcı yanıtları simüle edilerek Google yönlendirmesi, oturum çerezi ve /api/auth hesap tanıması doğrulandı. Kişisel Google onayı yapılmadı. Sonraki adım gerçek kullanıcı oturumundan bulut kayıt kontrolü.

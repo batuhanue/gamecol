@@ -553,11 +553,25 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                 {location.search.includes("login=failed") && (
                   <p role="alert">Google bağlantısı kurulamadı. Tekrar dene.</p>
                 )}
+                {location.search.includes("login=expired") && (
+                  <p role="alert">
+                    Google dönüşü doğrulanamadı. Aynı tarayıcıda tekrar giriş
+                    yap.
+                  </p>
+                )}
+                {location.search.includes("login=complete") && (
+                  <p role="alert">
+                    Oturum okunamadı. <a href="/">Tekrar bağlan</a>
+                  </p>
+                )}
                 <p>Oyunların, incelemelerin ve ödüllerin tüm cihazlarında.</p>
               </>
             ) : (
               <p>
-                Google bağlantısı hazır değil. <a href="/">Yenile</a>
+                {store.error
+                  ? "Oturum hizmetine ulaşılamadı."
+                  : "Google bağlantısı hazır değil."}{" "}
+                <a href="/">Yenile</a>
               </p>
             ))}
         </section>
