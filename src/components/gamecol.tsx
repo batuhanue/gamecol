@@ -53,6 +53,7 @@ import { useLibrary } from "./use-library";
 import GameDetail from "./game-detail";
 import Settings, { Appearance } from "./settings";
 import Podium from "./podium";
+import Community from "./community";
 import Dialog from "./dialog";
 import { FluidNav } from "./optical/fluid-nav";
 import CardGlass from "./optical/card-glass";
@@ -185,9 +186,10 @@ function SectionTitle({
   );
 }
 export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
+  const [community, setCommunity] = useState(false);
   const store = useLibrary(liveOnly);
   const { library, mode } = store;
-  const live = mode === "cloud" || (liveOnly && store.identity === "owner");
+  const live = mode === "cloud" || (liveOnly && !!store.identity);
   const [page, setPage] = useState<Page>("discover"),
     [selectedHero, setHero] = useState(previewHero),
     [ambient, setAmbient] = useState(previewHero),
@@ -225,7 +227,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     shelf = useRef<HTMLDivElement>(null);
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("gamecol.appearance.v1");
+      const raw = !liveOnly && localStorage.getItem("gamecol.appearance.v1");
       if (raw) {
         const a = JSON.parse(raw);
         if (
@@ -446,7 +448,8 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     setAppearance(next);
     if (mode === "cloud") store.update({ ...library, preferences: next });
     try {
-      localStorage.setItem("gamecol.appearance.v1", JSON.stringify(next));
+      if (!liveOnly)
+        localStorage.setItem("gamecol.appearance.v1", JSON.stringify(next));
     } catch {
       setToast("Görünüm tercihi bu oturumda uygulandı.");
     }
@@ -503,7 +506,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     shownAmbient = artworkFor(
       live && ambient.id.startsWith("demo-") ? hero : ambient,
     );
-  if (liveOnly && store.ready && store.identity === "owner" && mode !== "cloud")
+  if (liveOnly && store.ready && !!store.identity && mode !== "cloud")
     return (
       <main className="sign-scene">
         <section>
@@ -518,7 +521,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         </section>
       </main>
     );
-  if (liveOnly && (!store.ready || store.identity !== "owner"))
+  if (liveOnly && (!store.ready || !store.identity))
     return (
       <main className="sign-scene">
         <section>
@@ -534,17 +537,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             Ludex
           </div>
           {store.ready &&
-            (store.identity === "denied" ? (
-              <>
-                <p>Bu Google hesabının arşive erişimi yok.</p>
-                <button
-                  className="button primary"
-                  onClick={() => store.logout()}
-                >
-                  Hesabı değiştir
-                </button>
-              </>
-            ) : store.google ? (
+            (store.google ? (
               <>
                 {location.origin !== store.origin ? (
                   <a className="button primary" href={store.origin}>
@@ -722,7 +715,8 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             onClick={() => setSettings(true)}
             aria-label="Hesap ve ayarlar"
           >
-            B<span />
+            {store.account?.[0]?.toUpperCase() || "B"}
+            <span />
           </button>
         </div>
       </header>
@@ -1274,7 +1268,33 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             }
           />
         )}
-        {page === "journal" && (
+        {page === "journal" && store.identity && (
+          <>
+            <div className="button-row social-tabs">
+              <button
+                className="button glass"
+                aria-pressed={!community}
+                onClick={() => setCommunity(false)}
+              >
+                Günlüğüm
+              </button>
+              <button
+                className="button glass"
+                aria-pressed={community}
+                onClick={() => setCommunity(true)}
+              >
+                Topluluk
+              </button>
+            </div>
+            {community && (
+              <Community
+                uid={store.identity}
+                games={library.entries.map((e) => e.game.title)}
+              />
+            )}
+          </>
+        )}
+        {page === "journal" && !community && (
           <>
             <div className="page-heading">
               <div>

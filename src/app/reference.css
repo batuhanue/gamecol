@@ -1441,3 +1441,49 @@
   font-size: 13px;
   color: #d7deeb;
 }
+.social-tabs {
+  margin: 18px 0 24px;
+}
+.social-tabs button[aria-pressed="true"] {
+  background: #f7f4ef;
+  color: #17161b;
+}
+.community {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.8fr) minmax(0, 1.2fr);
+  gap: 24px;
+  align-items: start;
+  padding-bottom: 120px;
+}
+.community :is(form, .feed, article) {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.community :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #ffffff33;
+  border-radius: 16px;
+  background: #08091375;
+  color: white;
+  font: inherit;
+}
+.community textarea {
+  min-height: 132px;
+  resize: vertical;
+}
+.community article p {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.community .feed > button {
+  justify-self: end;
+}
+@media (max-width: 767px) {
+  .community {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

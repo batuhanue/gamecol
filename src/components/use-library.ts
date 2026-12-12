@@ -36,6 +36,9 @@ function download(data: unknown, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function useLibrary(liveOnly = false) {
+  const uid = useRef("owner");
+  const scoped = (key: string) =>
+    uid.current === "owner" ? key : key + "." + uid.current;
   const localKey = liveOnly ? "ludex.owner.library.v1" : "gamecol.library.v1";
   const [account, setAccount] = useState("");
   const [identity, setIdentity] = useState<string | null>(null),
@@ -74,7 +77,10 @@ export function useLibrary(liveOnly = false) {
   }, []);
   const persistDraft = useCallback((next: Library, base: number) => {
     try {
-      localStorage.setItem(draftKey, JSON.stringify(makeDraft(next, base)));
+      localStorage.setItem(
+        scoped(draftKey),
+        JSON.stringify(makeDraft(next, base, uid.current)),
+      );
       return true;
     } catch {
       setError(
@@ -85,7 +91,10 @@ export function useLibrary(liveOnly = false) {
   }, []);
   const hydrateCloud = useCallback(async () => {
     const op = ++epoch.current;
-    const r = await fetch("/api/library", { cache: "no-store" });
+    const r = await fetch("/api/library", {
+      headers: { "x-ludex-account": uid.current },
+      cache: "no-store",
+    });
     const b = await r.json();
     if (!r.ok) throw new Error(b.error || "Bulut koleksiyonu yüklenemedi.");
     const data = librarySchema.parse(b.data);
@@ -103,18 +112,18 @@ export function useLibrary(liveOnly = false) {
     setLastSaved(b.updated_at ?? null);
     let raw: string | null = null;
     try {
-      raw = localStorage.getItem(draftKey);
+      raw = localStorage.getItem(scoped(draftKey));
       setHasRecovery(
         !!(
           raw ||
-          localStorage.getItem(savedDraftKey) ||
-          localStorage.getItem(legacyDraftKey)
+          localStorage.getItem(scoped(savedDraftKey)) ||
+          localStorage.getItem(scoped(legacyDraftKey))
         ),
       );
     } catch {
       setError("Tarayıcı taslaklarına erişilemiyor.");
     }
-    const draft = assessDraft(raw, b.version);
+    const draft = assessDraft(raw, b.version, uid.current);
     if (draft.state === "resume" || draft.state === "conflict") {
       replace(draft.draft.data);
       pending.current = true;
@@ -140,7 +149,7 @@ export function useLibrary(liveOnly = false) {
   useEffect(() => {
     let cancelled = false;
     try {
-      const raw = localStorage.getItem(localKey);
+      const raw = liveOnly ? null : localStorage.getItem(localKey);
       if (raw) {
         replace(librarySchema.parse(JSON.parse(raw)));
         selectMode("local");
@@ -155,6 +164,7 @@ export function useLibrary(liveOnly = false) {
         if (cancelled) return;
         setGoogle(a.google);
         setAccount(a.account || "");
+        uid.current = a.identity || "owner";
         setIdentity(a.identity);
         setOrigin(a.origin || "");
         setConfigured(a.configured);
@@ -227,7 +237,10 @@ export function useLibrary(liveOnly = false) {
       const delta = entryDelta(remoteBase.current, snapshot);
       const r = await fetch("/api/library", {
         method: delta ? "PATCH" : "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-ludex-account": uid.current,
+        },
         body: JSON.stringify(
           delta
             ? { ...delta, version: base }
@@ -255,14 +268,14 @@ export function useLibrary(liveOnly = false) {
         setDirty(false);
         setSyncState("saved");
         try {
-          const raw = localStorage.getItem(draftKey);
+          const raw = localStorage.getItem(scoped(draftKey));
           const stored = raw ? draftSchema.safeParse(JSON.parse(raw)) : null;
           if (
             stored?.success &&
             stored.data.baseVersion === base &&
             JSON.stringify(stored.data.data) === JSON.stringify(snapshot)
           )
-            localStorage.removeItem(draftKey);
+            localStorage.removeItem(scoped(draftKey));
         } catch {
           setError("Kayıt başarılı, yerel taslak temizlenemedi.");
         }
@@ -332,6 +345,7 @@ export function useLibrary(liveOnly = false) {
       reading = true;
       try {
         const response = await fetch("/api/library", {
+          headers: { "x-ludex-account": uid.current },
           cache: "no-store",
           signal: AbortSignal.timeout(15000),
         });
@@ -384,7 +398,10 @@ export function useLibrary(liveOnly = false) {
     try {
       const r = await fetch("/api/auth", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-ludex-account": uid.current,
+        },
         body: JSON.stringify({ password }),
       });
       const b = await r.json();
@@ -403,16 +420,16 @@ export function useLibrary(liveOnly = false) {
     if (modeRef.current !== "cloud") throw new Error("Önce giriş yap.");
     if (pending.current || blocked.current) {
       try {
-        const raw = localStorage.getItem(draftKey);
+        const raw = localStorage.getItem(scoped(draftKey));
         if (raw) {
-          const prior = localStorage.getItem(savedDraftKey);
+          const prior = localStorage.getItem(scoped(savedDraftKey));
           if (prior && prior !== raw)
             localStorage.setItem(
-              `${savedDraftKey}.${crypto.randomUUID()}`,
+              `${scoped(savedDraftKey)}.${crypto.randomUUID()}`,
               prior,
             );
-          localStorage.setItem(savedDraftKey, raw);
-          localStorage.removeItem(draftKey);
+          localStorage.setItem(scoped(savedDraftKey), raw);
+          localStorage.removeItem(scoped(draftKey));
           setHasRecovery(true);
         }
       } catch {
@@ -446,7 +463,7 @@ export function useLibrary(liveOnly = false) {
     }
     epoch.current++;
     try {
-      const raw = localStorage.getItem(localKey);
+      const raw = liveOnly ? null : localStorage.getItem(localKey);
       replace(raw ? librarySchema.parse(JSON.parse(raw)) : emptyLibrary());
     } catch {
       replace(emptyLibrary());
@@ -477,9 +494,9 @@ export function useLibrary(liveOnly = false) {
     if (modeRef.current !== "cloud") return;
     try {
       const raw =
-        localStorage.getItem(draftKey) ||
-        localStorage.getItem(savedDraftKey) ||
-        localStorage.getItem(legacyDraftKey);
+        localStorage.getItem(scoped(draftKey)) ||
+        localStorage.getItem(scoped(savedDraftKey)) ||
+        localStorage.getItem(scoped(legacyDraftKey));
       if (!raw) throw new Error("Bu cihazda taslak bulunamadı.");
       const parsed = JSON.parse(raw),
         result = draftSchema.safeParse(parsed);

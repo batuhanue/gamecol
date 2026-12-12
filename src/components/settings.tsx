@@ -317,7 +317,7 @@ export default function Settings({
             </div>
             {store.mode === "cloud" ? (
               <>
-                <SystemHealth />
+                {store.identity === "owner" && <SystemHealth />}
                 <div className="button-row">
                   <button
                     className="button primary"

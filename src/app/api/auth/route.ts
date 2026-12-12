@@ -20,13 +20,11 @@ export async function GET() {
       configured: cloudReady(),
       google: !!googleAuth(),
       origin: process.env.LUDEX_AUTH_ORIGIN,
-      identity,
-      account:
-        identity === "owner" ? process.env.LUDEX_GOOGLE_OWNER : undefined,
-      authenticated:
-        identity === "owner"
-          ? !!databaseUrl()
-          : !identity && cloudReady() && (await authenticated()),
+      identity: identity?.uid ?? null,
+      account: identity?.email,
+      authenticated: identity
+        ? !!databaseUrl()
+        : cloudReady() && (await authenticated()),
       steamgriddb: Boolean(process.env.STEAMGRIDDB_API_KEY),
       igdb: Boolean(
         process.env.IGDB_CLIENT_ID && process.env.IGDB_CLIENT_SECRET,
