@@ -164,11 +164,11 @@ export function useLibrary() {
     const checked = librarySchema.safeParse(next);
     if (!checked.success) {
       setError("Koleksiyon değişikliği geçerli değil.");
-      return;
+      return false;
     }
     if (modeRef.current === "cloud" && blocked.current) {
       setError("Çatışma çözülmeden taslağı değiştiremezsin. Önce yedeğini al.");
-      return;
+      return false;
     }
     replace(checked.data);
     if (modeRef.current === "cloud") {
@@ -184,8 +184,10 @@ export function useLibrary() {
         setError("");
       } catch {
         setError("Tarayıcı kaydı dolu veya kapalı. Koleksiyonunu dışa aktar.");
+        return false;
       }
     }
+    return true;
   }
   const sync = useCallback(async () => {
     if (

@@ -24,11 +24,12 @@ test("upsert does not duplicate game or ranking", () => {
   assert.equal(l.entries[0].rating, 9.4);
 });
 test("remove preserves reviews and awards in the archive", () => {
-  const l = removeEntry(demoLibrary(), "demo-ori");
+  const previous = demoLibrary();
+  const l = removeEntry(previous, "demo-ori");
   assert.ok(!l.ranking.includes("demo-ori"));
   assert.ok(l.awards.some((a) => a.gameId === "demo-ori"));
   assert.equal(l.archivedEntries[0].game.id, "demo-ori");
-  assert.equal(l.entries.length, 7);
+  assert.equal(l.entries.length, previous.entries.length - 1);
   assert.equal(l.awards.length, 2);
 });
 test("rank changes respect boundaries and immutable input", () => {

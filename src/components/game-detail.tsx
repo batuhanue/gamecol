@@ -11,6 +11,13 @@ import {
   Save,
   Star,
   Trash2,
+  Play,
+  ChevronDown,
+  Ellipsis,
+  Trophy,
+  CalendarDays,
+  Gamepad2,
+  BookOpen,
 } from "lucide-react";
 import Dialog from "./dialog";
 import ArtworkPicker from "./artwork-picker";
@@ -25,6 +32,7 @@ import {
   statuses,
   statusLabels,
   displayGame,
+  effectiveCopies,
   withCopies,
   linkCatalogGame,
 } from "@/lib/model";
@@ -35,6 +43,7 @@ export default function GameDetail({
   cloud = false,
   syncState,
   library,
+  footerNav,
   onClose,
   onSave,
   onRemove,
@@ -45,8 +54,9 @@ export default function GameDetail({
   cloud?: boolean;
   syncState?: string;
   library?: Library;
+  footerNav?: React.ReactNode;
   onClose: () => void;
-  onSave: (e: Entry) => void;
+  onSave: (e: Entry) => boolean;
   onRemove: () => void;
 }) {
   const [draft, setDraft] = useState<Entry>(() =>
@@ -54,24 +64,80 @@ export default function GameDetail({
     ),
     [tab, setTab] = useState("overview"),
     [saved, setSaved] = useState(false),
-    [remove, setRemove] = useState(false);
+    [remove, setRemove] = useState(false),
+    [saveError, setSaveError] = useState(false);
+  const art = displayGame(draft.game, draft);
+  const awards = [
+    ...(library?.awards ?? [])
+      .filter((a) => a.gameId === game.id)
+      .map((a) => ({ title: a.title, year: a.year })),
+    ...(library?.ceremonies ?? []).flatMap((c) =>
+      c.categories
+        .filter((k) => k.winner === game.id)
+        .map((k) => ({ title: k.title, year: c.year })),
+    ),
+  ];
+  const best = library?.bestHistory.filter((b) => b.gameId === game.id) ?? [];
+  const replaceTab = (next: string) => {
+    setTab(next);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".detail-sheet")
+        ?.scrollTo({ top: 0, behavior: "instant" }),
+    );
+  };
+  const listedPlatforms = [
+    ...new Set(
+      effectiveCopies(draft)
+        .map((c) => c.platform)
+        .filter(Boolean),
+    ),
+  ];
+  const trailer = game.videoId
+    ? `https://www.youtube.com/watch?v=${game.videoId}`
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(game.title + " official trailer")}`;
+
   const patch = (part: Partial<Entry>) => {
     setDraft({ ...draft, ...part });
     setSaved(false);
   };
   const save = () => {
-    onSave({ ...draft, updatedAt: new Date().toISOString() });
-    setSaved(true);
+    const accepted = onSave({ ...draft, updatedAt: new Date().toISOString() });
+    setSaved(accepted);
+    setSaveError(!accepted);
   };
   return (
-    <Dialog title={game.title} onClose={onClose} wide>
+    <Dialog
+      title={game.title}
+      onClose={onClose}
+      wide
+      back
+      variant={`detail-sheet detail-mode-${tab}`}
+    >
+      <div className="detail-toolstrip">
+        <strong>{game.title}</strong>
+        <button
+          className="icon-button glass"
+          aria-label="Favori"
+          aria-pressed={draft.favorite}
+          onClick={() => patch({ favorite: !draft.favorite })}
+        >
+          <Heart size={18} fill={draft.favorite ? "currentColor" : "none"} />
+        </button>
+        <button
+          className="icon-button glass"
+          aria-label="Görsel seçenekleri"
+          onClick={() => replaceTab(tab === "artwork" ? "overview" : "artwork")}
+        >
+          <Ellipsis size={20} />
+        </button>
+      </div>
       <div
         className="detail-cover"
         style={{
-          backgroundImage: `url("${displayGame(draft.game, draft).hero}")`,
+          backgroundImage: `url("${art.hero || art.cover}")`,
         }}
       >
-        <span className="eyebrow">OYUN DOSYASI</span>
         {displayGame(draft.game, draft).logo ? (
           <img
             className="detail-game-logo"
@@ -82,20 +148,37 @@ export default function GameDetail({
           <h1>{game.title}</h1>
         )}
         <div className="detail-meta">
-          {game.year} <span>•</span> {game.developer} <span>•</span>{" "}
-          {game.genre}
+          {game.developer} {game.year && <> · {game.year}</>}
+        </div>
+        <div className="detail-genre">
+          {game.genre
+            .split(" • ")
+            .filter(Boolean)
+            .map((genre) => (
+              <span className="tag" key={genre}>
+                {genre}
+              </span>
+            ))}
         </div>
       </div>
       <div className="detail-content">
         <div className="detail-actions">
-          <button className="button primary" onClick={save}>
+          <button
+            className="button detail-collection-button"
+            aria-label={
+              entry && !archived
+                ? "Değişiklikleri kaydet"
+                : archived
+                  ? "Koleksiyona geri ekle"
+                  : "Koleksiyonuma ekle"
+            }
+            onClick={save}
+          >
             {saved ? (
-              <Check size={18} />
-            ) : entry ? (
-              <Save size={18} />
+              <Check size={17} />
             ) : (
-              <BookmarkPlus size={18} />
-            )}{" "}
+              <Play size={15} fill="currentColor" />
+            )}
             {saved
               ? cloud
                 ? syncState === "saved"
@@ -105,34 +188,65 @@ export default function GameDetail({
               : archived
                 ? "Koleksiyona geri ekle"
                 : entry
-                  ? "Değişiklikleri kaydet"
+                  ? tab === "overview"
+                    ? "Koleksiyonumda"
+                    : "Değişiklikleri kaydet"
                   : "Koleksiyonuma ekle"}
           </button>
           <button
-            className={`icon-button glass ${draft.favorite ? "liked" : ""}`}
-            aria-label="Favori"
-            aria-pressed={draft.favorite}
-            onClick={() => patch({ favorite: !draft.favorite })}
+            className="icon-button glass"
+            onClick={() => replaceTab("ownership")}
+            aria-label="Kopyaları yönet"
           >
-            <Heart size={20} fill={draft.favorite ? "currentColor" : "none"} />
+            <ChevronDown size={18} />
           </button>
-          <a
-            className="button glass"
-            href={
-              game.videoId
-                ? `https://www.youtube.com/watch?v=${game.videoId}`
-                : `https://www.youtube.com/results?search_query=${encodeURIComponent(game.title + " official trailer")}`
-            }
-            target="_blank"
-            rel="noreferrer"
-          >
-            {game.videoId ? "Fragmanı izle" : "Fragmanları bul"}
-            <ArrowUpRight size={17} />
-          </a>
         </div>
+        {saveError && (
+          <p role="alert">
+            Değişiklik kayda alınamadı. Alanları ve bulut durumunu kontrol et.
+          </p>
+        )}
+        {tab === "overview" && (
+          <>
+            <div className="detail-platforms">
+              {(listedPlatforms.length ? listedPlatforms : game.platforms)
+                .slice(0, 5)
+                .map((platform) => (
+                  <span className="tag glass" key={platform}>
+                    {platform}
+                  </span>
+                ))}
+            </div>
+            <div className="detail-score-strip glass">
+              <div>
+                <Star size={19} fill="currentColor" />
+                <span>
+                  <b>{draft.rating?.toFixed(1) ?? "—"}</b>
+                  <small>Benim puanım</small>
+                </span>
+              </div>
+              <div>
+                <span>
+                  <b>
+                    {game.rating == null ? "—" : (game.rating / 10).toFixed(1)}
+                  </b>
+                  <small>IGDB</small>
+                </span>
+              </div>
+              <div>
+                <span>
+                  <b>{draft.hours}</b>
+                  <small>Oynama saati</small>
+                </span>
+              </div>
+            </div>
+          </>
+        )}
         <div className="tab-line" role="tablist" aria-label="Oyun ayrıntıları">
           {[
-            ["overview", "Genel bakış"],
+            ["overview", "Genel Bakış"],
+            ["media", "İçerikler"],
+            ["stats", "İstatistikler"],
             ["journal", "Deneyimim"],
             ["ownership", "Kopyam"],
             ["artwork", "Görseller"],
@@ -141,16 +255,17 @@ export default function GameDetail({
               key={id}
               role="tab"
               aria-selected={tab === id}
-              onClick={() => setTab(id)}
+              onClick={() => replaceTab(id)}
+              aria-label={label}
             >
-              {label}
+              {id === "journal" ? "Notlar" : label}
             </button>
           ))}
         </div>
         {tab === "overview" && (
           <div className="overview-grid">
             <div>
-              <h3>Bu dünyaya adım at.</h3>
+              <h3>Kısa Bilgi</h3>
               <p className="summary">{draft.game.summary}</p>
               {draft.game.rating != null && (
                 <div className="info-card glass">
@@ -159,39 +274,6 @@ export default function GameDetail({
                   <small>{draft.game.ratingCount ?? 0} oy</small>
                 </div>
               )}
-              {library &&
-                (() => {
-                  const awards = [
-                    ...library.awards
-                      .filter((a) => a.gameId === game.id)
-                      .map((a) => ({ title: a.title, year: a.year })),
-                    ...library.ceremonies.flatMap((c) =>
-                      c.categories
-                        .filter((k) => k.winner === game.id)
-                        .map((k) => ({ title: k.title, year: c.year })),
-                    ),
-                  ];
-                  const best = library.bestHistory.filter(
-                    (b) => b.gameId === game.id,
-                  );
-                  if (!awards.length && !best.length) return null;
-                  return (
-                    <section className="history-summary">
-                      <h3>Ödül arşivi</h3>
-                      {awards.map((a, i) => (
-                        <p key={i}>
-                          🏆 {a.title} · {a.year}
-                        </p>
-                      ))}
-                      {best.map((b) => (
-                        <p key={b.id}>
-                          Best for Me · {b.selectedAt.slice(0, 10)}{" "}
-                          {b.endedAt ? " · Geçmiş seçim" : " · Aktif seçim"}
-                        </p>
-                      ))}
-                    </section>
-                  );
-                })()}
               {draft.game.publisher && (
                 <p className="muted">Yayıncı: {draft.game.publisher}</p>
               )}
@@ -276,6 +358,135 @@ export default function GameDetail({
                 Kendi değerlendirmelerin, kendi koleksiyonun.
               </p>
             </div>
+          </div>
+        )}
+        {tab === "media" && (
+          <div className="detail-media">
+            <h3>Medya</h3>
+            <a
+              className="media-feature"
+              href={trailer}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={game.videoId ? "Fragmanı izle" : "Resmî fragmanı bul"}
+            >
+              <img src={game.screenshots[0] || art.hero || art.cover} alt="" />
+              <span className="glass">
+                <Play size={25} fill="currentColor" />
+              </span>
+            </a>
+            {game.screenshots.length > 0 && (
+              <div className="screenshot-row">
+                {game.screenshots.map((url, i) => (
+                  <a href={url} key={url} target="_blank" rel="noreferrer">
+                    <img
+                      src={url}
+                      loading="lazy"
+                      alt={`${game.title} · ekran görüntüsü ${i + 1}`}
+                    />
+                  </a>
+                ))}
+              </div>
+            )}
+            <h3>Hakkında</h3>
+            <div className="detail-facts glass">
+              {[
+                [CalendarDays, "Çıkış tarihi", game.releaseDate ?? game.year],
+                [Gamepad2, "Geliştirici", game.developer],
+                [BookOpen, "Yayıncı", game.publisher],
+                [Gamepad2, "Oyun modları", game.modes?.join(" · ")],
+              ].map(([Icon, label, value]) => {
+                const FactIcon = Icon as typeof CalendarDays;
+                return (
+                  <div key={String(label)}>
+                    <FactIcon size={17} />
+                    <span>{String(label)}</span>
+                    <b>{value ? String(value) : "—"}</b>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {tab === "stats" && (
+          <div className="detail-stats">
+            <div className="info-card glass">
+              <h3>Oyun İstatistiklerim</h3>
+              <div className="detail-score-strip">
+                <div>
+                  <b>{draft.hours} sa</b>
+                  <small>Oynama süresi</small>
+                </div>
+                <div>
+                  <b>{draft.progress === null ? "—" : `%${draft.progress}`}</b>
+                  <small>Tamamlama</small>
+                </div>
+                <div>
+                  <b>{draft.rating?.toFixed(1) ?? "—"}</b>
+                  <small>Benim puanım</small>
+                </div>
+              </div>
+              {draft.progress !== null && (
+                <progress
+                  value={draft.progress}
+                  max={100}
+                  aria-label="Oyun ilerlemesi"
+                />
+              )}
+            </div>
+            <h3>Ödüllerim</h3>
+            {[
+              ...awards,
+              ...best.map((b) => ({
+                title: "Best for Me",
+                year: new Date(b.selectedAt).getFullYear(),
+              })),
+            ].map((a, i) => (
+              <div className="detail-award glass" key={i}>
+                <Trophy size={26} />
+                <span>
+                  <small>Podyum {a.year}</small>
+                  <b>{a.title}</b>
+                </span>
+              </div>
+            ))}
+            {!awards.length && !best.length && (
+              <p className="muted">Bu oyun için henüz ödül yok.</p>
+            )}
+            <h3>Kişisel Notlarım</h3>
+            <div className="info-card glass">
+              <p>
+                {draft.notes ||
+                  (draft.spoiler ? "" : draft.review) ||
+                  "Henüz not eklemedin."}
+              </p>
+              <button
+                className="text-button"
+                onClick={() => replaceTab("journal")}
+              >
+                Notları düzenle
+              </button>
+            </div>
+            {!!game.relations?.length && (
+              <>
+                <h3>Benzer Oyunlar</h3>
+                <div className="tags">
+                  {game.relations
+                    .filter((r) => r.type === "similar")
+                    .map((r) => (
+                      <a
+                        className="tag"
+                        key={r.id}
+                        href={`https://www.igdb.com/search?type=1&q=${encodeURIComponent(r.title)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {r.title}
+                      </a>
+                    ))}
+                </div>
+              </>
+            )}
           </div>
         )}
         {tab === "journal" && (
@@ -473,6 +684,7 @@ export default function GameDetail({
             ))}
         </div>
       </div>
+      {footerNav}
     </Dialog>
   );
 }
