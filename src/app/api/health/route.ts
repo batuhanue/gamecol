@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { authenticated } from "@/lib/auth";
+import { currentUser } from "@/lib/auth";
 import { db, takeLimit } from "@/lib/db";
 import { fetchGame } from "@/lib/igdb";
 import { steamGrid } from "@/lib/steamgriddb";
@@ -7,7 +7,7 @@ import { apiError } from "@/lib/api-errors";
 import { ServiceError, databaseError } from "@/lib/service-errors";
 export const runtime = "nodejs";
 export async function GET() {
-  if (!(await authenticated()))
+  if ((await currentUser()) !== "owner")
     return apiError(
       new ServiceError(
         "AUTH_REQUIRED",

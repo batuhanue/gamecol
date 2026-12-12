@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import "server-only";
 import { createNeonAuth } from "@neondatabase/auth/next/server";
 
@@ -8,7 +9,6 @@ export function googleAuth() {
     !baseUrl ||
     !secret ||
     secret.length < 32 ||
-    !process.env.LUDEX_GOOGLE_OWNER ||
     !process.env.LUDEX_AUTH_ORIGIN
   )
     return null;
@@ -22,10 +22,11 @@ export async function googleIdentity() {
   const auth = googleAuth();
   if (!auth) return null;
   const { data } = await auth.getSession();
-  if (!data?.user) return null;
-  return data.user.emailVerified &&
-    data.user.email.toLowerCase() ===
-      process.env.LUDEX_GOOGLE_OWNER?.trim().toLowerCase()
-    ? "owner"
-    : "denied";
+  if (!data?.user?.emailVerified || !data.user.id) return null;
+  const email = data.user.email.toLowerCase();
+  const uid =
+    email === process.env.LUDEX_GOOGLE_OWNER?.trim().toLowerCase()
+      ? "owner"
+      : "u_" + createHash("sha256").update(data.user.id).digest("hex");
+  return { uid, email };
 }

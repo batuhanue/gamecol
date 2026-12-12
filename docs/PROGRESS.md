@@ -68,3 +68,6 @@
 
 ## Hesap eşitleme
 e3d9f54 sonrasında ayrı Neon bağlantısı kullanıcı onayıyla yalnız feature/ludex-revision-1-1 için Sensitive değişkenlere aktarıldı. Önceki cihaz kaydı kısıtı kaldırıldı. Google oturumunda arşiv okunamazsa yazma kapalıdır. Bekleyen düzenleme yoksa odak, görünürlük ve yeniden bağlantıda daha yeni sunucu sürümü yüklenir. Kişisel Google oturumu kullanıcıya aittir. Production değişmedi.
+
+## Çok kullanıcılı Ludex
+1039bc6 üzerine Google oturum kimliğine bağlı ayrı arşivler, hesaba özel taslaklar ve İncelemeler altında isteğe bağlı Topluluk akışı eklendi. Eski sahip arşivi korunur. 005_community.sql yalnız ludex-preview üzerinde uygulandı. Üyeler takma adla gönderi paylaşabilir, beğenebilir ve kendi gönderilerini kaldırabilir. Uygulama derlendi. npm test 22/22 geçti. Gerçek iki ayrı Google oturumu doğrulanmadı. Production değiştirilmedi.

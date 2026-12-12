@@ -28,8 +28,14 @@ async function sessionId() {
     return null;
   }
 }
+export async function currentUser() {
+  const google = await googleIdentity().catch(() => null);
+  return google?.uid ?? ((await passwordOwner()) ? "owner" : null);
+}
 export async function authenticated() {
-  if ((await googleIdentity().catch(() => null)) === "owner") return true;
+  return !!(await currentUser());
+}
+async function passwordOwner() {
   const id = await sessionId();
   if (!id) return false;
   try {
