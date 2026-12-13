@@ -18,6 +18,7 @@ import {
   Gamepad2,
   BookOpen,
 } from "lucide-react";
+import { awardAssets } from "@/lib/award-assets";
 import CrossfadeScene from "./optical/crossfade-scene";
 import { Wordmark } from "./spotlight";
 import Dialog from "./dialog";
@@ -77,11 +78,15 @@ export default function GameDetail({
   const awards = [
     ...(library?.awards ?? [])
       .filter((a) => a.gameId === game.id)
-      .map((a) => ({ title: a.title, year: a.year })),
+      .map((a) => ({
+        title: a.title,
+        year: a.year,
+        type: "category" as const,
+      })),
     ...(library?.ceremonies ?? []).flatMap((c) =>
       c.categories
         .filter((k) => k.winner === game.id)
-        .map((k) => ({ title: k.title, year: c.year })),
+        .map((k) => ({ title: k.title, year: c.year, type: k.type })),
     ),
   ];
   const best = library?.bestHistory.filter((b) => b.gameId === game.id) ?? [];
@@ -448,19 +453,24 @@ export default function GameDetail({
               ...awards,
               ...best.map((b) => ({
                 title: "Best for Me",
+                type: "best-for-me" as const,
                 year: new Date(b.selectedAt).getFullYear(),
               })),
             ].map((a, i) => (
               <div className="detail-award glass" key={i}>
                 <Trophy size={26} />
                 <img
-                  className="award-mini"
+                  className={`award-mini ${a.type}`}
                   alt=""
-                  src="/awards/podium-stage.webp"
+                  src={awardAssets[a.type].poster}
                   loading="lazy"
                 />
                 <span>
-                  <small>Podyum {a.year}</small>
+                  <small>
+                    {a.type === "best-for-me"
+                      ? "Tüm zamanlar"
+                      : "Podyum " + a.year}
+                  </small>
                   <b>{a.title}</b>
                 </span>
               </div>

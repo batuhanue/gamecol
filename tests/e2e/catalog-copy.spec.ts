@@ -34,7 +34,11 @@ test("catalogue service stays behind player-facing labels and ratings", async ({
   await page.route("**/api/health", (r) =>
     r.fulfill({ json: { igdb: "IGDB_AUTH_FAILED" } }),
   );
+  const catalogue = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === "/api/games" && r.ok(),
+  );
   await page.goto("/");
+  await catalogue;
   const check = async () => {
     expect(await page.locator("body").innerText()).not.toMatch(/igdb/i);
     await expect(

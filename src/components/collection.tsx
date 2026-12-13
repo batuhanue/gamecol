@@ -42,6 +42,8 @@ import {
   type ShelfRow,
   type CollectionFilter,
 } from "@/lib/collection";
+import { OpticalSurface } from "./optical/surface";
+import { materials } from "@/lib/optical";
 import CrossfadeScene from "./optical/crossfade-scene";
 
 type Open = (game: Game, tab?: "overview" | "journal" | "ownership") => void;
@@ -50,6 +52,15 @@ const decimal = new Intl.NumberFormat("tr-TR", {
   maximumFractionDigits: 1,
 });
 const batchSize = 18;
+const summaryGlass = {
+  ...materials.Liquid,
+  radius: 22,
+  dispersion: 0,
+  bezel: 13,
+  strength: 20,
+  blur: 7,
+  tint: 0.18,
+};
 
 const GameTile = memo(function GameTile({
   row,
@@ -274,6 +285,7 @@ export default function Collection({
           </button>
         </div>
         <div className="vault-metrics">
+          <OpticalSurface material={summaryGlass} />
           {stats.map(({ id, label, value, icon: Icon }) => (
             <button
               key={id}

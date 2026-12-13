@@ -2,19 +2,19 @@
 export const awardAssets = {
   goty: {
     label: "Yılın Oyunu",
-    poster: "/awards/goty.svg",
+    poster: "/awards/crystal-stage.webp",
     model: null as string | null,
     material: "gold",
   },
   category: {
     label: "Kategori Ödülü",
-    poster: "/awards/category.svg",
+    poster: "/awards/crystal-stage.webp",
     model: null as string | null,
     material: "silver",
   },
   "best-for-me": {
     label: "Best for Me",
-    poster: "/awards/best-for-me.svg",
+    poster: "/awards/ruby-stage.webp",
     model: null as string | null,
     material: "burgundy",
   },

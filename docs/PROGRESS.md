@@ -104,3 +104,11 @@ feature/ludex-revision-1-1, a840680 sonrası. Canlı 5b8f794 korunuyor. src/lib/
 
 - Dal `feature/ludex-revision-1-1`, önceki kayıt 816fb23. Production 6823cdc aynı kaynak ağacında. Ticari ortaklıklar için atıf bilgisi https://api-docs.igdb.com/#business-related-faq adresindeki 1, 4 ve 6. sorularda yer alıyor. Para kazanma veya ortaklık durumunda geçerli sözleşmeyi yeniden kontrol et.
 - Katalog adı arama, vitrin, detaylar, eşleştirme, görsel seçimi, hata ve sağlık metinlerinden kaldırıldı. Teknik hata kodları, veri kaynağı ve kişisel puandan ayrı oyuncu puanı korundu. Yeni Chromium testi başlık, erişilebilir adlar ve hata görünümünü de denetliyor. Typecheck, build ve tests/e2e/catalog-copy.spec.ts geçti. Migration ve ortam değişikliği yok. Sıradaki iş sahne, cam kenarları ve ışık düzeni.
+
+## Sahne ve yansımalar • 13 Aralık 2026
+
+- Aktif dal `feature/ludex-revision-1-1`, son güvenli kayıt `5282319`. Sabit önizleme https://gamecol-git-feature-ludex-revision-1-1-batu-d0f9.vercel.app/?view=podium . Production `6823cdc` üzerinde kaldı. Migration, ortam değişkenleri, katalog bağlantısı ve kullanıcı arşivi değişmedi.
+- `src/lib/award-assets.ts` ve `public/awards` içinde kristal sahne ve burgonya Best for Me görselleri. İki WebP toplam 233440 bayt. Statik sahneler, kategori ödüllerinde gümüş renk işlemi var. Nihai GLB bekleniyor.
+- `podium.tsx`, `game-detail.tsx`, `collection.tsx`, `glass-light.ts` ve `lighting.css` ile sahne kadrajı, kategoriye uygun kupa, adımlar arası kaydırma, arka plan geçişi, camda yönlü ışık ve koleksiyon özetinde optik yüzey. Her karta sürekli çalışan bir filtre eklenmedi.
+- Yerel Chromium ekran görüntülerinde 390, 768, 1024, 1440 px Keşfet, Koleksiyon, oyun detayı, Podyum ve Best for Me karşılaştırıldı. Mobil ve masaüstü tören adımları da incelendi. Veriler test amaçlı. İlk Playwright koşusunda katalog puanı yüklenirken 5 saniyelik bekleme doldu (20/21). `tests/e2e/catalog-copy.spec.ts` artık katalog yanıtından sonra puanı kontrol ediyor.
+- Son tam koşu Playwright Chromium 21/21 geçti. npm test 27/27, typecheck, değişen kodda Prettier ve Next production build geçti. Sonraki adım Preview üzerinde gerçek telefonla kaydırma, parlaklık ve kontrast değerlendirmesi. Bu turda gerçek cihaz kare hızı ölçülmedi.

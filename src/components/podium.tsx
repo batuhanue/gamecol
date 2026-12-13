@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useRef, useLayoutEffect } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -51,7 +51,8 @@ export function TrophyArt({ type = "category" }: { type?: AwardType }) {
   return (
     <img
       className={`trophy-art ${type}`}
-      src={type === "goty" ? "/awards/podium-stage.webp" : a.poster}
+      src={a.poster}
+      decoding="async"
       alt={a.label + " — geçici kupa görseli"}
       loading="lazy"
     />
@@ -90,6 +91,13 @@ export default function Podium({
     [message, setMessage] = useState("");
   const ceremony = library.ceremonies.find((c) => c.year === year),
     category = ceremony?.categories.find((c) => c.id === opened);
+  const sheet = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (opened)
+      sheet.current
+        ?.closest("dialog")
+        ?.scrollTo({ top: 0, behavior: "instant" });
+  }, [opened, step]);
   const entries = allEntries(library),
     game = (id: string) => {
       const e = entries.find((e) => e.game.id === id);
@@ -296,7 +304,8 @@ export default function Podium({
             </div>
             <img
               className="podium-stage-art"
-              src="/awards/podium-stage.webp"
+              src={awardAssets.goty.poster}
+              decoding="async"
               alt="Kristal Podyum kupası"
               fetchPriority="high"
             />
@@ -488,7 +497,11 @@ export default function Podium({
             {(best || bestExample) && (
               <img
                 className="best-game-art"
-                src={best?.hero || "/awards/podium-best-example.webp"}
+                src={
+                  best
+                    ? best.hero || best.cover
+                    : "/awards/podium-best-example.webp"
+                }
                 alt=""
                 loading="lazy"
               />
@@ -705,7 +718,7 @@ export default function Podium({
           onClose={() => setOpened(null)}
           wide
         >
-          <div className={`ceremony-sheet step-${step}`}>
+          <div ref={sheet} className={`ceremony-sheet step-${step}`}>
             <div className="ceremony-mobile-title">Podyum {year}</div>
             <div className="ceremony-segments" aria-hidden="true">
               {ceremony.categories.map((k, i) => (
@@ -1084,7 +1097,7 @@ export default function Podium({
                     alt=""
                   />
                 )}
-                <span className="eyebrow">K A Z A N A N</span>
+                <span className="eyebrow winner-label">KAZANAN</span>
                 <h2>{game(category.winner)?.title}</h2>
                 <TrophyArt type={category.type} />
                 <p>{category.reason}</p>

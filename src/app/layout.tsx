@@ -3,6 +3,7 @@ import "./globals.css";
 import "./reference.css";
 import "./composition.css";
 import "./collection.css";
+import "./lighting.css";
 export const metadata: Metadata = {
   title: "Ludex — Oyunlarının evi",
   description:
