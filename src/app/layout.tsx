@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./reference.css";
 import "./composition.css";
+import "./collection.css";
 export const metadata: Metadata = {
   title: "Ludex — Oyunlarının evi",
   description:

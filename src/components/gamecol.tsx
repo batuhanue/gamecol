@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownWideNarrow,
   ArrowRight,
@@ -9,13 +9,10 @@ import {
   ChevronRight,
   Cloud,
   Compass,
-  Disc3,
   Gamepad2,
   Grid2X2,
   Heart,
   Layers3,
-  LayoutGrid,
-  List,
   LoaderCircle,
   Palette,
   Plus,
@@ -25,10 +22,8 @@ import {
   Star,
   Trophy,
   X,
-  Clock3,
   ArrowUpRight,
   Box,
-  ChartNoAxesColumnIncreasing,
   UserRound,
   Bookmark,
   Play,
@@ -40,19 +35,16 @@ import {
   Game,
   allEntries,
   displayGame,
-  effectiveCopies,
   newEntry,
   removeEntry,
-  searchGames,
-  Status,
   statusLabels,
-  statuses,
   upsertEntry,
 } from "@/lib/model";
 import type { Discovery } from "@/lib/discovery";
 import { useSpotlight, Wordmark } from "./spotlight";
 import { useLibrary } from "./use-library";
 import GameDetail from "./game-detail";
+import Collection from "./collection";
 import Settings, { Appearance } from "./settings";
 import Podium from "./podium";
 import Community from "./community";
@@ -65,14 +57,9 @@ type Page = "discover" | "collection" | "podium" | "journal" | "ranking";
 const previewHero = catalog.find((g) => g.id === "demo-valhalla") ?? catalog[0];
 const navigation = [
   { id: "discover" as Page, label: "Keşfet", icon: Compass },
-  { id: "collection" as Page, label: "Koleksiyon", icon: Layers3 },
-  {
-    id: "ranking" as Page,
-    label: "Sıralamam",
-    icon: ChartNoAxesColumnIncreasing,
-  },
-  { id: "podium" as Page, label: "Podyum", icon: Trophy },
   { id: "journal" as Page, label: "Günlük", icon: BookOpen },
+  { id: "collection" as Page, label: "Koleksiyon", icon: Layers3 },
+  { id: "podium" as Page, label: "Podyum", icon: Trophy },
 ];
 function Art({
   src,
@@ -276,12 +263,9 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     [liveError, setLiveError] = useState(""),
     [liveLoading, setLiveLoading] = useState(false);
   const [filter, setFilter] = useState("all"),
-    [platform, setPlatform] = useState("all"),
-    [format, setFormat] = useState("all"),
-    [sort, setSort] = useState("recent"),
-    [layout, setLayout] = useState<"grid" | "list">("grid"),
-    [filtersOpen, setFiltersOpen] = useState(false),
-    [collectionQuery, setCollectionQuery] = useState(""),
+    [detailTab, setDetailTab] = useState<"overview" | "journal" | "ownership">(
+      "overview",
+    ),
     [journalSpoilers, setJournalSpoilers] = useState<string[]>([]);
   const searchInput = useRef<HTMLInputElement>(null),
     shelf = useRef<HTMLDivElement>(null);
@@ -301,11 +285,13 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     const sync = () => {
       const params = new URLSearchParams(location.search),
         view = params.get("view") as Page;
-      if (navigation.some((n) => n.id === view)) setPage(view);
+      if (view === "ranking" || navigation.some((n) => n.id === view))
+        setPage(view);
       else setPage("discover");
       const g = liveOnly
         ? undefined
         : catalog.find((g) => g.id === params.get("game"));
+      setDetailTab("overview");
       setDetail(g ?? null);
     };
     sync();
@@ -454,37 +440,6 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     if (game)
       setDetail((current) => (current?.id === game.id ? current : game));
   }, [live, library]);
-  const visible = useMemo(() => {
-    if (page !== "collection") return [];
-    const matches = new Set(
-      searchGames(
-        library.entries.map((e) => e.game),
-        collectionQuery,
-      ).map((g) => g.id),
-    );
-    return library.entries
-      .filter(
-        (e) =>
-          (filter === "all" ||
-            (filter === "favorites" && e.favorite) ||
-            e.status === filter) &&
-          (platform === "all" ||
-            effectiveCopies(e).some((c) => c.platform === platform)) &&
-          (format === "all" ||
-            effectiveCopies(e).some((c) => c.ownership === format)) &&
-          matches.has(e.game.id),
-      )
-      .sort((a, b) =>
-        sort === "title"
-          ? a.game.title.localeCompare(b.game.title, "tr")
-          : sort === "rating"
-            ? (b.rating ?? -1) - (a.rating ?? -1)
-            : sort === "rank"
-              ? library.ranking.indexOf(a.game.id) -
-                library.ranking.indexOf(b.game.id)
-              : b.updatedAt.localeCompare(a.updatedAt),
-      );
-  }, [library, filter, platform, format, sort, collectionQuery, page]);
   const playing = library.entries.filter(
     (e) => e.status === "playing" || e.status === "replaying",
   );
@@ -521,17 +476,22 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     history.pushState({}, "", `?view=${next}`);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
-  function openGame(game: Game) {
-    const same = allEntries(library).find(
-      (e) =>
-        e.game.id === game.id || (game.igdbId && e.game.igdbId === game.igdbId),
-    );
-    if (same) game = same.game;
-    setDetail(game);
-    setAmbient(game);
-    setSearchOpen(false);
-    history.replaceState({}, "", `?view=${page}&game=${game.id}`);
-  }
+  const openGame = useCallback(
+    (game: Game, tab: "overview" | "ownership" | "journal" = "overview") => {
+      const same = allEntries(library).find(
+        (e) =>
+          e.game.id === game.id ||
+          (game.igdbId && e.game.igdbId === game.igdbId),
+      );
+      if (same) game = same.game;
+      setDetailTab(tab);
+      setDetail(game);
+      setAmbient(game);
+      setSearchOpen(false);
+      history.replaceState({}, "", `?view=${page}&game=${game.id}`);
+    },
+    [library, page],
+  );
   function closeGame() {
     setDetail(null);
     history.replaceState({}, "", `?view=${page}`);
@@ -576,7 +536,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     label: string,
     close: () => void = () => {},
   ) {
-    const tabs = ["discover", "collection", "podium", "ranking"].map(
+    const tabs = ["discover", "journal", "podium", "collection"].map(
       (id) => navigation.find((n) => n.id === id)!,
     );
     return (
@@ -611,6 +571,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       </FluidNav>
     );
   }
+  const navPage = page === "ranking" ? "collection" : page;
   const found = searchState === "done" ? remote : [];
   const artworkFor = (g: Game) =>
     displayGame(
@@ -740,15 +701,17 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       </a>
       <CardGlass />
       <div className="ambient-base" />
-      {appearance.background === "dynamic" && shownAmbient && (
-        <CrossfadeScene
-          src={shownAmbient.hero || shownAmbient.cover}
-          fallback={subject?.hero}
-          cover={shownAmbient.cover}
-          className="ambient-art"
-          motion={appearance.motion}
-        />
-      )}
+      {appearance.background === "dynamic" &&
+        (page !== "collection" || detail) &&
+        shownAmbient && (
+          <CrossfadeScene
+            src={shownAmbient.hero || shownAmbient.cover}
+            fallback={subject?.hero}
+            cover={shownAmbient.cover}
+            className="ambient-art"
+            motion={appearance.motion}
+          />
+        )}
       <div className="ambient-shade" />
       <svg className="filter-defs" aria-hidden="true">
         <defs>
@@ -790,7 +753,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             ].map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
-                aria-current={page === id ? "page" : undefined}
+                aria-current={navPage === id ? "page" : undefined}
                 onClick={() => navigate(id)}
               >
                 <Icon size={19} />
@@ -823,15 +786,15 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         <FluidNav
           className="main-nav"
           label="Ana gezinme"
-          active={page}
+          active={navPage}
           motion={appearance.motion}
         >
           {navigation.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
-              className={page === id ? "active" : ""}
+              className={navPage === id ? "active" : ""}
               onClick={() => navigate(id)}
-              aria-current={page === id ? "page" : undefined}
+              aria-current={navPage === id ? "page" : undefined}
               aria-label={label}
             >
               <span>
@@ -1243,239 +1206,22 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           </>
         )}
         {page === "collection" && (
-          <>
-            <div className="page-heading">
-              <div>
-                <span className="eyebrow">BİRİKTİRDİĞİN DÜNYALAR</span>
-                <h1>
-                  Koleksiyonum<span>.</span>
-                </h1>
-                <p>Her kutunun, her oyunun bir hikâyesi var.</p>
-              </div>
-              <button
-                className="button primary"
-                onClick={() => setSearchOpen(true)}
-              >
-                <Plus size={18} /> Oyun ekle
-              </button>
-            </div>
-            <div className="collection-stats glass">
-              {[
-                [library.entries.length, "oyun", Layers3],
-                [
-                  library.entries.filter((e) => e.status === "completed")
-                    .length,
-                  "tamamlanan",
-                  Check,
-                ],
-                [
-                  library.entries
-                    .flatMap((e) => effectiveCopies(e))
-                    .filter((c) => c.ownership === "physical").length,
-                  "fiziksel kopya",
-                  Disc3,
-                ],
-                [
-                  Math.round(library.entries.reduce((s, e) => s + e.hours, 0)),
-                  "saatlik hikâye",
-                  Clock3,
-                ],
-              ].map(([value, label, Icon]) => {
-                const I = Icon as typeof Layers3;
-                return (
-                  <div key={String(label)}>
-                    <I size={20} />
-                    <strong>{String(value)}</strong>
-                    <span>{String(label)}</span>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="collection-tools">
-              <div className="mood-chips">
-                {[
-                  ["all", "Tümü"],
-                  ...statuses.map((s) => [s, statusLabels[s]]),
-                  ["favorites", "Favoriler"],
-                ].map(([id, label]) => (
-                  <button
-                    className={`chip ${filter === id ? "selected" : ""}`}
-                    key={id}
-                    onClick={() => setFilter(id)}
-                  >
-                    {id === "favorites" && <Heart size={14} />} {label}
-                  </button>
-                ))}
-              </div>
-              <div className="collection-controls">
-                <label className="inline-search glass">
-                  <Search size={17} />
-                  <input
-                    aria-label="Koleksiyonunda ara"
-                    placeholder="Koleksiyonunda ara"
-                    value={collectionQuery}
-                    onChange={(e) => setCollectionQuery(e.target.value)}
-                  />
-                </label>
-                <button
-                  className={`icon-button glass ${filtersOpen ? "selected" : ""}`}
-                  aria-label="Filtreler"
-                  aria-expanded={filtersOpen}
-                  onClick={() => setFiltersOpen(!filtersOpen)}
-                >
-                  <SlidersHorizontal size={18} />
-                </button>
-                <select
-                  aria-label="Sıralama"
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value)}
-                >
-                  <option value="recent">Son düzenlenen</option>
-                  <option value="title">Ada göre</option>
-                  <option value="rating">Puanıma göre</option>
-                  <option value="rank">Kendi sıralamam</option>
-                </select>
-                <button
-                  className="icon-button glass"
-                  aria-label={
-                    layout === "grid" ? "Liste görünümü" : "Izgara görünümü"
-                  }
-                  onClick={() => setLayout(layout === "grid" ? "list" : "grid")}
-                >
-                  {layout === "grid" ? (
-                    <List size={19} />
-                  ) : (
-                    <LayoutGrid size={19} />
-                  )}
-                </button>
-              </div>
-            </div>
-            {filtersOpen && (
-              <div className="filter-panel glass">
-                <label>
-                  Platform
-                  <select
-                    value={platform}
-                    onChange={(e) => setPlatform(e.target.value)}
-                  >
-                    <option value="all">Tüm platformlar</option>
-                    {Array.from(
-                      new Set(
-                        library.entries.flatMap((e) =>
-                          effectiveCopies(e).map((c) => c.platform),
-                        ),
-                      ),
-                    ).map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Sahiplik
-                  <select
-                    value={format}
-                    onChange={(e) => setFormat(e.target.value)}
-                  >
-                    <option value="all">Tüm kopyalar</option>
-                    <option value="digital">Dijital</option>
-                    <option value="physical">Fiziksel</option>
-                    <option value="subscription">Abonelik</option>
-                  </select>
-                </label>
-                <button
-                  className="text-button"
-                  onClick={() => {
-                    setPlatform("all");
-                    setFormat("all");
-                    setFilter("all");
-                    setCollectionQuery("");
-                  }}
-                >
-                  Filtreleri temizle
-                </button>
-              </div>
-            )}
-            <p className="result-count">
-              {visible.length} oyun <span>•</span>{" "}
-              {mode === "demo"
-                ? "Örnek koleksiyon"
-                : mode === "cloud"
-                  ? "Kişisel bulut koleksiyonun"
-                  : "Bu cihazdaki koleksiyonun"}
-            </p>
-            {visible.length ? (
-              <div
-                className={
-                  layout === "grid" ? "collection-grid" : "collection-list"
-                }
-              >
-                {visible.map((e) =>
-                  layout === "grid" ? (
-                    <Cover
-                      key={e.game.id}
-                      game={e.game}
-                      entry={e}
-                      onOpen={openGame}
-                      onFocus={previewArt}
-                      onAdd={add}
-                    />
-                  ) : (
-                    <button
-                      key={e.game.id}
-                      className="list-game glass"
-                      onClick={() => openGame(e.game)}
-                    >
-                      <Art src={artworkFor(e.game).cover} alt="" />
-                      <div>
-                        <h3>{e.game.title}</h3>
-                        <p>
-                          {e.platform} •{" "}
-                          {e.format === "physical"
-                            ? "Fiziksel"
-                            : e.format === "digital"
-                              ? "Dijital"
-                              : "Abonelik"}
-                        </p>
-                      </div>
-                      <span className="tag">{statusLabels[e.status]}</span>
-                      <span className="rank-rating">
-                        <Star size={14} />
-                        {e.rating ?? "—"}
-                      </span>
-                      <ChevronRight size={18} />
-                    </button>
-                  ),
-                )}
-              </div>
-            ) : (
-              <div className="empty-state">
-                <Layers3 size={40} />
-                <h3>
-                  {library.entries.length
-                    ? "Bu rafta eşleşme yok."
-                    : "İlk oyununa yer aç."}
-                </h3>
-                <p>
-                  {library.entries.length
-                    ? "Filtrelerini değiştirerek tekrar bakabilirsin."
-                    : "Bir oyun ekle, koleksiyonunun hikâyesi başlasın."}
-                </p>
-                <button
-                  className="button primary"
-                  onClick={() => {
-                    if (library.entries.length) {
-                      setFilter("all");
-                      setFormat("all");
-                      setPlatform("all");
-                      setCollectionQuery("");
-                    } else setSearchOpen(true);
-                  }}
-                >
-                  {library.entries.length ? "Filtreleri temizle" : "Oyun bul"}
-                </button>
-              </div>
-            )}
-          </>
+          <Collection
+            library={library}
+            open={openGame}
+            add={() => setSearchOpen(true)}
+            rank={() => navigate("ranking")}
+            motion={appearance.motion}
+          />
+        )}
+        {page === "ranking" && (
+          <button
+            className="vault-tool vault-back"
+            onClick={() => navigate("collection")}
+          >
+            <ChevronLeft size={18} />
+            Koleksiyonum
+          </button>
         )}
         {(page === "podium" || page === "ranking") && (
           <Podium
@@ -1629,10 +1375,11 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           </button>
         </footer>
       </main>
-      {renderDock(page, "bottom-nav", "Mobil gezinme")}
+      {renderDock(navPage, "bottom-nav", "Mobil gezinme")}
       {detail && (
         <GameDetail
           key={detail.id}
+          initialTab={detailTab}
           game={detail}
           motion={appearance.motion}
           suggestion={accent}
@@ -1644,7 +1391,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           syncState={store.syncState}
           library={library}
           footerNav={renderDock(
-            "collection",
+            navPage,
             "detail-dock",
             "Oyun ayrıntısı gezinme",
             closeGame,

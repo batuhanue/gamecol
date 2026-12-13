@@ -41,6 +41,7 @@ import {
 export default function GameDetail({
   game,
   suggestion,
+  initialTab = "overview",
   motion = true,
   entry,
   archived = false,
@@ -54,6 +55,7 @@ export default function GameDetail({
 }: {
   game: Game;
   motion?: boolean;
+  initialTab?: "overview" | "journal" | "ownership";
   suggestion?: { hero?: string; logo?: string };
   entry?: Entry;
   archived?: boolean;
@@ -68,7 +70,7 @@ export default function GameDetail({
   const [draft, setDraft] = useState<Entry>(() =>
       entry ? structuredClone(entry) : newEntry(game),
     ),
-    [tab, setTab] = useState("overview"),
+    [tab, setTab] = useState<string>(initialTab),
     [saved, setSaved] = useState(false),
     [remove, setRemove] = useState(false),
     [saveError, setSaveError] = useState(false);
@@ -501,6 +503,31 @@ export default function GameDetail({
         )}
         {tab === "journal" && (
           <div className="form-grid">
+            <div className="rating-field full">
+              <label htmlFor="rating">
+                Benim puanım{" "}
+                <strong>
+                  {draft.rating === null
+                    ? "Henüz puanlanmadı"
+                    : draft.rating.toFixed(1)}
+                </strong>
+              </label>
+              <input
+                id="rating"
+                type="range"
+                min="0"
+                max="10"
+                step="0.1"
+                value={draft.rating ?? 0}
+                onChange={(e) => patch({ rating: Number(e.target.value) })}
+              />
+              <button
+                className="text-button"
+                onClick={() => patch({ rating: null })}
+              >
+                Puanı kaldır
+              </button>
+            </div>
             <label>
               İlerleme (%)
               <input
@@ -580,31 +607,6 @@ export default function GameDetail({
               platforms={draft.game.platforms}
               onChange={(playSessions) => patch({ playSessions })}
             />
-            <div className="rating-field full">
-              <label htmlFor="rating">
-                Benim puanım{" "}
-                <strong>
-                  {draft.rating === null
-                    ? "Henüz puanlanmadı"
-                    : draft.rating.toFixed(1)}
-                </strong>
-              </label>
-              <input
-                id="rating"
-                type="range"
-                min="0"
-                max="10"
-                step="0.1"
-                value={draft.rating ?? 0}
-                onChange={(e) => patch({ rating: Number(e.target.value) })}
-              />
-              <button
-                className="text-button"
-                onClick={() => patch({ rating: null })}
-              >
-                Puanı kaldır
-              </button>
-            </div>
             <label className="full">
               Bu oyun sende ne bıraktı?
               <textarea
