@@ -3,7 +3,7 @@ import { catalog } from "@/lib/catalog";
 import { searchGames } from "@/lib/model";
 import { authenticated } from "@/lib/auth";
 import { takeLimit, recordCatalogSuccess } from "@/lib/db";
-import { fetchGames, fetchGame } from "@/lib/igdb";
+import { fetchDiscovery, fetchGames, fetchGame } from "@/lib/igdb";
 import { apiError } from "@/lib/api-errors";
 import { databaseError, ServiceError } from "@/lib/service-errors";
 export const runtime = "nodejs";
@@ -62,6 +62,15 @@ export async function GET(request: Request) {
     return apiError(databaseError(e));
   }
   try {
+    if (!id && !q.trim()) {
+      const feed = await fetchDiscovery();
+      await recordCatalogSuccess("igdb");
+      const games = feed.trending.length ? feed.trending : feed.recent;
+      return NextResponse.json(
+        { ...feed, games, source: "igdb", page: 0, hasMore: false },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
     const games = id
       ? [await fetchGame(id, params.get("refresh") === "1")].filter(Boolean)
       : await fetchGames(q, page);

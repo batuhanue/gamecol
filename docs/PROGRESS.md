@@ -74,3 +74,28 @@ e3d9f54 sonrasında ayrı Neon bağlantısı kullanıcı onayıyla yalnız featu
 
 ## Google dönüşü ve canlı kurulum
 39158d1 ve aynı içerikteki main 987332b temel alındı. Üretim için ayrı Neon Auth alanı, güvenilen gamecol-two.vercel.app adresi, Vercel değişkenleri ve eksik 001–005 migration kayıtları kuruldu. Önizlemeden kullanıcı verisi kopyalanmadı. Giriş sayfasına doğrudan dönen doğrulama isteği SDK tarafından atlanıyordu. Artık /auth/callback kullanılıyor. src/proxy.ts ve src/lib/oauth-return.ts eski dönüşleri de karşılar. scripts/probe-services.mjs yayın öncesinde veritabanı ve Auth dalını doğrular. 23/23 test geçti. Yerel Next sunucusunda sağlayıcı yanıtları simüle edilerek Google yönlendirmesi, oturum çerezi ve /api/auth hesap tanıması doğrulandı. Kişisel Google onayı yapılmadı. Sonraki adım gerçek kullanıcı oturumundan bulut kayıt kontrolü.
+
+## Keşfet • 12 Aralık 2026
+feature/ludex-revision-1-1, a840680 sonrası. Canlı 5b8f794 korunuyor. src/lib/discovery.ts ve IGDB istemcisi ziyaret, istek ve oynama sıralarını birleştirir. Yeni çıkış ve yaklaşan oyun rafları bağımsız. API ve sağlayıcı testleri güncellendi. TypeScript ve 25/25 test geçti. Şema ve ortam değişkenleri değişmedi. Sırada Preview IGDB sonucu ve çoklu ekran incelemesi var.
+
+## Gündem ve ekran incelemesi • 12 Aralık 2026
+
+- Dal `feature/ludex-revision-1-1`, önceki güvenli kayıt `034dda4ddde6e6a15c263e63ea03ee328ad8dd8c`. Vercel Preview `dpl_FnifB8SFBPgdpJmRnaAYgYDXCxu7` gerçek IGDB PopScore 1, 2 ve 3 sorgularını doğruladı. 24 gündem oyunu, 20 yeni çıkış, 20 yaklaşan oyun döndü. Bu sayı raf kapasitesidir. Aynı oyun gündem ve tarih raflarında yer alabilir.
+- Kaynak https://api-docs.igdb.com/#popularity . Ludex, IGDB ziyaretleri (%50), istek listesine eklemeler (%20) ve oynuyor listesine eklemeler (%30) için sıra puanlarını birleştirir. İlk 35 günde giderek azalan çıkış ağırlığı vardır. Tarih rafları son 45 günü ve gelecek 90 günü kapsar. Önbellek 30 dakika. Oyun adına göre öncelik yoktur.
+- src/components/gamecol.tsx vitrin, dokunma ve rafları yönetir. spotlight.tsx, api/artwork ve optical/crossfade-scene yalnız odaktaki oyuna SteamGridDB önerisi getirir, kişisel seçime öncelik verir ve IGDB görseli veya kapağa döner. game-detail, podium ve src/app/composition.css mobil, tablet ve masaüstü düzenlerini günceller.
+- Yerel Chromium üzerinde 390, 768, 1024, 1440 pikselde 30 görünüm yakalandı. Örnek oturum ve oyunlar kullanıldı. 768 pikselde ayrıntı taşması giderildi. Yeni hesapta boş devam kartı kaldırıldı. Podyum şablon sayısı düzeltildi. tests/e2e/discovery.spec.ts eklendi. Typecheck, Next üretim derlemesi, npm test 25/25, Playwright 18/18 geçti. Ayrı lint komutu yok.
+- Bu aşamada migration ve ortam değişkeni değişikliği yok. Production 5b8f794 korunuyor. Yeni arayüzün gerçek Google oturumunda, fiziksel iOS ve Android cihazlarda, özellikle çok geniş kapaklar ve uzun isimlerle kontrolü bekliyor. Sonraki adım önizleme değerlendirmesi.
+
+## Akıcılık • 13 Aralık 2026
+
+- feature/ludex-revision-1-1 dalında 0ae7e6b üzerine. FluidNav kenarları ayrı yaylarla hareket ederken göstergeyi transform ile uzatır. Sabit hedef boyutu kullanıldığı için her karede Canvas haritası hesaplanmaz. Kaydırırken optik navigasyon daha hafif bir yüzeye geçer. Gamecol, collection dışında koleksiyon arama ve sıralaması çalıştırmaz.
+- Next üretim derlemesi ve 18/18 Chromium testi geçti. Önceki 180 oyunlu 390 × 844 yerel senaryoda ikinci çizim çağrısına kadar üç denemenin ortanca süresi 342 ms. Gerçek telefon ölçümü yok. Migration veya ortam değişikliği yok. Sonraki adım Koleksiyonum paneli ve aynı senaryonun tekrarı. Production 5b8f794 korunuyor.
+
+## Koleksiyonum • 13 Aralık 2026
+
+- Dal `feature/ludex-revision-1-1`, önceki güvenli kayıt `d353a90a8e0d149e538f3b84b4c38a858f1ad362` Vercel Preview üzerinde hazır. Keşfet başlangıç ekranı. Mobilde Günlük ikinci, Podyum üçüncü ve Koleksiyonum dördüncü sırada. Manuel sıralama panelin içinden ve eski bağlantısından kullanılabilir.
+- src/components/collection.tsx ve src/app/collection.css kart, liste, puan, platform ve kopya kısayollarını yönetiyor. src/lib/collection.ts aynı kopyada platform ve sahiplik koşullarını birlikte sınar. Platform sayacı benzersiz oyunları sayar. Sahiplik sayacı aynı oyundaki farklı kopyaları da sayar. Ortalama, puanı olan oyunlar üzerinden hesaplanır. Mevcut arşiv ve eski kayıtların sahiplik bilgileri korunuyor.
+- İlk açılışta 18 kart yükleniyor. Arama ve filtreleme bütün arşivde çalışıyor. 390 × 844 yerel Chromium ölçümü için scripts/bench-collection.cjs içinde tekrarlanabilir 180 oyunluk senaryo bulunuyor. Dokuz görselin tekrarlandığı üç koşuda, programatik sekme tıklamasından iki requestAnimationFrame çağrısına kadar ölçülen süreler önce 797, 211, 342 ms, ilk panel sürümünde 130, 69, 106 ms. Geçiş sırasında kaydedilen Canvas kodlama çağrıları 4/2/1 ve 0/0/0. Bunlar kullanıcı cihazı veya ağ ölçümü değildir.
+- 320, 390, 768, 1024 ve 1440 pikselde ızgara, liste ve filtre görünümleri yerel verilerle karşılaştırıldı. Sayfa düzeyinde yatay taşma saptanmadı. Next build, typecheck, değişen dosyalarda Prettier kontrolü ve 27/27 test geçti. Yeni testler tests/collection.test.ts ve tests/e2e/collection.spec.ts içinde.
+- Migration, ortam değişkeni, Production verisi ve Google giriş akışı değiştirilmedi. Sonraki adım sabit Preview adresinde mobil cihazla kaydırma ve sekme geçişini değerlendirmek.
+- Arama alanının searchbox rolüyle uyumlu test güncellendi. Son tam Playwright Chromium koşusunda 20/20 test geçti.

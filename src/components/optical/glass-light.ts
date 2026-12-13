@@ -2,7 +2,29 @@
 import { useEffect } from "react";
 export function useGlassLight(motion: boolean) {
   useEffect(() => {
-    if (!motion) return;
+    // While content moves beneath fixed navigation, avoid re-filtering the
+    // entire backdrop. A single style change at each end of a scroll.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const root = document.documentElement;
+    const idle = () => {
+      delete root.dataset.ludexScrolling;
+      timer = undefined;
+    };
+    const scroll = () => {
+      if (!timer) root.dataset.ludexScrolling = "";
+      clearTimeout(timer);
+      timer = setTimeout(idle, 130);
+    };
+    document.addEventListener("scroll", scroll, {
+      passive: true,
+      capture: true,
+    });
+    const stop = () => {
+      document.removeEventListener("scroll", scroll, true);
+      clearTimeout(timer);
+      idle();
+    };
+    if (!motion) return stop;
     let frame = 0,
       target: HTMLElement | null = null,
       x = 0,
@@ -39,6 +61,7 @@ export function useGlassLight(motion: boolean) {
     document.addEventListener("pointermove", move, { passive: true });
     document.addEventListener("pointerdown", press, { passive: true });
     return () => {
+      stop();
       document.removeEventListener("pointermove", move);
       document.removeEventListener("pointerdown", press);
       if (frame) cancelAnimationFrame(frame);

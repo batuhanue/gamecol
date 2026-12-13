@@ -66,6 +66,25 @@ export async function GET(req: Request) {
       } catch {
         /* manual candidate review remains available */
       }
+    if (game && p.get("spotlight") === "1") {
+      const art: { logo?: string; hero?: string } = {};
+      if (match) {
+        const [heroes, logos] = await Promise.all([
+          steamGrid.artwork(match.id, "hero"),
+          steamGrid.artwork(match.id, "logo"),
+        ]);
+        art.hero = heroes.find(
+          (x) => x.width >= 1280 && x.width >= 1.55 * x.height,
+        )?.url;
+        art.logo = logos.find(
+          (x) => x.width >= 400 && x.width >= x.height,
+        )?.url;
+      }
+      return NextResponse.json(
+        { art, title: game.title },
+        { headers: { "Cache-Control": "private, max-age=1800" } },
+      );
+    }
     await recordCatalogSuccess("steamgriddb");
     return NextResponse.json(
       { candidates, match },

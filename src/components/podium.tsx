@@ -249,6 +249,33 @@ export default function Podium({
           <div className="ceremony-hero">
             <div className="podium-title">
               <span className="eyebrow">L U D E X</span>
+              {["left", "right"].map((side) => (
+                <svg
+                  key={side}
+                  className={"laurel " + side}
+                  viewBox="0 0 60 112"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke="currentColor"
+                    fill="none"
+                    d="M50 107Q-10 62 34 5"
+                  />
+                  {Array.from({ length: 8 }, (_, i) => {
+                    const t = (i + 0.5) / 9;
+                    return (
+                      <g
+                        key={i}
+                        transform={`translate(${50 - 120 * t + 104 * t * t} ${107 - 90 * t - 12 * t * t}) rotate(${-50 + 90 * t})`}
+                      >
+                        <path d="M0 0Q-10 -5 -9 -16Q-1 -11 0 0" />
+                        <path d="M0 -3Q1 -10 11 -14Q8 -6 0 -3" />
+                      </g>
+                    );
+                  })}
+                </svg>
+              ))}
               <h1>PODYUM</h1>
               <label className="ceremony-year">
                 <span className="sr-only">Tören yılı</span>
@@ -470,17 +497,27 @@ export default function Podium({
           </section>
           <div className="section-heading">
             <h2>Ödül kategorileri</h2>
-            <span>{ceremony?.categories.length ?? 0} kategori</span>
+            <span>{total} kategori</span>
           </div>
           <div className="category-grid">
             {categories.map((k, index) => {
               const Icon = icons[index % icons.length];
+              const nomineeId = k.winner ?? k.nominees[0];
+              const artwork = nomineeId ? game(nomineeId)?.hero : undefined;
               return (
                 <button
                   key={k.id}
                   className={`category-tile glass ${index === 0 ? "first-category" : ""} ${k.winner ? "sealed" : ""}`}
                   onClick={() => start(index)}
                 >
+                  {artwork && (
+                    <img
+                      className="category-art"
+                      src={artwork}
+                      alt=""
+                      loading="lazy"
+                    />
+                  )}
                   <Icon size={24} />
                   <strong>{k.title}</strong>
                   <small>
@@ -1078,6 +1115,7 @@ export default function Podium({
       {bestOpen && (
         <Dialog
           title="Best for Me"
+          variant="best-sheet"
           onClose={() => {
             setBestOpen(false);
             setMessage("");

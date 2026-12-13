@@ -1,0 +1,658 @@
+/* Vitrin — keep the masthead readable on bright artwork. */
+.view-discover .hero-scrim {
+  background:
+    linear-gradient(#060910a6, transparent 30%, transparent 61%, #10151e),
+    linear-gradient(90deg, #070b15e0, #090e1a72 38%, transparent 72%);
+}
+.view-discover .hero-art.portrait,
+.detail-sheet .detail-scene.portrait {
+  background-repeat: no-repeat;
+}
+.view-discover .hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: white;
+  background: #16192073;
+  box-shadow: inset 0 1px 1px #fff2;
+  backdrop-filter: blur(12px);
+  border-radius: 32px;
+  padding: 6px 12px;
+}
+.view-discover .hero-selector {
+  margin: 0;
+}
+.view-discover .hero-description,
+.view-discover .hero-title h1,
+.continue-card h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.view-discover .hero-title h1 {
+  line-height: 1.09;
+  text-wrap: balance;
+  font-size: clamp(36px, 4.8vw, 67px);
+  padding-bottom: 0.04em;
+}
+.view-discover .hero-title h1:has(.valhalla-wordmark) {
+  display: block;
+  overflow: visible;
+}
+.view-discover .hero-description {
+  font-size: clamp(14px, 1.14vw, 17px);
+  line-height: 1.48;
+  max-width: 40ch;
+  color: #f1f2f6;
+  text-shadow: 0 1px 6px #0008;
+}
+.view-discover .hero-genres {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #ebecf4;
+  letter-spacing: 0.01em;
+}
+.igdb-rating {
+  background: #056844e6;
+  color: #d0ffe6;
+  padding: 3px 7px;
+  line-height: 1;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.continue-section .continue-card {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1.94;
+}
+.continue-section .continue-card > img {
+  mask-image: none;
+}
+.continue-section .continue-card > div {
+  margin: 0;
+  min-width: 0;
+}
+.live-rail .section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 13px;
+}
+.live-rail .section-heading h2 {
+  font-size: clamp(19px, 2vw, 28px);
+  letter-spacing: -0.035em;
+}
+.rail-controls {
+  display: flex;
+  gap: 7px;
+}
+.rail-controls .icon-button {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+}
+.live-rail + .live-rail {
+  margin-top: 30px;
+}
+.app.theme-dynamic:not(.view-podium) .ambient-shade {
+  background: linear-gradient(145deg, #060a13cd, #0a0d168c 48%, #080a10ed);
+}
+.app .collection-controls .inline-search {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+  min-width: 0;
+}
+.inline-search input {
+  min-width: 0;
+}
+.detail-sheet .detail-cover::before {
+  content: none;
+}
+.detail-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-size: cover;
+  background-position: center 35%;
+  pointer-events: none;
+}
+.detail-sheet .detail-cover::after {
+  background:
+    linear-gradient(0deg, #101014, #100d1199 26%, transparent 62%, #090b134d),
+    linear-gradient(90deg, #0b09104a, transparent 65%);
+}
+.theme-dynamic .detail-sheet {
+  background:
+    linear-gradient(#101014 20%, #0e0d11ed 60%, #110f14bf),
+    var(--scene-image) center bottom / 100% auto no-repeat,
+    #101014;
+}
+.detail-sheet .overview-grid > * {
+  min-width: 0;
+}
+.detail-sheet .detail-award {
+  position: relative;
+  overflow: hidden;
+  min-height: 90px;
+  padding-right: 31%;
+  background: linear-gradient(115deg, #100e10, #251d16 60%, #976438);
+}
+.detail-sheet .award-mini {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 36%;
+  object-fit: cover;
+  mask-image: linear-gradient(90deg, transparent, #000 35%);
+}
+.detail-sheet .tab-line button::after {
+  display: none;
+}
+.detail-sheet .detail-cover h1 {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.detail-sheet .detail-game-logo {
+  object-fit: contain;
+  object-position: bottom left;
+}
+@media (min-width: 768px) {
+  .detail-sheet .overview-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(184px, 25%);
+    gap: 18px;
+  }
+}
+/* Tören */
+.podium-title .laurel {
+  position: absolute;
+  top: 7%;
+  width: 17%;
+  max-height: 66%;
+  color: #daa265;
+  pointer-events: none;
+}
+.laurel.left {
+  left: -16%;
+}
+.laurel.right {
+  right: -16%;
+  transform: scaleX(-1);
+}
+.podium-world .ceremony-hero {
+  background: radial-gradient(ellipse at 73% 61%, #93562e48, transparent 67%);
+}
+.podium-world .ceremony-hero h1 {
+  background: linear-gradient(
+    #fffdf4 16%,
+    #e2b888 49%,
+    #fff2d7 56%,
+    #b47a48 96%
+  );
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 8px #0b0907);
+}
+.podium-world .ceremony-year input {
+  color: #ebc997;
+  letter-spacing: 0.39em;
+  text-indent: 0.39em;
+  appearance: textfield;
+}
+.ceremony-year input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.podium-world .ceremony-year input:focus {
+  outline: 1px solid currentColor;
+}
+.podium-world .ceremony-start.gold-button,
+.ceremony-sheet .button.gold-button:not(:disabled) {
+  min-height: 48px;
+  border: 1px solid #e8bc8587;
+  color: #fff9ee;
+  background: linear-gradient(
+    165deg,
+    #f0bd8194 0%,
+    #5d443493 26%,
+    #211d1de8 60%,
+    #9d6f45a3
+  );
+  box-shadow:
+    inset 0 1px 1px #fff9e199,
+    inset 0 -1px 7px #ffc69024,
+    0 8px 20px #1009007a;
+}
+.podium-world .ceremony-start {
+  width: clamp(195px, 17vw, 268px);
+  margin: 7px auto 0 3.8vw;
+}
+dialog.sheet.best-sheet {
+  background:
+    radial-gradient(ellipse at top, #612231, transparent 62%), #191016;
+}
+dialog.sheet.ceremony-dialog {
+  background:
+    radial-gradient(ellipse at 100% 18%, #53362375, transparent 50%),
+    linear-gradient(145deg, #1a1717, #0c0d12 50%, #191314);
+}
+.ceremony-sheet .nominee.glass {
+  background: linear-gradient(110deg, #f0decb13, #e6d7c009 52%, #fdc78c1a);
+  overflow: hidden;
+}
+.ceremony-sheet .winner-stage {
+  padding: clamp(155px, 25vh, 250px) 15px 18px;
+  gap: 10px;
+  background: radial-gradient(ellipse at 50% 72%, #764c293d, transparent 65%);
+}
+.ceremony-sheet .winner-stage .winner-stage-bg {
+  height: 58%;
+  mask-image: linear-gradient(#000 34%, transparent);
+  opacity: 1;
+}
+.ceremony-sheet .winner-stage h2 {
+  font:
+    600 clamp(24px, 4vw, 36px) / 1.09 system-ui,
+    sans-serif;
+  color: white;
+  text-wrap: balance;
+  text-shadow: 0 1px 12px #000;
+}
+.ceremony-sheet .winner-stage .trophy-art {
+  height: clamp(140px, 21vh, 215px);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.ceremony-sheet .winner-stage p:empty {
+  display: none;
+}
+@media (min-width: 768px) and (max-width: 1119px) {
+  .podium-dashboard .podium-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 15px;
+  }
+  .podium-side .ceremony-ring {
+    width: 104px;
+  }
+}
+@media (max-width: 767px) {
+  .view-discover .hero {
+    height: clamp(456px, 60svh, 555px);
+    padding-top: 82px;
+    padding-bottom: 55px;
+  }
+  .view-discover .hero-scrim {
+    background:
+      linear-gradient(
+        #060a14a3,
+        transparent 26%,
+        #090d1621 38%,
+        #0a101bba 66%,
+        #10151e
+      ),
+      linear-gradient(70deg, #080c184e, transparent 65%);
+  }
+  .view-discover .hero-art {
+    background-position: 55% 36%;
+  }
+  .view-discover .hero-art.panorama,
+  .detail-sheet .detail-scene.panorama {
+    bottom: 19%;
+    mask-image: linear-gradient(#000 57%, transparent);
+  }
+  .view-discover .hero-art.portrait,
+  .detail-sheet .detail-scene.portrait {
+    background-position: center 22%;
+    background-size: cover;
+    mask-image: linear-gradient(#000 49%, transparent 94%);
+  }
+  .view-discover .hero-copy {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .view-discover .hero-title h1 {
+    font-size: clamp(29px, 8vw, 41px);
+  }
+  .view-discover .hero-title img {
+    max-width: 64vw;
+    max-height: 100px;
+  }
+  .view-discover .hero-title {
+    margin-top: 9px;
+  }
+  .view-discover .hero-description {
+    font-size: 13px;
+  }
+  .view-discover .hero-eyebrow {
+    font-size: 10px;
+  }
+  .continue-section .continue-grid {
+    grid-auto-columns: 57%;
+    gap: 11px;
+  }
+  .live-rail .section-heading {
+    margin-bottom: 8px;
+  }
+  .rail-controls .icon-button {
+    height: 40px;
+    width: 40px;
+  }
+  .app .inner-page {
+    padding-top: calc(86px + env(safe-area-inset-top));
+  }
+  .inner-page .page-heading :is(.eyebrow, p) {
+    display: none;
+  }
+  .inner-page .page-heading {
+    margin: 12px 0 17px;
+    gap: 12px;
+  }
+  .inner-page .page-heading h1 {
+    font-size: clamp(24px, 7.4vw, 36px);
+    margin: 0;
+  }
+  .app.view-podium .inner-page {
+    padding-top: calc(78px + env(safe-area-inset-top));
+  }
+  .podium-world .ceremony-hero {
+    margin-inline: -16px;
+    padding: 9px 0 0;
+  }
+  .podium-world .ceremony-hero p {
+    max-width: 180px;
+    margin: 7px auto 0;
+    line-height: 1.3;
+  }
+  .podium-world .podium-stage-art {
+    width: 100%;
+    height: clamp(205px, 28svh, 300px);
+    margin: -13px 0 -17px;
+  }
+  .podium-world .ceremony-start.gold-button {
+    width: 83%;
+    margin: 0 auto 12px;
+    min-height: 54px;
+  }
+  .podium-world .best-card h2 {
+    font-size: 20px;
+  }
+  .detail-sheet .detail-cover::after {
+    background: linear-gradient(
+      #100d1452,
+      transparent 31%,
+      transparent 48%,
+      #100c119c 72%,
+      #101014
+    );
+  }
+  .detail-sheet .detail-game-logo {
+    width: 55%;
+    max-height: 112px;
+  }
+  .ceremony-sheet .winner-stage {
+    margin-inline: -10px;
+    border-radius: 0;
+    padding-top: 20vh;
+  }
+}
+@media (forced-colors: active) {
+  .podium-world .ceremony-hero h1 {
+    color: CanvasText;
+  }
+}
+.podium-world .podium-title > .eyebrow {
+  display: block;
+  text-align: center;
+  letter-spacing: 0.46em;
+  padding-left: 0.46em;
+}
+.podium-world .category-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.podium-world .category-tile .category-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  opacity: 0.46;
+  mask-image: linear-gradient(#000, transparent);
+}
+.podium-world .category-tile:nth-child(4n + 2):not(.first-category) {
+  background: radial-gradient(ellipse at top, #613e34a8, #201c1e 85%);
+}
+.podium-world .category-tile:nth-child(4n + 3):not(.first-category) {
+  background: radial-gradient(ellipse at top, #22455689, #171d20 85%);
+}
+.podium-side .ceremony-progress {
+  grid-column: auto;
+}
+.podium-world .ceremony-hero .podium-title {
+  justify-self: start;
+}
+.podium-world .ceremony-hero h1 {
+  font-size: clamp(47px, 4.8vw, 80px);
+}
+.podium-world .podium-stage-art {
+  mask-image: radial-gradient(
+    ellipse 64% 66% at 53% 51%,
+    #000 57%,
+    transparent
+  );
+}
+.ceremony-sheet .nominee strong {
+  overflow-wrap: anywhere;
+}
+.ceremony-sheet .nominee img {
+  width: 25%;
+  object-position: center 30%;
+}
+.ceremony-sheet .winner-stage > .eyebrow {
+  color: #ffe2a8;
+  font-weight: 700;
+  letter-spacing: 0.33em;
+  text-shadow: 0 2px 8px black;
+}
+.ceremony-sheet.step-reveal .tab-line {
+  margin-bottom: 0;
+}
+.ceremony-sheet.step-reveal .winner-stage {
+  background:
+    linear-gradient(90deg, #ac653f33, transparent 11% 89%, #ac653f33),
+    radial-gradient(ellipse at bottom, #71432f33, transparent 78%);
+}
+.ceremony-sheet.step-reveal .winner-stage-bg {
+  mask-image: linear-gradient(#000 42%, transparent 81%);
+}
+.view-discover .hero-title img {
+  filter: drop-shadow(0 2px 8px #0008);
+}
+.view-discover .hero-genres {
+  flex-wrap: wrap;
+  row-gap: 5px;
+  line-height: 1.3;
+}
+.view-discover .hero {
+  touch-action: pan-y pinch-zoom;
+}
+@media (min-width: 768px) {
+  .podium-world .ceremony-hero .podium-title {
+    margin-left: 2.1vw;
+  }
+  .podium-world .ceremony-start {
+    margin-left: 3.9vw;
+  }
+  .podium-world .ceremony-hero p {
+    font-size: clamp(16px, 1.25vw, 20px);
+  }
+  .podium-world .podium-stage-art {
+    width: 56%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .view-discover .hero-art.portrait,
+  .detail-sheet .detail-scene.portrait {
+    background-size: auto 135%;
+    background-position: 80% 32%;
+    mask-image: radial-gradient(
+      ellipse 22% 71% at 72% center,
+      black 45%,
+      transparent 100%
+    );
+  }
+}
+@media (min-width: 768px) and (max-width: 1119px) {
+  .app.view-podium .inner-page {
+    padding-top: 100px;
+  }
+  .podium-world .ceremony-hero h1 {
+    font-size: 5.7vw;
+  }
+  .podium-world .ceremony-hero {
+    min-height: 272px;
+  }
+  .podium-side .ceremony-progress {
+    gap: 6px;
+  }
+  .podium-side .ceremony-counts > span {
+    padding: 7px 0;
+  }
+}
+@media (max-width: 767px) {
+  .podium-world .ceremony-hero .podium-title {
+    justify-self: center;
+  }
+  .podium-world .ceremony-hero h1 {
+    font-size: clamp(35px, 11vw, 56px);
+  }
+  .podium-world .ceremony-hero {
+    background: radial-gradient(ellipse at 65% 65%, #99603c42, transparent 66%);
+  }
+  .podium-world .podium-stage-art {
+    mask-image: radial-gradient(ellipse at 50% 55%, black 43%, transparent 74%);
+  }
+  .podium-world .ceremony-progress > progress {
+    max-width: none;
+    width: 100%;
+  }
+  .podium-world .ceremony-progress .ceremony-ring {
+    margin: 0;
+  }
+  .podium-world .ceremony-progress .ceremony-ring strong {
+    font-family: inherit;
+  }
+  .podium-world .ceremony-progress .ceremony-ring small {
+    font-size: 10px;
+  }
+  .podium-world.podium-dashboard > .tab-line {
+    order: 1;
+    scrollbar-width: none;
+    gap: 0;
+    justify-content: space-between;
+  }
+  .podium-dashboard > .tab-line button {
+    padding-inline: 4px;
+  }
+  .podium-dashboard > .best-card.has-best-art > div {
+    max-width: 68%;
+    text-shadow: 0 2px 7px #18050a;
+  }
+  .podium-world .category-grid {
+    grid-auto-columns: minmax(78px, 23%);
+  }
+  .ceremony-sheet .tab-line {
+    justify-content: space-around;
+  }
+  .ceremony-sheet .nominee img {
+    width: 31%;
+    height: 67px;
+  }
+  .ceremony-sheet .nominee {
+    gap: 9px;
+  }
+  .ceremony-sheet > .button.gold-button {
+    display: flex;
+    width: 100%;
+    margin-block: 14px;
+  }
+  .ceremony-sheet > .text-button {
+    display: flex;
+    margin: auto;
+  }
+  .detail-sheet .detail-cover {
+    height: clamp(350px, 53svh, 510px);
+  }
+  .detail-sheet .detail-meta {
+    font-size: 13px;
+  }
+  .detail-sheet .detail-genre .tag {
+    font-size: 12px;
+  }
+  .detail-sheet .detail-collection-button {
+    min-height: 56px;
+    font-size: 15px;
+  }
+  .detail-sheet .detail-score-strip {
+    padding-block: 18px;
+  }
+  .detail-sheet .detail-actions {
+    align-items: center;
+  }
+  .view-discover .hero-art.panorama {
+    bottom: 28%;
+  }
+}
+
+/* Keep the stationary lenses, use a low-cost surface during direct scrolling. */
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  html[data-ludex-scrolling] .app:not(.opaque) .optical-nav .optical-refract {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: rgb(19 22 31 / 0.85);
+  }
+  html[data-ludex-scrolling]
+    .app:not(.opaque)
+    .fluid-indicator
+    .optical-refract {
+    background: rgb(255 255 255 / 0.13);
+  }
+}
+.app .game-shelf .game-card,
+.app .rank-row,
+.app .journal-card {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 250px;
+}
+.app .rank-row {
+  contain-intrinsic-block-size: auto 84px;
+}
+.app .journal-card {
+  contain-intrinsic-block-size: auto 356px;
+}
+@media (hover: none) {
+  .app .cover-button:hover > img {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app.theme-dynamic:not(.view-podium) .ambient-art {
+    animation: none !important;
+  }
+}
+.app.theme-dynamic:not(.view-podium) .ambient-art.scene-no-motion {
+  animation: none !important;
+}

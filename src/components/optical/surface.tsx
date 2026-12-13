@@ -158,37 +158,49 @@ export function OpticalSurface({
               preserveAspectRatio="none"
               result="map"
             />
-            {(["R", "G", "B"] as const).map((channel, i) => (
+            {material.dispersion === 0 ? (
               <feDisplacementMap
-                key={channel}
                 in="SourceGraphic"
                 in2="map"
-                scale={strength * (1 + (1 - i) * material.dispersion)}
+                scale={strength}
                 xChannelSelector="R"
                 yChannelSelector="G"
-                result={`d${channel}`}
               />
-            ))}
-            <feColorMatrix
-              in="dR"
-              type="matrix"
-              values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
-              result="red"
-            />
-            <feColorMatrix
-              in="dG"
-              type="matrix"
-              values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
-              result="green"
-            />
-            <feColorMatrix
-              in="dB"
-              type="matrix"
-              values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
-              result="blue"
-            />
-            <feBlend in="red" in2="green" mode="screen" result="rg" />
-            <feBlend in="rg" in2="blue" mode="screen" />
+            ) : (
+              <>
+                {(["R", "G", "B"] as const).map((channel, i) => (
+                  <feDisplacementMap
+                    key={channel}
+                    in="SourceGraphic"
+                    in2="map"
+                    scale={strength * (1 + (1 - i) * material.dispersion)}
+                    xChannelSelector="R"
+                    yChannelSelector="G"
+                    result={`d${channel}`}
+                  />
+                ))}
+                <feColorMatrix
+                  in="dR"
+                  type="matrix"
+                  values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+                  result="red"
+                />
+                <feColorMatrix
+                  in="dG"
+                  type="matrix"
+                  values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
+                  result="green"
+                />
+                <feColorMatrix
+                  in="dB"
+                  type="matrix"
+                  values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
+                  result="blue"
+                />
+                <feBlend in="red" in2="green" mode="screen" result="rg" />
+                <feBlend in="rg" in2="blue" mode="screen" />
+              </>
+            )}
           </filter>
         </defs>
       </svg>

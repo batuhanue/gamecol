@@ -19,6 +19,8 @@ import {
   Gamepad2,
   BookOpen,
 } from "lucide-react";
+import CrossfadeScene from "./optical/crossfade-scene";
+import { Wordmark } from "./spotlight";
 import Dialog from "./dialog";
 import ArtworkPicker from "./artwork-picker";
 import OwnedCopies from "./owned-copies";
@@ -38,6 +40,9 @@ import {
 } from "@/lib/model";
 export default function GameDetail({
   game,
+  suggestion,
+  initialTab = "overview",
+  motion = true,
   entry,
   archived = false,
   cloud = false,
@@ -49,6 +54,9 @@ export default function GameDetail({
   onRemove,
 }: {
   game: Game;
+  motion?: boolean;
+  initialTab?: "overview" | "journal" | "ownership";
+  suggestion?: { hero?: string; logo?: string };
   entry?: Entry;
   archived?: boolean;
   cloud?: boolean;
@@ -62,7 +70,7 @@ export default function GameDetail({
   const [draft, setDraft] = useState<Entry>(() =>
       entry ? structuredClone(entry) : newEntry(game),
     ),
-    [tab, setTab] = useState("overview"),
+    [tab, setTab] = useState<string>(initialTab),
     [saved, setSaved] = useState(false),
     [remove, setRemove] = useState(false),
     [saveError, setSaveError] = useState(false);
@@ -132,21 +140,19 @@ export default function GameDetail({
           <Ellipsis size={20} />
         </button>
       </div>
-      <div
-        className="detail-cover"
-        style={{
-          backgroundImage: `url("${art.hero || art.cover}")`,
-        }}
-      >
-        {displayGame(draft.game, draft).logo ? (
-          <img
-            className="detail-game-logo"
-            src={displayGame(draft.game, draft).logo}
-            alt={game.title}
-          />
-        ) : (
-          <h1>{game.title}</h1>
-        )}
+      <div className="detail-cover">
+        <CrossfadeScene
+          src={draft.artwork?.hero || suggestion?.hero || art.hero || art.cover}
+          fallback={draft.game.hero}
+          cover={art.cover}
+          motion={motion}
+          className="detail-scene"
+        />
+        <Wordmark
+          className="detail-game-logo"
+          src={draft.artwork?.logo || suggestion?.logo || art.logo}
+          title={game.title}
+        />
         <div className="detail-meta">
           {game.developer} {game.year && <> · {game.year}</>}
         </div>
@@ -444,6 +450,12 @@ export default function GameDetail({
             ].map((a, i) => (
               <div className="detail-award glass" key={i}>
                 <Trophy size={26} />
+                <img
+                  className="award-mini"
+                  alt=""
+                  src="/awards/podium-stage.webp"
+                  loading="lazy"
+                />
                 <span>
                   <small>Podyum {a.year}</small>
                   <b>{a.title}</b>
@@ -491,6 +503,31 @@ export default function GameDetail({
         )}
         {tab === "journal" && (
           <div className="form-grid">
+            <div className="rating-field full">
+              <label htmlFor="rating">
+                Benim puanım{" "}
+                <strong>
+                  {draft.rating === null
+                    ? "Henüz puanlanmadı"
+                    : draft.rating.toFixed(1)}
+                </strong>
+              </label>
+              <input
+                id="rating"
+                type="range"
+                min="0"
+                max="10"
+                step="0.1"
+                value={draft.rating ?? 0}
+                onChange={(e) => patch({ rating: Number(e.target.value) })}
+              />
+              <button
+                className="text-button"
+                onClick={() => patch({ rating: null })}
+              >
+                Puanı kaldır
+              </button>
+            </div>
             <label>
               İlerleme (%)
               <input
@@ -570,31 +607,6 @@ export default function GameDetail({
               platforms={draft.game.platforms}
               onChange={(playSessions) => patch({ playSessions })}
             />
-            <div className="rating-field full">
-              <label htmlFor="rating">
-                Benim puanım{" "}
-                <strong>
-                  {draft.rating === null
-                    ? "Henüz puanlanmadı"
-                    : draft.rating.toFixed(1)}
-                </strong>
-              </label>
-              <input
-                id="rating"
-                type="range"
-                min="0"
-                max="10"
-                step="0.1"
-                value={draft.rating ?? 0}
-                onChange={(e) => patch({ rating: Number(e.target.value) })}
-              />
-              <button
-                className="text-button"
-                onClick={() => patch({ rating: null })}
-              >
-                Puanı kaldır
-              </button>
-            </div>
             <label className="full">
               Bu oyun sende ne bıraktı?
               <textarea

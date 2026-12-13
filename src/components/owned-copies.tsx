@@ -8,14 +8,7 @@ import {
   effectiveCopies,
   Game,
 } from "@/lib/model";
-const ownershipLabels: Record<OwnedCopy["ownership"], string> = {
-  digital: "Dijital",
-  physical: "Fiziksel",
-  subscription: "Abonelik",
-  borrowed: "Ödünç",
-  none: "Sahip değilim",
-  wishlist: "İstek listesinde",
-};
+import { ownershipLabels } from "@/lib/collection";
 const standard = [
   ["box", "Orijinal kutu"],
   ["disc", "Oyun diski"],

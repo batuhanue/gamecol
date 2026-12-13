@@ -68,7 +68,9 @@ test("search, add, filter, and remove operate on real state", async ({
     .getByRole("navigation", { name: "Ana gezinme" })
     .getByRole("button", { name: "Koleksiyon", exact: true })
     .click();
-  await page.getByRole("textbox", { name: "Koleksiyonunda ara" }).fill("Stray");
+  await page
+    .getByRole("searchbox", { name: "Koleksiyonunda ara" })
+    .fill("Stray");
   await expect(page.locator(".collection-grid .game-card")).toHaveCount(1);
   await page.getByRole("button", { name: "Stray ayrıntıları" }).click();
   await page.getByRole("button", { name: "Koleksiyondan kaldır" }).click();
@@ -115,7 +117,7 @@ for (const size of [
         .getByRole("button", { name: "Koleksiyon", exact: true })
         .click();
       await expect(
-        page.getByRole("heading", { name: "Koleksiyonum." }),
+        page.getByRole("heading", { name: "Koleksiyonum", exact: true }),
       ).toBeVisible();
     }
     await page.getByRole("button", { name: "Hesap ve ayarlar" }).click();
