@@ -97,6 +97,7 @@ function Art({
       src={src}
       alt={alt}
       className={className}
+      decoding="async"
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
       onError={() => setFailed(true)}
@@ -454,6 +455,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       setDetail((current) => (current?.id === game.id ? current : game));
   }, [live, library]);
   const visible = useMemo(() => {
+    if (page !== "collection") return [];
     const matches = new Set(
       searchGames(
         library.entries.map((e) => e.game),
@@ -482,7 +484,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                 library.ranking.indexOf(b.game.id)
               : b.updatedAt.localeCompare(a.updatedAt),
       );
-  }, [library, filter, platform, format, sort, collectionQuery]);
+  }, [library, filter, platform, format, sort, collectionQuery, page]);
   const playing = library.entries.filter(
     (e) => e.status === "playing" || e.status === "replaying",
   );
@@ -495,6 +497,22 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       "demo-forza",
     ];
     playing.sort((a, b) => order.indexOf(a.game.id) - order.indexOf(b.game.id));
+  }
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(
+    () => () => clearTimeout(hoverTimer.current),
+    [page, detail, selectedHero],
+  );
+  function previewArt(game: Game) {
+    if (
+      appearance.background !== "dynamic" ||
+      !matchMedia("(hover: hover) and (pointer: fine)").matches
+    )
+      return;
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => setAmbient(game), 110);
   }
   function navigate(next: Page) {
     setPage(next);
@@ -1019,8 +1037,8 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                         className="continue-card glass"
                         key={e.game.id}
                         onClick={() => openGame(e.game)}
-                        onMouseEnter={() => setAmbient(e.game)}
-                        onFocus={() => setAmbient(e.game)}
+                        onMouseEnter={() => previewArt(e.game)}
+                        onFocus={() => previewArt(e.game)}
                       >
                         <Art
                           src={e.artwork?.landscape ?? artworkFor(e.game).hero}
@@ -1083,7 +1101,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                           game={g}
                           entry={entries.get(g.id)}
                           onOpen={openGame}
-                          onFocus={setAmbient}
+                          onFocus={previewArt}
                           onAdd={add}
                           date={label !== "Gündemde"}
                         />
@@ -1168,7 +1186,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                             game={g}
                             entry={entries.get(g.id)}
                             onOpen={openGame}
-                            onFocus={setAmbient}
+                            onFocus={previewArt}
                             onAdd={add}
                           />
                         ))}
@@ -1398,7 +1416,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                       game={e.game}
                       entry={e}
                       onOpen={openGame}
-                      onFocus={setAmbient}
+                      onFocus={previewArt}
                       onAdd={add}
                     />
                   ) : (

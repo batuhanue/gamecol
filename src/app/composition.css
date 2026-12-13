@@ -616,3 +616,43 @@ dialog.sheet.ceremony-dialog {
     bottom: 28%;
   }
 }
+
+/* Keep the stationary lenses, use a low-cost surface during direct scrolling. */
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  html[data-ludex-scrolling] .app:not(.opaque) .optical-nav .optical-refract {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: rgb(19 22 31 / 0.85);
+  }
+  html[data-ludex-scrolling]
+    .app:not(.opaque)
+    .fluid-indicator
+    .optical-refract {
+    background: rgb(255 255 255 / 0.13);
+  }
+}
+.app .game-shelf .game-card,
+.app .rank-row,
+.app .journal-card {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 250px;
+}
+.app .rank-row {
+  contain-intrinsic-block-size: auto 84px;
+}
+.app .journal-card {
+  contain-intrinsic-block-size: auto 356px;
+}
+@media (hover: none) {
+  .app .cover-button:hover > img {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app.theme-dynamic:not(.view-podium) .ambient-art {
+    animation: none !important;
+  }
+}
+.app.theme-dynamic:not(.view-podium) .ambient-art.scene-no-motion {
+  animation: none !important;
+}

@@ -10,7 +10,7 @@ const indicatorMaterial = {
   bezel: 12,
   strength: 18,
   tint: 0.16,
-  dispersion: 0.025,
+  dispersion: 0,
 };
 export function FluidNav({
   active,
@@ -42,13 +42,16 @@ export function FluidNav({
       el = indicator.current;
     if (!root || !el) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    let last = 0;
+    let last = 0,
+      baseWidth = 1;
+    // The two edges still follow independent springs. Resize the optical
+    // texture once per destination, never once per animation frame.
+    el.style.transformOrigin = "left center";
     const paint = () => {
       const a = axis.current;
       if (!a) return;
-      el.style.transform = `translate3d(${a.left.value}px,${a.top}px,0)`;
-      el.style.width = `${Math.max(8, a.right.value - a.left.value)}px`;
-      el.style.height = `${a.height}px`;
+      const scale = Math.max(8, a.right.value - a.left.value) / baseWidth;
+      el.style.transform = `translate3d(${a.left.value}px,${a.top}px,0) scaleX(${scale})`;
       el.style.opacity = "1";
     };
     const elastic = Math.max(0.2, Math.min(1.5, elasticity));
@@ -79,7 +82,10 @@ export function FluidNav({
     };
     const measure = () => {
       const button = root.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!button || !root.clientWidth) return;
+      if (!button || !root.clientWidth) {
+        el.style.opacity = "0";
+        return;
+      }
       const r = root.getBoundingClientRect(),
         b = button.getBoundingClientRect();
       const t = {
@@ -88,7 +94,11 @@ export function FluidNav({
         top: b.top - r.top - root.clientTop,
         height: b.height,
       };
+      baseWidth = Math.max(1, b.width);
+      el.style.width = `${baseWidth}px`;
+      el.style.height = `${b.height}px`;
       target.current = t;
+      paint();
       if (!axis.current || !motion || reduce.matches) {
         if (frame.current) cancelAnimationFrame(frame.current);
         frame.current = 0;
@@ -99,7 +109,12 @@ export function FluidNav({
           height: t.height,
         };
         paint();
-      } else if (!frame.current) {
+      } else if (
+        !frame.current &&
+        (axis.current.left.value !== t.left ||
+          axis.current.right.value !== t.right ||
+          axis.current.top !== t.top)
+      ) {
         last = 0;
         frame.current = requestAnimationFrame(tick);
       }

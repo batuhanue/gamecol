@@ -85,3 +85,8 @@ feature/ludex-revision-1-1, a840680 sonrası. Canlı 5b8f794 korunuyor. src/lib/
 - src/components/gamecol.tsx vitrin, dokunma ve rafları yönetir. spotlight.tsx, api/artwork ve optical/crossfade-scene yalnız odaktaki oyuna SteamGridDB önerisi getirir, kişisel seçime öncelik verir ve IGDB görseli veya kapağa döner. game-detail, podium ve src/app/composition.css mobil, tablet ve masaüstü düzenlerini günceller.
 - Yerel Chromium üzerinde 390, 768, 1024, 1440 pikselde 30 görünüm yakalandı. Örnek oturum ve oyunlar kullanıldı. 768 pikselde ayrıntı taşması giderildi. Yeni hesapta boş devam kartı kaldırıldı. Podyum şablon sayısı düzeltildi. tests/e2e/discovery.spec.ts eklendi. Typecheck, Next üretim derlemesi, npm test 25/25, Playwright 18/18 geçti. Ayrı lint komutu yok.
 - Bu aşamada migration ve ortam değişkeni değişikliği yok. Production 5b8f794 korunuyor. Yeni arayüzün gerçek Google oturumunda, fiziksel iOS ve Android cihazlarda, özellikle çok geniş kapaklar ve uzun isimlerle kontrolü bekliyor. Sonraki adım önizleme değerlendirmesi.
+
+## Akıcılık • 13 Aralık 2026
+
+- feature/ludex-revision-1-1 dalında 0ae7e6b üzerine. FluidNav kenarları ayrı yaylarla hareket ederken göstergeyi transform ile uzatır. Sabit hedef boyutu kullanıldığı için her karede Canvas haritası hesaplanmaz. Kaydırırken optik navigasyon daha hafif bir yüzeye geçer. Gamecol, collection dışında koleksiyon arama ve sıralaması çalıştırmaz.
+- Next üretim derlemesi ve 18/18 Chromium testi geçti. Önceki 180 oyunlu 390 × 844 yerel senaryoda ikinci çizim çağrısına kadar üç denemenin ortanca süresi 342 ms. Gerçek telefon ölçümü yok. Migration veya ortam değişikliği yok. Sonraki adım Koleksiyonum paneli ve aynı senaryonun tekrarı. Production 5b8f794 korunuyor.
