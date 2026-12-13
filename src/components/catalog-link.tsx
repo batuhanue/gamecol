@@ -33,14 +33,14 @@ export default function CatalogLink({
   }
   return (
     <div className="info-card glass">
-      <h3>IGDB kimliğini eşleştir</h3>
+      <h3>Katalogdaki oyunla eşleştir</h3>
       <p className="muted small">
         Eski kayıt kimliği, inceleme, ödüller ve kopyalar korunur. Doğru oyunu
         ve sürümü sen seç.
       </p>
       <div className="inline-form">
         <input
-          aria-label="IGDB eşleşme araması"
+          aria-label="Katalogda eşleşme ara"
           value={query}
           maxLength={80}
           onChange={(e) => setQuery(e.target.value)}
@@ -50,7 +50,7 @@ export default function CatalogLink({
           disabled={busy || !query.trim()}
           onClick={search}
         >
-          IGDB'de ara
+          Katalogda ara
         </button>
       </div>
       {error && <p role="alert">{error}</p>}

@@ -91,7 +91,7 @@ export default function ArtworkPicker({
               setImages([]);
             }}
           >
-            IGDB görsellerine dön
+            Varsayılan görsellere dön
           </button>
         )}
       </div>
@@ -141,7 +141,9 @@ export default function ArtworkPicker({
         </>
       )}
       {busy && <p role="status">SteamGridDB yükleniyor…</p>}
-      {error && <p role="alert">{error} · IGDB görselleri kullanılabilir.</p>}
+      {error && (
+        <p role="alert">{error} · Katalog görsellerini kullanabilirsin.</p>
+      )}
       <div className="artwork-options">
         {images.map((i) => (
           <button

@@ -330,7 +330,8 @@ export const librarySchema = z
     if (ids.size !== v.entries.length || games.size !== all.length)
       fail("Tekrarlı oyun kaydı");
     const igdb = all.map((e) => e.game.igdbId).filter((x) => x !== undefined);
-    if (new Set(igdb).size !== igdb.length) fail("Tekrarlı IGDB kimliği");
+    if (new Set(igdb).size !== igdb.length)
+      fail("Aynı katalog kaydı birden fazla oyuna bağlanamaz.");
     if (
       new Set(v.ranking).size !== v.ranking.length ||
       v.ranking.some((id) => !ids.has(id))
@@ -564,7 +565,7 @@ export function withCopies(entry: Entry, copies: OwnedCopy[]): Entry {
   };
 }
 export function linkCatalogGame(entry: Entry, game: Game): Entry {
-  if (!game.igdbId) throw new Error("IGDB kimliği gerekli");
+  if (!game.igdbId) throw new Error("Bir katalog kaydı seçmelisin.");
   return {
     ...entry,
     game: { ...game, id: entry.game.id },

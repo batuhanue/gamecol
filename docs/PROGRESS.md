@@ -99,3 +99,8 @@ feature/ludex-revision-1-1, a840680 sonrası. Canlı 5b8f794 korunuyor. src/lib/
 - 320, 390, 768, 1024 ve 1440 pikselde ızgara, liste ve filtre görünümleri yerel verilerle karşılaştırıldı. Sayfa düzeyinde yatay taşma saptanmadı. Next build, typecheck, değişen dosyalarda Prettier kontrolü ve 27/27 test geçti. Yeni testler tests/collection.test.ts ve tests/e2e/collection.spec.ts içinde.
 - Migration, ortam değişkeni, Production verisi ve Google giriş akışı değiştirilmedi. Sonraki adım sabit Preview adresinde mobil cihazla kaydırma ve sekme geçişini değerlendirmek.
 - Arama alanının searchbox rolüyle uyumlu test güncellendi. Son tam Playwright Chromium koşusunda 20/20 test geçti.
+
+## Katalog sunumu • 13 Aralık 2026
+
+- Dal `feature/ludex-revision-1-1`, önceki kayıt 816fb23. Production 6823cdc aynı kaynak ağacında. Ticari ortaklıklar için atıf bilgisi https://api-docs.igdb.com/#business-related-faq adresindeki 1, 4 ve 6. sorularda yer alıyor. Para kazanma veya ortaklık durumunda geçerli sözleşmeyi yeniden kontrol et.
+- Katalog adı arama, vitrin, detaylar, eşleştirme, görsel seçimi, hata ve sağlık metinlerinden kaldırıldı. Teknik hata kodları, veri kaynağı ve kişisel puandan ayrı oyuncu puanı korundu. Yeni Chromium testi başlık, erişilebilir adlar ve hata görünümünü de denetliyor. Typecheck, build ve tests/e2e/catalog-copy.spec.ts geçti. Migration ve ortam değişikliği yok. Sıradaki iş sahne, cam kenarları ve ışık düzeni.

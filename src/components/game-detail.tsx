@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import {
-  ArrowUpRight,
   BookmarkPlus,
   Check,
   Clock3,
@@ -227,16 +226,18 @@ export default function GameDetail({
               <div>
                 <Star size={19} fill="currentColor" />
                 <span>
-                  <b>{draft.rating?.toFixed(1) ?? "—"}</b>
+                  <b>{draft.rating?.toFixed(1).replace(".", ",") ?? "—"}</b>
                   <small>Benim puanım</small>
                 </span>
               </div>
               <div>
                 <span>
                   <b>
-                    {game.rating == null ? "—" : (game.rating / 10).toFixed(1)}
+                    {game.rating == null
+                      ? "—"
+                      : (game.rating / 10).toFixed(1).replace(".", ",")}
                   </b>
-                  <small>IGDB</small>
+                  <small>Oyuncu puanı</small>
                 </span>
               </div>
               <div>
@@ -275,8 +276,10 @@ export default function GameDetail({
               <p className="summary">{draft.game.summary}</p>
               {draft.game.rating != null && (
                 <div className="info-card glass">
-                  <span>IGDB kullanıcı puanı</span>
-                  <h3>{(draft.game.rating / 10).toFixed(1)} / 10</h3>
+                  <span>Oyuncu puanı</span>
+                  <h3>
+                    {(draft.game.rating / 10).toFixed(1).replace(".", ",")} / 10
+                  </h3>
                   <small>{draft.game.ratingCount ?? 0} oy</small>
                 </div>
               )}
@@ -428,7 +431,7 @@ export default function GameDetail({
                   <small>Tamamlama</small>
                 </div>
                 <div>
-                  <b>{draft.rating?.toFixed(1) ?? "—"}</b>
+                  <b>{draft.rating?.toFixed(1).replace(".", ",") ?? "—"}</b>
                   <small>Benim puanım</small>
                 </div>
               </div>
@@ -656,19 +659,7 @@ export default function GameDetail({
           </>
         )}
         <div className="detail-footer">
-          <span className="muted small">
-            {game.igdbId ? (
-              <a
-                href={`https://www.igdb.com/search?type=1&q=${encodeURIComponent(game.title)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Oyun bilgileri: IGDB <ArrowUpRight size={12} />
-              </a>
-            ) : (
-              "Örnek katalog • Kişisel puanlar sana ait"
-            )}
-          </span>
+          {!game.igdbId && <span className="muted small">Örnek katalog</span>}
           {entry &&
             !archived &&
             (remove ? (

@@ -38,7 +38,7 @@ export async function GET(request: Request) {
       new ServiceError(
         "IGDB_NOT_CONFIGURED",
         503,
-        "IGDB henüz yapılandırılmadı. Örnek katalog ayrı bir seçenektir.",
+        "Oyun kataloğu henüz yapılandırılmadı.",
       ),
     );
   if (!(await authenticated()))
@@ -46,7 +46,7 @@ export async function GET(request: Request) {
       new ServiceError(
         "AUTH_REQUIRED",
         401,
-        "Canlı IGDB araması için Ludex hesabına giriş yap.",
+        "Katalogda arama yapmak için Ludex hesabına giriş yap.",
       ),
     );
   try {
@@ -86,7 +86,7 @@ export async function GET(request: Request) {
         : new ServiceError(
             "IGDB_UNAVAILABLE",
             502,
-            "IGDB’ye şu an ulaşılamıyor.",
+            "Oyun kataloğuna şu an ulaşılamıyor.",
           ),
     );
   }
