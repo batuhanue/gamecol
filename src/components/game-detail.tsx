@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import {
-  ArrowUpRight,
   BookmarkPlus,
   Check,
   Clock3,
@@ -19,6 +18,7 @@ import {
   Gamepad2,
   BookOpen,
 } from "lucide-react";
+import { awardAssets } from "@/lib/award-assets";
 import CrossfadeScene from "./optical/crossfade-scene";
 import { Wordmark } from "./spotlight";
 import Dialog from "./dialog";
@@ -78,11 +78,15 @@ export default function GameDetail({
   const awards = [
     ...(library?.awards ?? [])
       .filter((a) => a.gameId === game.id)
-      .map((a) => ({ title: a.title, year: a.year })),
+      .map((a) => ({
+        title: a.title,
+        year: a.year,
+        type: "category" as const,
+      })),
     ...(library?.ceremonies ?? []).flatMap((c) =>
       c.categories
         .filter((k) => k.winner === game.id)
-        .map((k) => ({ title: k.title, year: c.year })),
+        .map((k) => ({ title: k.title, year: c.year, type: k.type })),
     ),
   ];
   const best = library?.bestHistory.filter((b) => b.gameId === game.id) ?? [];
@@ -227,16 +231,18 @@ export default function GameDetail({
               <div>
                 <Star size={19} fill="currentColor" />
                 <span>
-                  <b>{draft.rating?.toFixed(1) ?? "—"}</b>
+                  <b>{draft.rating?.toFixed(1).replace(".", ",") ?? "—"}</b>
                   <small>Benim puanım</small>
                 </span>
               </div>
               <div>
                 <span>
                   <b>
-                    {game.rating == null ? "—" : (game.rating / 10).toFixed(1)}
+                    {game.rating == null
+                      ? "—"
+                      : (game.rating / 10).toFixed(1).replace(".", ",")}
                   </b>
-                  <small>IGDB</small>
+                  <small>Oyuncu puanı</small>
                 </span>
               </div>
               <div>
@@ -275,8 +281,10 @@ export default function GameDetail({
               <p className="summary">{draft.game.summary}</p>
               {draft.game.rating != null && (
                 <div className="info-card glass">
-                  <span>IGDB kullanıcı puanı</span>
-                  <h3>{(draft.game.rating / 10).toFixed(1)} / 10</h3>
+                  <span>Oyuncu puanı</span>
+                  <h3>
+                    {(draft.game.rating / 10).toFixed(1).replace(".", ",")} / 10
+                  </h3>
                   <small>{draft.game.ratingCount ?? 0} oy</small>
                 </div>
               )}
@@ -428,7 +436,7 @@ export default function GameDetail({
                   <small>Tamamlama</small>
                 </div>
                 <div>
-                  <b>{draft.rating?.toFixed(1) ?? "—"}</b>
+                  <b>{draft.rating?.toFixed(1).replace(".", ",") ?? "—"}</b>
                   <small>Benim puanım</small>
                 </div>
               </div>
@@ -445,19 +453,24 @@ export default function GameDetail({
               ...awards,
               ...best.map((b) => ({
                 title: "Best for Me",
+                type: "best-for-me" as const,
                 year: new Date(b.selectedAt).getFullYear(),
               })),
             ].map((a, i) => (
               <div className="detail-award glass" key={i}>
                 <Trophy size={26} />
                 <img
-                  className="award-mini"
+                  className={`award-mini ${a.type}`}
                   alt=""
-                  src="/awards/podium-stage.webp"
+                  src={awardAssets[a.type].poster}
                   loading="lazy"
                 />
                 <span>
-                  <small>Podyum {a.year}</small>
+                  <small>
+                    {a.type === "best-for-me"
+                      ? "Tüm zamanlar"
+                      : "Podyum " + a.year}
+                  </small>
                   <b>{a.title}</b>
                 </span>
               </div>
@@ -656,19 +669,7 @@ export default function GameDetail({
           </>
         )}
         <div className="detail-footer">
-          <span className="muted small">
-            {game.igdbId ? (
-              <a
-                href={`https://www.igdb.com/search?type=1&q=${encodeURIComponent(game.title)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Oyun bilgileri: IGDB <ArrowUpRight size={12} />
-              </a>
-            ) : (
-              "Örnek katalog • Kişisel puanlar sana ait"
-            )}
-          </span>
+          {!game.igdbId && <span className="muted small">Örnek katalog</span>}
           {entry &&
             !archived &&
             (remove ? (

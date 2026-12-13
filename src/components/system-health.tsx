@@ -1,5 +1,17 @@
 "use client";
 import { useState } from "react";
+const states: Record<string, string> = {
+  connected: "Bağlı",
+  authenticated: "Oturum açık",
+  failed: "Bağlantı kurulamadı",
+  unverified: "Henüz doğrulanmadı",
+  not_configured: "Yapılandırılmadı",
+  IGDB_AUTH_FAILED: "Katalog yetkilendirmesi başarısız",
+  IGDB_NOT_CONFIGURED: "Katalog yapılandırılmadı",
+  IGDB_UNAVAILABLE: "Kataloğa ulaşılamıyor",
+  RATE_LIMITED: "İstek sınırına ulaşıldı",
+  MIGRATION_REQUIRED: "Veritabanı güncellemesi gerekli",
+};
 export default function SystemHealth() {
   const [data, setData] = useState<Record<string, string | null> | null>(null),
     [busy, setBusy] = useState(false),
@@ -25,10 +37,10 @@ export default function SystemHealth() {
     authentication: "Oturum",
     neon: "Neon",
     migration: "Migration",
-    igdb: "IGDB",
+    igdb: "Oyun kataloğu",
     steamgriddb: "SteamGridDB",
     lastSaved: "Son bulut kaydı",
-    lastCatalogQuery: "Son başarılı IGDB sorgusu",
+    lastCatalogQuery: "Son başarılı katalog sorgusu",
     lastArtworkQuery: "Son başarılı SteamGridDB sorgusu",
     checkedAt: "Kontrol zamanı",
   };
@@ -47,7 +59,9 @@ export default function SystemHealth() {
         Object.entries(labels).map(([key, label]) => (
           <div key={key} className="setting-row">
             <span>{label}</span>
-            <strong>{data[key] ?? "Henüz yok"}</strong>
+            <strong>
+              {states[data[key] ?? ""] ?? data[key] ?? "Henüz yok"}
+            </strong>
           </div>
         ))}
     </section>

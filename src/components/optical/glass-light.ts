@@ -24,7 +24,8 @@ export function useGlassLight(motion: boolean) {
       clearTimeout(timer);
       idle();
     };
-    if (!motion) return stop;
+    if (!motion || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return stop;
     let frame = 0,
       target: HTMLElement | null = null,
       x = 0,
@@ -43,7 +44,7 @@ export function useGlassLight(motion: boolean) {
     const move = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
       target = (event.target as HTMLElement).closest<HTMLElement>(
-        ".glass,.optical-nav,.button",
+        ".glass,.optical-nav,.button,.vault-metrics,.vault-rating",
       );
       x = event.clientX;
       y = event.clientY;
@@ -51,7 +52,7 @@ export function useGlassLight(motion: boolean) {
     };
     const press = (event: PointerEvent) => {
       target = (event.target as HTMLElement).closest<HTMLElement>(
-        "button,.glass",
+        "button,.glass,.vault-metrics",
       );
       x = event.clientX;
       y = event.clientY;

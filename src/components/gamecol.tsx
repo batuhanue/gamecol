@@ -914,7 +914,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                       </>
                     )}{" "}
                     {hero.rating != null && (
-                      <b className="igdb-rating" title="IGDB">
+                      <b className="catalog-rating" title="Oyuncu puanı">
                         {Math.round(hero.rating)}
                       </b>
                     )}
@@ -965,7 +965,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             ) : (
               <section className="hero empty-live">
                 <div className="hero-copy">
-                  <span className="eyebrow">IGDB · CANLI KATALOG</span>
+                  <span className="eyebrow">CANLI KATALOG</span>
                   <h1>
                     {liveLoading
                       ? "Oyun dünyan hazırlanıyor."
@@ -1088,7 +1088,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                     <div className="shelf-toolbar">
                       <div className="mood-chips">
                         {[
-                          ["all", live ? "Canlı IGDB" : "Örnek seçki"],
+                          ["all", "Örnek seçki"],
                           ["indie", "Bağımsız ruhlar"],
                           ["world", "Keşfedilecek dünyalar"],
                         ].map(([id, label]) => (
@@ -1444,18 +1444,18 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
               />
               <kbd>ESC</kbd>
             </div>
-            <div className="button-row">
-              <button
-                className={`chip ${searchMode === "live" ? "selected" : ""}`}
-                onClick={() => {
-                  setSearchMode("live");
-                  setSearchPage(0);
-                  setSearchState("loading");
-                }}
-              >
-                Canlı IGDB
-              </button>
-              {!liveOnly && (
+            {!liveOnly && (
+              <div className="button-row">
+                <button
+                  className={`chip ${searchMode === "live" ? "selected" : ""}`}
+                  onClick={() => {
+                    setSearchMode("live");
+                    setSearchPage(0);
+                    setSearchState("loading");
+                  }}
+                >
+                  Oyun kataloğu
+                </button>
                 <button
                   className={`chip ${searchMode === "demo" ? "selected" : ""}`}
                   onClick={() => {
@@ -1466,22 +1466,21 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                 >
                   Örnek katalog
                 </button>
-              )}
-            </div>
+              </div>
+            )}
             <div className="search-meta">
               <span>
                 {query ? "Arama sonuçları" : "Keşfetmeye buradan başla"}
               </span>
               <span>
                 {searchMode === "live"
-                  ? "IGDB kataloğu"
+                  ? "Tüm oyunlar"
                   : "Örnek katalog • 12 oyun"}
               </span>
             </div>
             {searchMode === "demo" && (
               <p className="muted small search-notice">
-                Tüm oyun kataloğu hesap ve IGDB bağlantısı tamamlandığında
-                açılır.
+                Tüm oyunlarda arama yapmak için giriş yap.
               </p>
             )}
             {searchState === "loading" && (

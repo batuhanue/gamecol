@@ -134,7 +134,7 @@ export function createDiscovery(
       throw new ServiceError(
         "IGDB_UNAVAILABLE",
         502,
-        "IGDB gündem verisi alınamadı.",
+        "Gündem verileri alınamadı.",
       );
     return {
       trending,

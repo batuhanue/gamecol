@@ -160,7 +160,7 @@ export function createIgdbClient(config: {
         throw new ServiceError(
           "IGDB_AUTH_FAILED",
           502,
-          "Twitch OAuth başarısız; IGDB uygulama bilgilerini kontrol et.",
+          "Oyun kataloğuna erişim doğrulanamadı.",
         );
       const data = await r.json();
       if (
@@ -194,7 +194,7 @@ export function createIgdbClient(config: {
       throw new ServiceError(
         "IGDB_NOT_CONFIGURED",
         503,
-        "IGDB anahtarları tanımlı değil.",
+        "Oyun kataloğu yapılandırılmadı.",
       );
 
     let response: Response | undefined;
@@ -232,8 +232,8 @@ export function createIgdbClient(config: {
             : "IGDB_UNAVAILABLE",
         response?.status === 429 ? 429 : 502,
         response?.status === 429
-          ? "IGDB hız sınırı; biraz sonra dene."
-          : "IGDB katalog sorgusu başarısız.",
+          ? "Çok fazla arama yaptın. Biraz sonra tekrar dene."
+          : "Katalog sorgusu başarısız.",
       );
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("Invalid catalog response");
@@ -257,7 +257,7 @@ export function createIgdbClient(config: {
       throw new ServiceError(
         "IGDB_UNAVAILABLE",
         502,
-        "IGDB yanıtı doğrulanamadı.",
+        "Katalog yanıtı doğrulanamadı.",
       );
     if (cache.size >= 100) cache.delete(cache.keys().next().value!);
     cache.set(body, { until: Date.now() + 3600000, games });
