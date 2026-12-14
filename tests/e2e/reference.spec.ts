@@ -55,3 +55,18 @@ test("ceremony restores its active category and decision step after reload", asy
     "Ori and the Will of the Wisps",
   );
 });
+test("empty evaluation directs the user to nominees and the full grid stays accessible", async ({
+  page,
+}) => {
+  await page.goto("/?view=podium");
+  const tiles = page.locator(".category-tile");
+  await expect(tiles).toHaveCount(5);
+  await page.getByRole("button", { name: /^Tümü \(/ }).click();
+  expect(await tiles.count()).toBeGreaterThan(5);
+  await tiles.first().click();
+  await page.getByRole("tab", { name: "Değerlendir", exact: true }).click();
+  await expect(page.getByText("Önce bir aday seç")).toBeVisible();
+  await expect(page.getByText("Kriter ekle")).toHaveCount(0);
+  await page.getByText("Adaylara dön").click();
+  await expect(page.getByLabel("Aday oyun")).toBeVisible();
+});

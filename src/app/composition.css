@@ -38,48 +38,6 @@
   }
 }
 /* Tören */
-.podium-title .laurel {
-  position: absolute;
-  top: 7%;
-  width: 17%;
-  max-height: 66%;
-  color: #daa265;
-  pointer-events: none;
-}
-.laurel.left {
-  left: -16%;
-}
-.laurel.right {
-  right: -16%;
-  transform: scaleX(-1);
-}
-.podium-world .ceremony-hero {
-  background: radial-gradient(ellipse at 73% 61%, #93562e48, transparent 67%);
-}
-.podium-world .ceremony-hero h1 {
-  background: linear-gradient(
-    #fffdf4 16%,
-    #e2b888 49%,
-    #fff2d7 56%,
-    #b47a48 96%
-  );
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 3px 8px #0b0907);
-}
-.podium-world .ceremony-year input {
-  color: #ebc997;
-  letter-spacing: 0.39em;
-  text-indent: 0.39em;
-  appearance: textfield;
-}
-.ceremony-year input::-webkit-inner-spin-button {
-  appearance: none;
-}
-.podium-world .ceremony-year input:focus {
-  outline: 1px solid currentColor;
-}
-.podium-world .ceremony-start.gold-button,
 .ceremony-sheet .button.gold-button:not(:disabled) {
   min-height: 48px;
   border: 1px solid #e8bc8587;
@@ -95,10 +53,6 @@
     inset 0 1px 1px #fff9e199,
     inset 0 -1px 7px #ffc69024,
     0 8px 20px #1009007a;
-}
-.podium-world .ceremony-start {
-  width: clamp(195px, 17vw, 268px);
-  margin: 7px auto 0 3.8vw;
 }
 dialog.sheet.best-sheet {
   background:
@@ -140,17 +94,6 @@ dialog.sheet.ceremony-dialog {
 .ceremony-sheet .winner-stage p:empty {
   display: none;
 }
-@media (min-width: 768px) and (max-width: 1119px) {
-  .podium-dashboard .podium-side {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-    gap: 15px;
-  }
-  .podium-side .ceremony-ring {
-    width: 104px;
-  }
-}
 @media (max-width: 767px) {
   .inner-page .page-heading :is(.eyebrow, p) {
     display: none;
@@ -163,81 +106,11 @@ dialog.sheet.ceremony-dialog {
     font-size: clamp(24px, 7.4vw, 36px);
     margin: 0;
   }
-  .podium-world .ceremony-hero {
-    margin-inline: -16px;
-    padding: 9px 0 0;
-  }
-  .podium-world .ceremony-hero p {
-    max-width: 180px;
-    margin: 7px auto 0;
-    line-height: 1.3;
-  }
-  .podium-world .podium-stage-art {
-    width: 100%;
-    height: clamp(205px, 28svh, 300px);
-    margin: -13px 0 -17px;
-  }
-  .podium-world .ceremony-start.gold-button {
-    width: 83%;
-    margin: 0 auto 12px;
-    min-height: 54px;
-  }
-  .podium-world .best-card h2 {
-    font-size: 20px;
-  }
   .ceremony-sheet .winner-stage {
     margin-inline: -10px;
     border-radius: 0;
     padding-top: 20vh;
   }
-}
-@media (forced-colors: active) {
-  .podium-world .ceremony-hero h1 {
-    color: CanvasText;
-  }
-}
-.podium-world .podium-title > .eyebrow {
-  display: block;
-  text-align: center;
-  letter-spacing: 0.46em;
-  padding-left: 0.46em;
-}
-.podium-world .category-tile {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-.podium-world .category-tile .category-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: -1;
-  opacity: 0.46;
-  mask-image: linear-gradient(#000, transparent);
-}
-.podium-world .category-tile:nth-child(4n + 2):not(.first-category) {
-  background: radial-gradient(ellipse at top, #613e34a8, #201c1e 85%);
-}
-.podium-world .category-tile:nth-child(4n + 3):not(.first-category) {
-  background: radial-gradient(ellipse at top, #22455689, #171d20 85%);
-}
-.podium-side .ceremony-progress {
-  grid-column: auto;
-}
-.podium-world .ceremony-hero .podium-title {
-  justify-self: start;
-}
-.podium-world .ceremony-hero h1 {
-  font-size: clamp(47px, 4.8vw, 80px);
-}
-.podium-world .podium-stage-art {
-  mask-image: radial-gradient(
-    ellipse 64% 66% at 53% 51%,
-    #000 57%,
-    transparent
-  );
 }
 .ceremony-sheet .nominee strong {
   overflow-wrap: anywhere;
@@ -263,78 +136,7 @@ dialog.sheet.ceremony-dialog {
 .ceremony-sheet.step-reveal .winner-stage-bg {
   mask-image: linear-gradient(#000 42%, transparent 81%);
 }
-@media (min-width: 768px) {
-  .podium-world .ceremony-hero .podium-title {
-    margin-left: 2.1vw;
-  }
-  .podium-world .ceremony-start {
-    margin-left: 3.9vw;
-  }
-  .podium-world .ceremony-hero p {
-    font-size: clamp(16px, 1.25vw, 20px);
-  }
-  .podium-world .podium-stage-art {
-    width: 56%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-@media (min-width: 768px) and (max-width: 1119px) {
-  .podium-world .ceremony-hero h1 {
-    font-size: 5.7vw;
-  }
-  .podium-world .ceremony-hero {
-    min-height: 272px;
-  }
-  .podium-side .ceremony-progress {
-    gap: 6px;
-  }
-  .podium-side .ceremony-counts > span {
-    padding: 7px 0;
-  }
-}
 @media (max-width: 767px) {
-  .podium-world .ceremony-hero .podium-title {
-    justify-self: center;
-  }
-  .podium-world .ceremony-hero h1 {
-    font-size: clamp(35px, 11vw, 56px);
-  }
-  .podium-world .ceremony-hero {
-    background: radial-gradient(ellipse at 65% 65%, #99603c42, transparent 66%);
-  }
-  .podium-world .podium-stage-art {
-    mask-image: radial-gradient(ellipse at 50% 55%, black 43%, transparent 74%);
-  }
-  .podium-world .ceremony-progress > progress {
-    max-width: none;
-    width: 100%;
-  }
-  .podium-world .ceremony-progress .ceremony-ring {
-    margin: 0;
-  }
-  .podium-world .ceremony-progress .ceremony-ring strong {
-    font-family: inherit;
-  }
-  .podium-world .ceremony-progress .ceremony-ring small {
-    font-size: 10px;
-  }
-  .podium-world.podium-dashboard > .tab-line {
-    order: 1;
-    scrollbar-width: none;
-    gap: 0;
-    justify-content: space-between;
-  }
-  .podium-dashboard > .tab-line button {
-    padding-inline: 4px;
-  }
-  .podium-dashboard > .best-card.has-best-art > div {
-    max-width: 68%;
-    text-shadow: 0 2px 7px #18050a;
-  }
-  .podium-world .category-grid {
-    grid-auto-columns: minmax(78px, 23%);
-  }
   .ceremony-sheet .tab-line {
     justify-content: space-around;
   }

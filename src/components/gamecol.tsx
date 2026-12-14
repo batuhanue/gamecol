@@ -1101,7 +1101,6 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             onChange={store.update}
             onOpen={openGame}
             rankingOnly={page === "ranking"}
-            demo={mode === "demo"}
             waitingForCloud={mode === "cloud" && store.dirty}
             renderDock={(close) =>
               renderDock("podium", "detail-dock", "Tören gezinme", close)
