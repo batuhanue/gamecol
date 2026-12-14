@@ -144,3 +144,7 @@ Dal feature/ludex-revision-1-1, önceki güvenli kayıt 6956a00. docs/design/AUD
 ### P7 Consolidate motion tokens and remove competing material rules · 14 Aralık 2026
 
 Önceki d4dd154. lighting.css kaldırıldı. Işık yalnızca ilgili sahnelerde, menü ölçümü gerçek düğmelere bağlı. Basış ve geçiş değerleri motion.ts üzerinden geliyor. Optik ve gezinme testleri 5/5. 180 kayıtlı yerel 390 px denemesinde 3 geçişte 0 yeni harita, kaydırma p95 yaklaşık 17 ms. Gerçek cihaz ölçümü yok. Sırada karşılaştırmalı kabul ve Preview denetimi.
+
+### P8 Validate adaptive screens and fix optical navigation under zoom · 14 Aralık 2026
+
+Aktif dal feature/ludex-revision-1-1. Önceki güvenli kaynak cca125d ve aynı ağaçla birleştirilen 0687955 (Production). P8 bu başlığın eklendiği commit. Opak dock, optik harita temizliği, aktif mercek koordinatları, küçük ekran kontrolleri ve klavye geri dönüşü düzenlendi. tests/e2e/foundation.spec.ts eklendi. Typecheck, build, değişen dosyalarda Prettier, Node 27/27 ve Chromium 30/30 geçti. Üç motorda 160 kare, sekiz ekran boyutu, sıfır belge taşması. Lint betiği yok. [Ölçümler ve sınırlar](design/VALIDATION.md). API, kimlik doğrulama, ortam değişkeni veya migration değişikliği yok. Yeni ortam değişkeni gerekmiyor. [Dal önizlemesi](https://gamecol-git-feature-ludex-revision-1-1-batu-d0f9.vercel.app/). Sonraki adım gerçek telefon kontrolü ve kullanıcı görsel onayı. P8 için Production yayını yapılmadı.

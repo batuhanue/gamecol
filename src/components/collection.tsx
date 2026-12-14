@@ -262,34 +262,40 @@ export default function Collection({
           </button>
         )}
       </div>
-      <div className="vault-metrics" role="group" aria-label="Koleksiyon özeti">
-        {stats.map(({ id, label, value, icon: Icon }) => (
+      {rows.length > 0 && (
+        <div
+          className="vault-metrics"
+          role="group"
+          aria-label="Koleksiyon özeti"
+        >
+          {stats.map(({ id, label, value, icon: Icon }) => (
+            <button
+              key={id}
+              aria-pressed={id ? filters.ownership === id : !filtered}
+              onClick={() =>
+                id
+                  ? update({ ownership: filters.ownership === id ? "" : id })
+                  : reset()
+              }
+            >
+              <Icon size={18} />
+              <b>{value}</b>
+              <span>{label}</span>
+            </button>
+          ))}
           <button
-            key={id}
-            aria-pressed={id ? filters.ownership === id : !filtered}
+            aria-label="Ortalama puan, puanıma göre sırala"
+            aria-pressed={filters.sort === "rating"}
             onClick={() =>
-              id
-                ? update({ ownership: filters.ownership === id ? "" : id })
-                : reset()
+              update({ sort: filters.sort === "rating" ? "recent" : "rating" })
             }
           >
-            <Icon size={18} />
-            <b>{value}</b>
-            <span>{label}</span>
+            <Star size={18} fill="currentColor" />
+            <b>{average === null ? "—" : decimal.format(average)}</b>
+            <span>Ortalama</span>
           </button>
-        ))}
-        <button
-          aria-label="Ortalama puan, puanıma göre sırala"
-          aria-pressed={filters.sort === "rating"}
-          onClick={() =>
-            update({ sort: filters.sort === "rating" ? "recent" : "rating" })
-          }
-        >
-          <Star size={18} fill="currentColor" />
-          <b>{average === null ? "—" : decimal.format(average)}</b>
-          <span>Ortalama</span>
-        </button>
-      </div>
+        </div>
+      )}
       {rows.length > 0 && (
         <>
           <div

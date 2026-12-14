@@ -264,15 +264,17 @@ export default function OpticalLab() {
                 active={active}
                 elasticity={m.elasticity}
               >
-                {["Keşfet", "Koleksiyonum", "İncelemeler", "Podyum"].map((t) => (
-                  <button
-                    key={t}
-                    aria-current={active === t ? "page" : undefined}
-                    onClick={() => setActive(t)}
-                  >
-                    {t}
-                  </button>
-                ))}
+                {["Keşfet", "Koleksiyonum", "İncelemeler", "Podyum"].map(
+                  (t) => (
+                    <button
+                      key={t}
+                      aria-current={active === t ? "page" : undefined}
+                      onClick={() => setActive(t)}
+                    >
+                      {t}
+                    </button>
+                  ),
+                )}
               </FluidNav>
               <div className="lab-controls">
                 <button className="lab-control">
