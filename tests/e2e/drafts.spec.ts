@@ -28,7 +28,7 @@ test("stale draft survives reload and does not write cloud", async ({
   ).toBeVisible();
   await page
     .getByRole("navigation", { name: "Ana gezinme" })
-    .getByRole("button", { name: "Günlük" })
+    .getByRole("button", { name: "İncelemeler" })
     .click();
   await expect(page.getByText("Unsent local journal")).toBeVisible();
   await page.reload();
@@ -68,7 +68,7 @@ test("failed save retains pending draft and same-version refresh recovers it", a
   await page.reload();
   await page
     .getByRole("navigation", { name: "Ana gezinme" })
-    .getByRole("button", { name: "Günlük" })
+    .getByRole("button", { name: "İncelemeler" })
     .click();
   await expect(page.getByText("Pending review")).toBeVisible();
   expect(writes).toBeGreaterThan(0);

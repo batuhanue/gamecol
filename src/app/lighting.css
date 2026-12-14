@@ -11,13 +11,11 @@
 .best-sheet {
   --reflection: #ffe0af;
 }
-.app .optical-nav,
 .vault-metrics {
   box-shadow:
     var(--rim),
     0 10px 24px #02040a4f;
 }
-.app .optical-nav > .optical-surface .optical-sheen,
 .vault-metrics .optical-sheen {
   background:
     radial-gradient(
@@ -27,37 +25,6 @@
     ),
     radial-gradient(ellipse 28% 50% at 85% 119%, #f6d5aa42, transparent);
 }
-.app .optical-nav > .optical-surface .optical-tint {
-  background: linear-gradient(145deg, #58525c60, #201f2999 38%, #37313a88);
-}
-.app .optical-nav .fluid-indicator {
-  box-shadow:
-    inset 0 1px 1px #fff7,
-    inset 0 -2px 5px #ffe8d731,
-    0 0 20px #e4ebff25;
-}
-.app .optical-nav .fluid-indicator .optical-tint {
-  background: linear-gradient(
-    150deg,
-    #fff6 0%,
-    #ffffff22 34%,
-    #ffffff12 65%,
-    #ffead83d
-  );
-}
-.app .optical-nav [aria-current="page"] {
-  text-shadow: 0 0 12px #fff7;
-}
-.app .bottom-nav [aria-current="page"] svg,
-.detail-dock [aria-current="page"] svg {
-  filter: drop-shadow(0 0 5px #ffdfa0b0);
-}
-.app .brand-icon {
-  box-shadow:
-    var(--rim),
-    0 0 22px #e9d6c029;
-}
-.app .top-actions .glass,
 .app .detail-toolstrip .glass {
   box-shadow:
     var(--rim),
@@ -381,16 +348,6 @@ dialog.sheet.best-sheet {
   width: 48px;
   height: 1px;
   background: currentColor;
-}
-.view-podium .optical-nav .fluid-indicator,
-.detail-dock .fluid-indicator {
-  box-shadow:
-    0 0 22px #ffc38064,
-    inset 0 1px 2px #fff1d7aa;
-}
-.view-podium .optical-nav .fluid-indicator .optical-tint,
-.detail-dock .fluid-indicator .optical-tint {
-  background: linear-gradient(136deg, #ffce91a6, #ae714736 57%, #ffc27b61);
 }
 @media (min-width: 768px) {
   .podium-world .ceremony-hero {

@@ -348,9 +348,6 @@ dialog.sheet.ceremony-dialog {
     height: 40px;
     width: 40px;
   }
-  .app .inner-page {
-    padding-top: calc(86px + env(safe-area-inset-top));
-  }
   .inner-page .page-heading :is(.eyebrow, p) {
     display: none;
   }
@@ -361,9 +358,6 @@ dialog.sheet.ceremony-dialog {
   .inner-page .page-heading h1 {
     font-size: clamp(24px, 7.4vw, 36px);
     margin: 0;
-  }
-  .app.view-podium .inner-page {
-    padding-top: calc(78px + env(safe-area-inset-top));
   }
   .podium-world .ceremony-hero {
     margin-inline: -16px;
@@ -516,9 +510,6 @@ dialog.sheet.ceremony-dialog {
   }
 }
 @media (min-width: 768px) and (max-width: 1119px) {
-  .app.view-podium .inner-page {
-    padding-top: 100px;
-  }
   .podium-world .ceremony-hero h1 {
     font-size: 5.7vw;
   }

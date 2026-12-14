@@ -120,3 +120,7 @@ Dal feature/ludex-revision-1-1, önceki güvenli kayıt 6956a00. docs/design/AUD
 ### P1 Establish shared typography geometry and controls · 14 Aralık 2026
 
 Önceki c9da9ee. foundation.css ve korumalı /dev/foundation örneği, AGENTS.md, docs/design. Next build ve diyalog açma kontrolü geçti. Örnekte dar menü ikonlara çevrildi. Önceki renk, buton ve ağ fontu tanımları kaldırıldı. Ortak kabuk sırada.
+
+### P2 Keep one navigation order and viewport anchor across sections · 14 Aralık 2026
+
+Önceki 114e2d1. gamecol, FluidNav tüketicileri ve temel stiller. Bölüme göre değişen menü, çift arama ve eski sabitleme kuralları kaldırıldı. İlk testte kalan relative kuralı alt çubuğu sayfanın sonuna kaydırdı. Kaynak kural kaldırıldı, kalıcı konum ve odak testleri 5/5 geçti. Sırada vitrin ve raflar.

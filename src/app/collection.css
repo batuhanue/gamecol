@@ -1,8 +1,4 @@
 /* Collection hero and the controls share one continuous artwork. */
-.app.view-collection .inner-page {
-  --gutter: clamp(32px, 5vw, 78px);
-  padding: 0 var(--gutter) 70px;
-}
 .view-collection.theme-dynamic .ambient-base {
   background: #0c1018;
 }
@@ -511,10 +507,6 @@
   }
 }
 @media (max-width: 767px) {
-  .app.view-collection .inner-page {
-    --gutter: 17px;
-    padding-bottom: calc(110px + env(safe-area-inset-bottom));
-  }
   .vault-head {
     padding-top: calc(124px + env(safe-area-inset-top));
     padding-bottom: 12px;

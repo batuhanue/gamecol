@@ -22,7 +22,7 @@ test("collection edits persist, ranking moves, awards are custom", async ({
   await page.reload();
   await page
     .getByRole("navigation", { name: "Ana gezinme" })
-    .getByRole("button", { name: "Günlük", exact: true })
+    .getByRole("button", { name: "İncelemeler", exact: true })
     .click();
   await expect(
     page.getByText("Test yolculuğu — kaydedilen kişisel inceleme."),
@@ -66,7 +66,7 @@ test("search, add, filter, and remove operate on real state", async ({
   await page.getByRole("button", { name: "Kapat", exact: true }).click();
   await page
     .getByRole("navigation", { name: "Ana gezinme" })
-    .getByRole("button", { name: "Koleksiyon", exact: true })
+    .getByRole("button", { name: "Koleksiyonum", exact: true })
     .click();
   await page
     .getByRole("searchbox", { name: "Koleksiyonunda ara" })
@@ -114,7 +114,7 @@ for (const size of [
       ).toBeVisible();
       await page
         .getByRole("navigation", { name: "Mobil gezinme" })
-        .getByRole("button", { name: "Koleksiyon", exact: true })
+        .getByRole("button", { name: "Koleksiyonum", exact: true })
         .click();
       await expect(
         page.getByRole("heading", { name: "Koleksiyonum", exact: true }),

@@ -1,43 +1,4 @@
 /* Layout and surface hierarchy from the approved Ludex reference screens. */
-
-.brand {
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.6px;
-}
-.brand-icon {
-  width: 46px;
-  height: 46px;
-  border: 1px solid #fff3;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 32% 25%,
-    #eeedf066,
-    #837c7840 70%,
-    #a78a624d
-  );
-  box-shadow: inset 0 1px 0 #fff5;
-}
-.brand-quad {
-  display: grid;
-  grid-template-columns: repeat(2, 7px);
-  gap: 4px;
-}
-.brand-quad i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ludex-white);
-}
-.main-nav button {
-  padding: 9px clamp(10px, 1.45vw, 22px);
-}
-.topbar .optical-nav {
-  border-color: #ffffff2a;
-}
-.topbar .optical-nav > .optical-surface .optical-tint {
-  background: #31384746;
-}
 .view-discover .hero {
   height: clamp(500px, 63dvh, 660px);
   padding-top: 94px;
@@ -202,10 +163,6 @@
   width: 100%;
   height: 4px;
   accent-color: #eee;
-}
-.podium-sidebar,
-.podium-search {
-  display: none;
 }
 .view-podium {
   --accent: #e8c889;
@@ -528,66 +485,6 @@
   display: none;
 }
 @media (min-width: 1120px) {
-  .view-podium .topbar {
-    max-width: none;
-    left: 181px;
-    padding: 13px 25px;
-  }
-  .view-podium .topbar .main-nav,
-  .view-podium .topbar > .brand {
-    display: none;
-  }
-  .view-podium .podium-search {
-    display: flex;
-    min-width: min(420px, 42%);
-    justify-content: start;
-    color: #ddd9d1;
-  }
-  .podium-sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 25;
-    width: 180px;
-    display: block;
-    padding: 27px 10px;
-    background: linear-gradient(140deg, #282423, #131416 64%, #493c2d);
-    border-right: 1px solid #fee4b532;
-    border-radius: 0 26px 26px 0;
-    box-shadow: 10px 0 40px #0003;
-  }
-  .podium-sidebar > .brand {
-    padding: 8px 12px 26px;
-    color: var(--ludex-white);
-  }
-  .podium-sidebar > .brand svg {
-    color: var(--ludex-gold);
-  }
-  .podium-sidebar nav {
-    display: grid;
-    gap: 3px;
-  }
-  .podium-sidebar nav button {
-    text-align: left;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 13px;
-    padding: 13px 11px;
-    border-radius: 22px;
-    min-height: 45px;
-    color: #e5ddd7;
-  }
-  .podium-sidebar nav button[aria-current] {
-    color: white;
-    background: linear-gradient(120deg, #8e6e43, #77614b44);
-    box-shadow: inset 0 1px 1px #ffe9ab89;
-  }
-  .view-podium .inner-page {
-    width: auto;
-    max-width: 1640px;
-    margin-left: 180px;
-    padding: 68px 22px 0;
-  }
   .podium-dashboard {
     grid-template-columns: minmax(0, 1fr) minmax(220px, 26%);
     column-gap: 18px;
@@ -841,9 +738,6 @@
 .detail-award b {
   color: white;
 }
-.detail-dock {
-  display: none;
-}
 
 @media (max-width: 1119px) {
   .podium-dashboard {
@@ -854,18 +748,6 @@
   }
 }
 @media (max-width: 767px) {
-  .brand-icon {
-    width: 35px;
-    height: 35px;
-  }
-  .brand-quad {
-    grid-template-columns: repeat(2, 5px);
-    gap: 3px;
-  }
-  .brand-quad i {
-    width: 5px;
-    height: 5px;
-  }
   .view-discover .hero {
     height: 525px;
     min-height: 0;
@@ -893,22 +775,6 @@
   }
   .continue-section .continue-grid {
     grid-auto-columns: 65%;
-  }
-  .bottom-nav.optical-nav > .optical-surface .optical-tint,
-  .detail-dock.optical-nav > .optical-surface .optical-tint {
-    background: linear-gradient(150deg, #4c47486b, #272229de);
-  }
-  .bottom-nav.optical-nav > button,
-  .detail-dock > button {
-    display: grid;
-    place-items: center;
-    min-height: 47px;
-    flex: 1;
-    padding: 0;
-  }
-  .view-podium .bottom-nav .fluid-indicator .optical-tint,
-  .detail-dock .fluid-indicator .optical-tint {
-    background: linear-gradient(145deg, #d4ad7c6b, #683f2c6b);
   }
   .podium-world .ceremony-hero {
     grid-template-columns: minmax(0, 1fr);
@@ -1052,14 +918,6 @@
   .detail-sheet .overview-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-  }
-  .detail-dock {
-    position: fixed;
-    inset: auto 17px max(12px, env(safe-area-inset-bottom));
-    display: flex;
-    padding: 5px;
-    border-radius: 28px;
-    z-index: 8;
   }
   .ceremony-dialog {
     background:
@@ -1268,26 +1126,6 @@
     max-height: 100dvh;
     scroll-padding-block: 70px calc(104px + env(safe-area-inset-bottom));
   }
-  dialog.sheet .detail-dock.optical-nav {
-    position: fixed;
-    top: auto;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    left: 16px;
-    right: 16px;
-    z-index: 20;
-    transform: none;
-    margin: 0;
-    background: #1a13194a;
-    box-shadow:
-      0 10px 34px #0007,
-      inset 0 1px #fff4;
-  }
-  .app:has(dialog[open]) .bottom-nav {
-    visibility: hidden;
-  }
-  .app:has(dialog input:focus, dialog textarea:focus) .detail-dock {
-    visibility: hidden;
-  }
   .sheet .detail-content {
     padding-bottom: 48px;
   }
@@ -1417,11 +1255,6 @@
   display: grid;
   gap: 20px;
   margin-bottom: max(5dvh, env(safe-area-inset-bottom));
-}
-.sign-scene .brand {
-  font-size: 42px;
-  letter-spacing: -1.6px;
-  margin-bottom: 12px;
 }
 .sign-scene .button.primary {
   color: #11141d;

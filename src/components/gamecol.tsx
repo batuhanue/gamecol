@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Cloud,
-  Compass,
   Gamepad2,
   Grid2X2,
   Heart,
@@ -56,11 +55,11 @@ import { useGlassLight } from "./optical/glass-light";
 type Page = "discover" | "collection" | "podium" | "journal" | "ranking";
 const previewHero = catalog.find((g) => g.id === "demo-valhalla") ?? catalog[0];
 const navigation = [
-  { id: "discover" as Page, label: "Keşfet", icon: Compass },
-  { id: "journal" as Page, label: "Günlük", icon: BookOpen },
-  { id: "collection" as Page, label: "Koleksiyon", icon: Layers3 },
-  { id: "podium" as Page, label: "Podyum", icon: Trophy },
-];
+  { id: "discover", label: "Keşfet", icon: House },
+  { id: "collection", label: "Koleksiyonum", icon: Layers3 },
+  { id: "journal", label: "İncelemeler", icon: BookOpen },
+  { id: "podium", label: "Podyum", icon: Trophy },
+] as const;
 function Art({
   src,
   alt,
@@ -536,9 +535,6 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     label: string,
     close: () => void = () => {},
   ) {
-    const tabs = ["discover", "journal", "podium", "collection"].map(
-      (id) => navigation.find((n) => n.id === id)!,
-    );
     return (
       <FluidNav
         className={className}
@@ -546,7 +542,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         active={active}
         motion={appearance.motion}
       >
-        {tabs.map(({ id, label: tabLabel, icon: Icon }) => (
+        {navigation.map(({ id, label: tabLabel, icon: Icon }) => (
           <button
             key={id}
             aria-label={tabLabel}
@@ -556,7 +552,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
               navigate(id);
             }}
           >
-            {id === "discover" ? <House size={21} /> : <Icon size={21} />}
+            <Icon size={21} />
           </button>
         ))}
         <button
@@ -702,7 +698,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       <CardGlass />
       <div className="ambient-base" />
       {appearance.background === "dynamic" &&
-        (page !== "collection" || detail) &&
+        (page === "discover" || detail) &&
         shownAmbient && (
           <CrossfadeScene
             src={shownAmbient.hero || shownAmbient.cover}
@@ -741,46 +737,12 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           </filter>
         </defs>
       </svg>
-      {page === "podium" && (
-        <aside className="podium-sidebar">
-          <button className="brand" onClick={() => navigate("discover")}>
-            <Gamepad2 size={25} /> Ludex
-          </button>
-          <nav aria-label="Podyum yan menüsü">
-            {[
-              ...navigation.filter((n) => n.id !== "journal"),
-              navigation.find((n) => n.id === "journal")!,
-            ].map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                aria-current={navPage === id ? "page" : undefined}
-                onClick={() => navigate(id)}
-              >
-                <Icon size={19} />
-                {id === "collection"
-                  ? "Koleksiyonum"
-                  : id === "journal"
-                    ? "İncelemeler"
-                    : label}
-              </button>
-            ))}
-          </nav>
-        </aside>
-      )}
       <header className="topbar">
         <button
           className="brand"
           onClick={() => navigate("discover")}
           aria-label="Ludex ana sayfa"
         >
-          <span className="brand-icon">
-            <span className="brand-quad" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-          </span>
           Ludex
         </button>
         <FluidNav
@@ -789,7 +751,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           active={navPage}
           motion={appearance.motion}
         >
-          {navigation.map(({ id, label, icon: Icon }) => (
+          {navigation.map(({ id, label }) => (
             <button
               key={id}
               className={navPage === id ? "active" : ""}
@@ -797,26 +759,10 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
               aria-current={navPage === id ? "page" : undefined}
               aria-label={label}
             >
-              <span>
-                {id === "collection"
-                  ? "Koleksiyonum"
-                  : id === "podium"
-                    ? "Ödüller"
-                    : id === "journal"
-                      ? "İncelemeler"
-                      : label}
-              </span>
+              {label}
             </button>
           ))}
         </FluidNav>
-        {page === "podium" && (
-          <button
-            className="podium-search button glass"
-            onClick={() => setSearchOpen(true)}
-          >
-            <Search size={20} /> Oyun, seri, yapımcı veya kategori ara…
-          </button>
-        )}
         <div className="top-actions">
           <button
             className="icon-button glass search-trigger"
@@ -837,7 +783,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             onClick={() => setSettings(true)}
             aria-label="Hesap ve ayarlar"
           >
-            {store.account?.[0]?.toUpperCase() || "B"}
+            {store.account?.[0]?.toUpperCase() || <UserRound size={18} />}
             <span />
           </button>
         </div>
