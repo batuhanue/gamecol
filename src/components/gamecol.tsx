@@ -46,7 +46,7 @@ import GameDetail from "./game-detail";
 import Collection from "./collection";
 import Settings, { Appearance } from "./settings";
 import Podium from "./podium";
-import Community from "./community";
+import Reviews from "./reviews";
 import Dialog from "./dialog";
 import { FluidNav } from "./optical/fluid-nav";
 
@@ -231,7 +231,6 @@ function Rail({
   );
 }
 export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
-  const [community, setCommunity] = useState(false);
   const store = useLibrary(liveOnly);
   const { library, mode } = store;
   const live = mode === "cloud" || (liveOnly && !!store.identity);
@@ -264,8 +263,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   const [filter, setFilter] = useState("all"),
     [detailTab, setDetailTab] = useState<"overview" | "journal" | "ownership">(
       "overview",
-    ),
-    [journalSpoilers, setJournalSpoilers] = useState<string[]>([]);
+    );
   const searchInput = useRef<HTMLInputElement>(null),
     shelf = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1107,110 +1105,13 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             }
           />
         )}
-        {page === "journal" && store.identity && (
-          <>
-            <div className="button-row social-tabs">
-              <button
-                className="button glass"
-                aria-pressed={!community}
-                onClick={() => setCommunity(false)}
-              >
-                Günlüğüm
-              </button>
-              <button
-                className="button glass"
-                aria-pressed={community}
-                onClick={() => setCommunity(true)}
-              >
-                Topluluk
-              </button>
-            </div>
-            {community && (
-              <Community
-                uid={store.identity}
-                games={library.entries.map((e) => e.game.title)}
-              />
-            )}
-          </>
-        )}
-        {page === "journal" && !community && (
-          <>
-            <div className="page-heading">
-              <div>
-                <span className="eyebrow">GERİYE KALAN HİKÂYELER</span>
-                <h1>
-                  Oyun günlüğüm<span>.</span>
-                </h1>
-                <p>Deneyimlerin, kendi kelimelerinle.</p>
-              </div>
-              <button
-                className="button primary"
-                onClick={() => {
-                  navigate("collection");
-                  setFilter("all");
-                }}
-              >
-                Bir inceleme yaz <Plus size={17} />
-              </button>
-            </div>
-            <div className="journal-grid">
-              {allEntries(library)
-                .filter((e) => e.review.trim())
-                .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-                .map((e) => (
-                  <article className="journal-card glass" key={e.game.id}>
-                    <button
-                      className="journal-image"
-                      onClick={() => openGame(e.game)}
-                    >
-                      <Art src={artworkFor(e.game).hero} alt={e.game.title} />
-                    </button>
-                    <div className="journal-body">
-                      <span className="eyebrow">
-                        {new Date(e.updatedAt).toLocaleDateString("tr-TR", {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        })}
-                      </span>
-                      <h2>{e.game.title}</h2>
-                      <div className="review-meta">
-                        <span>
-                          <Star size={16} />
-                          {e.rating ?? "—"} / 10
-                        </span>
-                        <span>{statusLabels[e.status]}</span>
-                      </div>
-                      {e.spoiler && !journalSpoilers.includes(e.game.id) ? (
-                        <button
-                          className="spoiler-button glass"
-                          onClick={() =>
-                            setJournalSpoilers([...journalSpoilers, e.game.id])
-                          }
-                        >
-                          Spoiler içeriyor · İncelemeyi göster
-                        </button>
-                      ) : (
-                        <p className="review-text">{e.review}</p>
-                      )}
-                      <button
-                        className="text-button"
-                        onClick={() => openGame(e.game)}
-                      >
-                        İncelemeyi düzenle <ArrowUpRight size={15} />
-                      </button>
-                    </div>
-                  </article>
-                ))}
-            </div>
-            {allEntries(library).every((e) => !e.review.trim()) && (
-              <div className="empty-state">
-                <BookOpen size={40} />
-                <h3>İlk sayfa seni bekliyor.</h3>
-                <p>Bir oyunu aç, Deneyimim sekmesinde kendi incelemeni yaz.</p>
-              </div>
-            )}
-          </>
+        {page === "journal" && (
+          <Reviews
+            identity={store.identity}
+            library={library}
+            open={openGame}
+            find={() => setSearchOpen(true)}
+          />
         )}
         <footer className="footer">
           <span className="footer-brand">Ludex</span>
@@ -1250,6 +1151,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         <GameDetail
           key={detail.id}
           initialTab={detailTab}
+          writing={page === "journal" && detailTab === "journal"}
           game={detail}
           motion={appearance.motion}
           suggestion={accent}

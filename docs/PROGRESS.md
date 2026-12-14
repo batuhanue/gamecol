@@ -136,3 +136,7 @@ Dal feature/ludex-revision-1-1, önceki güvenli kayıt 6956a00. docs/design/AUD
 ### P5 Place ceremony and permanent Best for Me inside the shared shell · 14 Aralık 2026
 
 Önceki 0a21181. podium.tsx ve tören stilleri. Sahne ve ilerleme üstte, ilk beş kategori ızgarada. Tümü ile tam ızgaraya ulaşılır. Aday yokken yönlendirme var. Örnek kazanan kaldırıldı. İlk kategori 390 px ölçümünde y=903 yerine 544. Build ve 11/11 Chromium testi geçti. Masaüstü kupası tam kadraja alındı. Sırada incelemeler.
+
+### P6 Give reviews a readable column and direct editing path · 14 Aralık 2026
+
+Önceki 91e7b6c. Reviews artık bağımsız bir içerik bileşeni. Tam sayfa atmosfer, büyük başlık ve tekrarlar kaldırıldı. Arşiv geçmişi, spoiler ve Topluluk korundu. Editör ve taslak testleri 4/4, Next build geçti. Sırada hareket ve malzeme kontrolü.

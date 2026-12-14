@@ -42,6 +42,7 @@ export default function GameDetail({
   game,
   suggestion,
   initialTab = "overview",
+  writing = false,
   motion = true,
   entry,
   archived = false,
@@ -55,6 +56,7 @@ export default function GameDetail({
 }: {
   game: Game;
   motion?: boolean;
+  writing?: boolean;
   initialTab?: "overview" | "journal" | "ownership";
   suggestion?: { hero?: string; logo?: string };
   entry?: Entry;
@@ -118,6 +120,29 @@ export default function GameDetail({
     setSaved(accepted);
     setSaveError(!accepted);
   };
+  const reviewFields = (
+    <>
+      {" "}
+      <label className="full">
+        Bu oyun sende ne bıraktı?
+        <textarea
+          rows={5}
+          maxLength={10000}
+          placeholder="Aklında kalan bir an, sevdiğin bir detay, kendi incelemen…"
+          value={draft.review}
+          onChange={(e) => patch({ review: e.target.value })}
+        />
+      </label>
+      <label className="check-label full">
+        <input
+          type="checkbox"
+          checked={draft.spoiler}
+          onChange={(e) => patch({ spoiler: e.target.checked })}
+        />{" "}
+        İncelemem spoiler içeriyor
+      </label>
+    </>
+  );
   return (
     <Dialog
       title={game.title}
@@ -516,6 +541,7 @@ export default function GameDetail({
         )}
         {tab === "journal" && (
           <div className="form-grid">
+            {writing && reviewFields}
             <div className="rating-field full">
               <label htmlFor="rating">
                 Benim puanım{" "}
@@ -620,24 +646,7 @@ export default function GameDetail({
               platforms={draft.game.platforms}
               onChange={(playSessions) => patch({ playSessions })}
             />
-            <label className="full">
-              Bu oyun sende ne bıraktı?
-              <textarea
-                rows={5}
-                maxLength={10000}
-                placeholder="Aklında kalan bir an, sevdiğin bir detay, kendi incelemen…"
-                value={draft.review}
-                onChange={(e) => patch({ review: e.target.value })}
-              />
-            </label>
-            <label className="check-label full">
-              <input
-                type="checkbox"
-                checked={draft.spoiler}
-                onChange={(e) => patch({ spoiler: e.target.checked })}
-              />{" "}
-              İncelemem spoiler içeriyor
-            </label>
+            {!writing && reviewFields}
           </div>
         )}
         {tab === "ownership" && (

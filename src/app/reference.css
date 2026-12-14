@@ -349,13 +349,6 @@
   font-size: 13px;
   color: #d7deeb;
 }
-.social-tabs {
-  margin: 18px 0 24px;
-}
-.social-tabs button[aria-pressed="true"] {
-  background: #f7f4ef;
-  color: #17161b;
-}
 .community {
   display: grid;
   grid-template-columns: minmax(270px, 0.8fr) minmax(0, 1.2fr);
