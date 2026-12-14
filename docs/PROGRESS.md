@@ -112,3 +112,7 @@ feature/ludex-revision-1-1, a840680 sonrası. Canlı 5b8f794 korunuyor. src/lib/
 - `podium.tsx`, `game-detail.tsx`, `collection.tsx`, `glass-light.ts` ve `lighting.css` ile sahne kadrajı, kategoriye uygun kupa, adımlar arası kaydırma, arka plan geçişi, camda yönlü ışık ve koleksiyon özetinde optik yüzey. Her karta sürekli çalışan bir filtre eklenmedi.
 - Yerel Chromium ekran görüntülerinde 390, 768, 1024, 1440 px Keşfet, Koleksiyon, oyun detayı, Podyum ve Best for Me karşılaştırıldı. Mobil ve masaüstü tören adımları da incelendi. Veriler test amaçlı. İlk Playwright koşusunda katalog puanı yüklenirken 5 saniyelik bekleme doldu (20/21). `tests/e2e/catalog-copy.spec.ts` artık katalog yanıtından sonra puanı kontrol ediyor.
 - Son tam koşu Playwright Chromium 21/21 geçti. npm test 27/27, typecheck, değişen kodda Prettier ve Next production build geçti. Sonraki adım Preview üzerinde gerçek telefonla kaydırma, parlaklık ve kontrast değerlendirmesi. Bu turda gerçek cihaz kare hızı ölçülmedi.
+
+### P0 Audit design baseline and pin independent references · 14 Aralık 2026
+
+Dal feature/ludex-revision-1-1, önceki güvenli kayıt 6956a00. docs/design/AUDIT.md, scripts/design-audit.cjs ve scripts/design-sources.sh. Referans sürümleri doğrulandı. 64 Chromium karesi alındı. Production ve servisler değişmedi. Sırada temel bileşen örneği var.
