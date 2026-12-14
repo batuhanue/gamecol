@@ -44,11 +44,6 @@
   --callout: 0.9375rem;
   --meta: 0.8125rem;
   --caption: 0.75rem;
-  --press: 80ms;
-  --micro: 140ms;
-  --lift: 220ms;
-  --sheet: 320ms;
-  --scene-duration: 550ms;
   --hit: 44px;
   --bar: 64px;
   --dock-clear: calc(100px + env(safe-area-inset-bottom));
@@ -386,4 +381,34 @@ p {
   .main-nav button {
     padding: 0 var(--s-xs);
   }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .app .hero-save,
+  .app .top-actions button,
+  .app .detail-toolstrip button,
+  .app .close-button {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+}
+.opaque
+  :is(
+    .hero-save,
+    .top-actions button,
+    .detail-toolstrip button,
+    .close-button
+  ) {
+  background: var(--surface);
+  backdrop-filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .continue-card:hover,
+  .app .cover-button:hover,
+  .app button:active {
+    transform: none;
+  }
+}
+.reduce-motion :is(.continue-card, .cover-button):hover,
+.reduce-motion button:active {
+  transform: none;
 }

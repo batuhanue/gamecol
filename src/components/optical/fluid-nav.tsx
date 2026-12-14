@@ -89,8 +89,8 @@ export function FluidNav({
       const r = root.getBoundingClientRect(),
         b = button.getBoundingClientRect();
       const t = {
-        left: b.left - r.left - root.clientLeft,
-        right: b.right - r.left - root.clientLeft,
+        left: b.left - r.left - root.clientLeft + root.scrollLeft,
+        right: b.right - r.left - root.clientLeft + root.scrollLeft,
         top: b.top - r.top - root.clientTop,
         height: b.height,
       };
@@ -121,6 +121,7 @@ export function FluidNav({
     };
     const observer = new ResizeObserver(measure);
     observer.observe(root);
+    for (const item of root.querySelectorAll("button")) observer.observe(item);
     measure();
     reduce.addEventListener("change", measure);
     return () => {

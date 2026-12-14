@@ -91,7 +91,7 @@
 .detail-stats {
   display: grid;
   gap: 14px;
-  animation: detail-fade 170ms ease-out both;
+  animation: detail-fade var(--micro) ease-out both;
 }
 @keyframes detail-fade {
   from {
@@ -142,7 +142,7 @@
   align-items: center;
   padding: 12px 0;
   border-bottom: 1px solid #ffffff13;
-  font-size: 12px;
+  font-size: var(--caption);
 }
 .detail-facts b {
   text-align: end;
@@ -305,8 +305,9 @@
   }
 }
 .app.theme-dynamic:not(.view-podium) .ambient-art {
-  filter: saturate(1.28) blur(6px);
-  opacity: 0.55;
+  filter: saturate(1.08) blur(12px);
+  transform: scale(1.04);
+  opacity: 0.26;
   animation-name: scene-atmosphere !important;
 }
 @keyframes scene-atmosphere {
@@ -314,15 +315,13 @@
     opacity: 0;
   }
   to {
-    opacity: 0.55;
+    opacity: 0.26;
   }
 }
 .app.theme-dynamic .ambient-art.scene-previous {
   animation: none !important;
 }
-.theme-dynamic .ambient-shade {
-  background: linear-gradient(165deg, #090e16a6, #0b10175c 52%, #090b12ca);
-}
+
 .sign-scene {
   min-height: 100dvh;
   display: grid;

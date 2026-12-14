@@ -140,3 +140,7 @@ Dal feature/ludex-revision-1-1, önceki güvenli kayıt 6956a00. docs/design/AUD
 ### P6 Give reviews a readable column and direct editing path · 14 Aralık 2026
 
 Önceki 91e7b6c. Reviews artık bağımsız bir içerik bileşeni. Tam sayfa atmosfer, büyük başlık ve tekrarlar kaldırıldı. Arşiv geçmişi, spoiler ve Topluluk korundu. Editör ve taslak testleri 4/4, Next build geçti. Sırada hareket ve malzeme kontrolü.
+
+### P7 Consolidate motion tokens and remove competing material rules · 14 Aralık 2026
+
+Önceki d4dd154. lighting.css kaldırıldı. Işık yalnızca ilgili sahnelerde, menü ölçümü gerçek düğmelere bağlı. Basış ve geçiş değerleri motion.ts üzerinden geliyor. Optik ve gezinme testleri 5/5. 180 kayıtlı yerel 390 px denemesinde 3 geçişte 0 yeni harita, kaydırma p95 yaklaşık 17 ms. Gerçek cihaz ölçümü yok. Sırada karşılaştırmalı kabul ve Preview denetimi.

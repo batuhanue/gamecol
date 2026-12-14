@@ -2,16 +2,6 @@
 .app.theme-dynamic:not(.view-podium) .ambient-shade {
   background: linear-gradient(145deg, #060a13cd, #0a0d168c 48%, #080a10ed);
 }
-.app .collection-controls .inline-search {
-  display: flex;
-  align-items: center;
-  flex-direction: row;
-  gap: 8px;
-  min-width: 0;
-}
-.inline-search input {
-  min-width: 0;
-}
 .detail-sheet .overview-grid > * {
   min-width: 0;
 }
@@ -19,7 +9,8 @@
   position: relative;
   overflow: hidden;
   min-height: 90px;
-  padding-right: 31%;
+  padding-right: 38%;
+  border-color: #eac38475;
   background: linear-gradient(115deg, #100e10, #251d16 60%, #976438);
 }
 .detail-sheet .award-mini {
@@ -38,39 +29,18 @@
   }
 }
 /* Tören */
-.ceremony-sheet .button.gold-button:not(:disabled) {
-  min-height: 48px;
-  border: 1px solid #e8bc8587;
-  color: #fff9ee;
-  background: linear-gradient(
-    165deg,
-    #f0bd8194 0%,
-    #5d443493 26%,
-    #211d1de8 60%,
-    #9d6f45a3
-  );
-  box-shadow:
-    inset 0 1px 1px #fff9e199,
-    inset 0 -1px 7px #ffc69024,
-    0 8px 20px #1009007a;
-}
-dialog.sheet.best-sheet {
-  background:
-    radial-gradient(ellipse at top, #612231, transparent 62%), #191016;
-}
 dialog.sheet.ceremony-dialog {
   background:
     radial-gradient(ellipse at 100% 18%, #53362375, transparent 50%),
     linear-gradient(145deg, #1a1717, #0c0d12 50%, #191314);
 }
-.ceremony-sheet .nominee.glass {
-  background: linear-gradient(110deg, #f0decb13, #e6d7c009 52%, #fdc78c1a);
+.ceremony-sheet .nominee {
   overflow: hidden;
 }
 .ceremony-sheet .winner-stage {
   padding: clamp(155px, 25vh, 250px) 15px 18px;
   gap: 10px;
-  background: radial-gradient(ellipse at 50% 72%, #764c293d, transparent 65%);
+  background: #0c0a0a;
 }
 .ceremony-sheet .winner-stage .winner-stage-bg {
   height: 58%;
@@ -86,8 +56,9 @@ dialog.sheet.ceremony-dialog {
   text-shadow: 0 1px 12px #000;
 }
 .ceremony-sheet .winner-stage .trophy-art {
-  height: clamp(140px, 21vh, 215px);
-  width: auto;
+  height: clamp(174px, 24svh, 280px);
+  width: 100%;
+  mask-image: radial-gradient(ellipse 52% 63%, black 60%, transparent);
   max-width: 100%;
   object-fit: contain;
 }
@@ -98,7 +69,7 @@ dialog.sheet.ceremony-dialog {
   .ceremony-sheet .winner-stage {
     margin-inline: -10px;
     border-radius: 0;
-    padding-top: 20vh;
+    padding-top: 20svh;
   }
 }
 .ceremony-sheet .nominee strong {
@@ -166,9 +137,7 @@ dialog.sheet.ceremony-dialog {
 }
 .app .rank-row {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 250px;
-}
-.app .rank-row {
+
   contain-intrinsic-block-size: auto 84px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -661,5 +630,83 @@ dialog.sheet.ceremony-dialog {
   .review-heading .button {
     font-size: var(--meta);
     padding-inline: var(--s-sm);
+  }
+}
+.detail-sheet .award-mini.category,
+.trophy-art.category {
+  filter: saturate(0.16) brightness(1.1);
+}
+.detail-sheet progress {
+  border: 0;
+  appearance: none;
+  height: 9px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff2;
+}
+.detail-sheet progress::-webkit-progress-bar {
+  background: #ffffff12;
+}
+.detail-sheet progress::-webkit-progress-value {
+  background: linear-gradient(135deg, #ffeec6, #c89254 60%, #ffe7ad);
+  border-radius: 10px;
+}
+.detail-sheet progress::-moz-progress-bar {
+  background: #fbd7a2;
+}
+.best-sheet .best-dialog .trophy-art {
+  width: 100%;
+  height: auto;
+  display: block;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  margin-bottom: 12px;
+  mask-image: radial-gradient(ellipse 51% 51%, black 76%, transparent);
+}
+.best-sheet .best-dialog h2 {
+  font:
+    500 36px/1.08 Georgia,
+    serif;
+  color: #ffe9d8;
+}
+dialog.sheet.best-sheet {
+  background:
+    radial-gradient(ellipse at 60% 22%, #671b29 0%, transparent 55%), #160e13;
+}
+.ceremony-sheet .winner-label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: center;
+  color: #fff0c5;
+}
+.winner-label:before,
+.winner-label:after {
+  content: "";
+  width: 48px;
+  height: 1px;
+  background: currentColor;
+}
+@media (max-width: 767px) {
+  .ceremony-sheet.step-reveal .winner-stage {
+    padding-top: 20svh;
+  }
+  .ceremony-sheet.step-reveal > h2 {
+    margin: 10px auto 14px;
+    font-size: 26px;
+  }
+  .ceremony-sheet.step-reveal .winner-stage h2 {
+    font-size: clamp(22px, 6.3vw, 30px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app:not(.reduce-motion) .step-reveal .winner-stage .trophy-art {
+    animation: trophy-entry var(--reveal) cubic-bezier(0.19, 0.82, 0.28, 1) both;
+  }
+  @keyframes trophy-entry {
+    from {
+      opacity: 0;
+      transform: translateY(17px) scale(0.97);
+    }
   }
 }
