@@ -53,7 +53,7 @@ export function TrophyArt({ type = "category" }: { type?: AwardType }) {
       className={`trophy-art ${type}`}
       src={a.poster}
       decoding="async"
-      alt={a.label + " — geçici kupa görseli"}
+      alt={a.label + " kupası"}
       loading="lazy"
     />
   );
@@ -63,7 +63,6 @@ export default function Podium({
   onChange,
   onOpen,
   rankingOnly = false,
-  demo = false,
   waitingForCloud = false,
   renderDock,
 }: {
@@ -71,12 +70,12 @@ export default function Podium({
   onChange: (l: Library) => void;
   onOpen: (g: Game) => void;
   rankingOnly?: boolean;
-  demo?: boolean;
   waitingForCloud?: boolean;
   renderDock?: (onClose: () => void) => React.ReactNode;
 }) {
   const [year, setYear] = useState(new Date().getFullYear()),
     [view, setView] = useState(rankingOnly ? "ranking" : "ceremony"),
+    [expanded, setExpanded] = useState(false),
     [opened, setOpened] = useState<string | null>(null),
     [step, setStep] = useState("nomination"),
     [newTitle, setNewTitle] = useState(""),
@@ -106,7 +105,7 @@ export default function Podium({
   const activeBest = library.bestHistory.find((b) => !b.endedAt),
     best = activeBest && game(activeBest.gameId);
   const winners = ceremony?.categories.filter((c) => c.winner) ?? [];
-  const bestExample = demo && !best;
+
   function commit(c: Ceremony) {
     onChange(setCeremony(library, c));
   }
@@ -256,35 +255,7 @@ export default function Podium({
         <>
           <div className="ceremony-hero">
             <div className="podium-title">
-              <span className="eyebrow">L U D E X</span>
-              {["left", "right"].map((side) => (
-                <svg
-                  key={side}
-                  className={"laurel " + side}
-                  viewBox="0 0 60 112"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke="currentColor"
-                    fill="none"
-                    d="M50 107Q-10 62 34 5"
-                  />
-                  {Array.from({ length: 8 }, (_, i) => {
-                    const t = (i + 0.5) / 9;
-                    return (
-                      <g
-                        key={i}
-                        transform={`translate(${50 - 120 * t + 104 * t * t} ${107 - 90 * t - 12 * t * t}) rotate(${-50 + 90 * t})`}
-                      >
-                        <path d="M0 0Q-10 -5 -9 -16Q-1 -11 0 0" />
-                        <path d="M0 -3Q1 -10 11 -14Q8 -6 0 -3" />
-                      </g>
-                    );
-                  })}
-                </svg>
-              ))}
-              <h1>PODYUM</h1>
+              <h1>Podyum</h1>
               <label className="ceremony-year">
                 <span className="sr-only">Tören yılı</span>
                 <input
@@ -300,7 +271,18 @@ export default function Podium({
                   }
                 />
               </label>
-              <p>Senin oyun dünyanın ödül töreni.</p>
+              {view === "ceremony" && (
+                <div className="ceremony-progress">
+                  <span>
+                    {winners.length} / {total} ödül verildi
+                  </span>
+                  <progress
+                    aria-label="Verilen ödüller"
+                    value={winners.length}
+                    max={Math.max(total, 1)}
+                  />
+                </div>
+              )}
             </div>
             <img
               className="podium-stage-art"
@@ -317,71 +299,142 @@ export default function Podium({
               {ceremony ? "Törene devam et" : "Töreni başlat"}
             </button>
           </div>
-          {view === "ceremony" && (
-            <aside className="podium-side">
-              <section className="ceremony-progress glass">
-                <h2>Tören İlerlemesi</h2>
-                <div
-                  className="ceremony-ring"
-                  style={
-                    {
-                      "--completion": `${(winners.length / Math.max(total, 1)) * 360}deg`,
-                    } as React.CSSProperties
-                  }
-                >
-                  <strong>
-                    {winners.length} <small>/ {total}</small>
-                  </strong>
-                  <span>Ödül verildi</span>
-                </div>
-                <progress
-                  aria-label="Verilen ödüller"
-                  value={winners.length}
-                  max={Math.max(total, 1)}
-                />
-                <div className="ceremony-counts">
-                  <span>
-                    <Layers3 size={16} /> Adaylar <b>{nominated}</b>
-                  </span>
-                  <span>
-                    <Star size={16} /> Değerlendirmeler <b>{evaluated}</b>
-                  </span>
-                  <span>
-                    <Award size={16} /> Verilen Ödüller <b>{winners.length}</b>
-                  </span>
-                </div>
-              </section>
-              <section className="recent-podium glass">
-                <button
-                  className="text-button"
-                  onClick={() => setView("archive")}
-                >
-                  Son Ödüller <ArrowRight size={16} />
-                </button>
-                {recentAwards.length ? (
-                  recentAwards.map((a) => (
-                    <button
-                      className="recent-award"
-                      key={a.id}
-                      onClick={a.open}
-                    >
-                      {a.game?.cover && (
-                        <img src={a.game.cover} alt="" loading="lazy" />
-                      )}
-                      <span>
-                        <strong>{a.title}</strong>
-                        <small>{a.game?.title}</small>
-                      </span>
-                      <Trophy size={16} />
-                    </button>
-                  ))
-                ) : (
-                  <p className="muted small">Henüz ödül verilmedi.</p>
-                )}
-              </section>
-            </aside>
+        </>
+      )}
+      <div className="tab-line" role="tablist" aria-label="Podyum görünümü">
+        {[
+          ["ceremony", "Törenim"],
+          ["ranking", "Benim sıralamam"],
+          ["scores", "Puanlarım"],
+          ["archive", "Ödül arşivi"],
+        ]
+          .filter(([id]) => !rankingOnly || id === "ranking" || id === "scores")
+          .map(([id, label]) => (
+            <button
+              role="tab"
+              key={id}
+              aria-selected={view === id}
+              onClick={() => setView(id)}
+            >
+              {label}
+            </button>
+          ))}
+      </div>
+      {view === "ceremony" && (
+        <>
+          <div className="section-heading">
+            <h2>Ödül kategorileri</h2>
+            {total > 5 && (
+              <button
+                className="text-button"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded ? "Daha az göster" : "Tümü (" + total + ")"}
+              </button>
+            )}
+          </div>
+          <div className="category-grid">
+            {(expanded ? categories : categories.slice(0, 5)).map(
+              (k, index) => {
+                const Icon = icons[index % icons.length];
+                const nomineeId = k.winner ?? k.nominees[0];
+                const artwork = nomineeId ? game(nomineeId)?.hero : undefined;
+                return (
+                  <button
+                    key={k.id}
+                    className={`category-tile glass ${index === 0 ? "first-category" : ""} ${k.winner ? "sealed" : ""}`}
+                    onClick={() => start(index)}
+                  >
+                    {artwork && (
+                      <img
+                        className="category-art"
+                        src={artwork}
+                        alt=""
+                        loading="lazy"
+                      />
+                    )}
+                    <Icon size={24} />
+                    <strong>{k.title}</strong>
+                    <small>
+                      {k.winner
+                        ? "Kazanan · " +
+                          (game(k.winner)?.title ?? "Ödül verildi")
+                        : k.nominees.length
+                          ? `${k.nominees.length} aday`
+                          : "Aday belirle"}
+                    </small>
+                  </button>
+                );
+              },
+            )}
+          </div>
+          {ceremony && (
+            <form
+              className="inline-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (newTitle.trim()) {
+                  setExpanded(true);
+                  commit({
+                    ...ceremony,
+                    categories: [
+                      ...ceremony.categories,
+                      createCategory(newTitle),
+                    ],
+                  });
+                  setNewTitle("");
+                }
+              }}
+            >
+              <input
+                aria-label="Yeni kategori adı"
+                placeholder="Sana özel bir kategori…"
+                maxLength={70}
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                required
+              />
+              <button className="button glass">
+                <Plus size={18} />
+                Kategori ekle
+              </button>
+            </form>
           )}
-          {view === "ceremony" && (
+          <section className="best-card">
+            <TrophyArt type="best-for-me" />
+            <div>
+              <span className="eyebrow">Best for Me</span>
+              <h2>{best?.title || "Tüm zamanların en iyisi"}</h2>
+              <p>
+                {activeBest?.reason ||
+                  (best
+                    ? "Kişisel seçimin"
+                    : "Senin için ayrı bir yeri olan oyunu seç.")}
+              </p>
+              <button className="button" onClick={() => setBestOpen(true)}>
+                {best ? "Seçimimi değiştir" : "Oyun seç"}
+                <ArrowRight size={16} />
+              </button>
+              {best && (
+                <button className="text-button" onClick={() => onOpen(best)}>
+                  Oyuna git
+                </button>
+              )}
+            </div>
+            {best && (best.hero || best.cover) && (
+              <img
+                className="best-game-art"
+                src={best.hero || best.cover}
+                alt=""
+                loading="lazy"
+              />
+            )}
+          </section>
+          <details className="ceremony-tools">
+            <summary>
+              Tören adımları · {nominated} aday · {evaluated} değerlendirme
+            </summary>{" "}
             <div className="podium-workflow">
               {[
                 {
@@ -438,143 +491,28 @@ export default function Podium({
                 </button>
               ))}
             </div>
-          )}
-        </>
-      )}
-      <div className="tab-line" role="tablist" aria-label="Podyum görünümü">
-        {[
-          ["ceremony", "Törenim"],
-          ["ranking", "Benim sıralamam"],
-          ["scores", "Puanlarım"],
-          ["archive", "Ödül arşivi"],
-        ]
-          .filter(([id]) => !rankingOnly || id === "ranking" || id === "scores")
-          .map(([id, label]) => (
-            <button
-              role="tab"
-              key={id}
-              aria-selected={view === id}
-              onClick={() => setView(id)}
-            >
-              {label}
+          </details>{" "}
+          <section className="recent-podium glass">
+            <button className="text-button" onClick={() => setView("archive")}>
+              Son Ödüller <ArrowRight size={16} />
             </button>
-          ))}
-      </div>
-      {view === "ceremony" && (
-        <>
-          <section
-            className={`best-card glass ${best || bestExample ? "has-best-art" : ""}`}
-          >
-            <div>
-              <span className="eyebrow">
-                B E S T F O R M E {bestExample && " · ÖRNEK"}
-              </span>
-              <h2>
-                {best?.title ||
-                  (bestExample
-                    ? "Grand Theft Auto: San Andreas"
-                    : "Bazı oyunların yeri başkadır.")}
-              </h2>
-              <p>
-                {activeBest?.reason ||
-                  (bestExample
-                    ? "Tüm zamanların en iyisi."
-                    : "Yıllardan ve puanlardan bağımsız, yalnızca senin seçimin.")}
-              </p>
-              <button
-                className="button glass"
-                onClick={() => setBestOpen(true)}
-              >
-                {best ? "Seçimimi değiştir" : "Kendi efsaneni seç"}
-                <ArrowRight size={16} />
-              </button>
-              {best && (
-                <button className="text-button" onClick={() => onOpen(best)}>
-                  Oyuna git
-                </button>
-              )}
-            </div>
-            {(best || bestExample) && (
-              <img
-                className="best-game-art"
-                src={
-                  best
-                    ? best.hero || best.cover
-                    : "/awards/podium-best-example.webp"
-                }
-                alt=""
-                loading="lazy"
-              />
-            )}
-            {!best && !bestExample && <TrophyArt type="best-for-me" />}
-          </section>
-          <div className="section-heading">
-            <h2>Ödül kategorileri</h2>
-            <span>{total} kategori</span>
-          </div>
-          <div className="category-grid">
-            {categories.map((k, index) => {
-              const Icon = icons[index % icons.length];
-              const nomineeId = k.winner ?? k.nominees[0];
-              const artwork = nomineeId ? game(nomineeId)?.hero : undefined;
-              return (
-                <button
-                  key={k.id}
-                  className={`category-tile glass ${index === 0 ? "first-category" : ""} ${k.winner ? "sealed" : ""}`}
-                  onClick={() => start(index)}
-                >
-                  {artwork && (
-                    <img
-                      className="category-art"
-                      src={artwork}
-                      alt=""
-                      loading="lazy"
-                    />
+            {recentAwards.length ? (
+              recentAwards.map((a) => (
+                <button className="recent-award" key={a.id} onClick={a.open}>
+                  {a.game?.cover && (
+                    <img src={a.game.cover} alt="" loading="lazy" />
                   )}
-                  <Icon size={24} />
-                  <strong>{k.title}</strong>
-                  <small>
-                    {k.winner
-                      ? "Ödül verildi"
-                      : k.nominees.length
-                        ? `${k.nominees.length} aday`
-                        : "Aday belirle"}
-                  </small>
+                  <span>
+                    <strong>{a.title}</strong>
+                    <small>{a.game?.title}</small>
+                  </span>
+                  <Trophy size={16} />
                 </button>
-              );
-            })}
-          </div>
-          {ceremony && (
-            <form
-              className="inline-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (newTitle.trim()) {
-                  commit({
-                    ...ceremony,
-                    categories: [
-                      ...ceremony.categories,
-                      createCategory(newTitle),
-                    ],
-                  });
-                  setNewTitle("");
-                }
-              }}
-            >
-              <input
-                aria-label="Yeni kategori adı"
-                placeholder="Sana özel bir kategori…"
-                maxLength={70}
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                required
-              />
-              <button className="button glass">
-                <Plus size={18} />
-                Kategori ekle
-              </button>
-            </form>
-          )}
+              ))
+            ) : (
+              <p className="muted small">Henüz ödül verilmedi.</p>
+            )}
+          </section>
         </>
       )}
       {(view === "ranking" || view === "scores") && (
@@ -780,7 +718,7 @@ export default function Podium({
                   {category.nominees.map((id, i) => {
                     const g = game(id);
                     return (
-                      <article className="nominee glass" key={id}>
+                      <article className="nominee panel" key={id}>
                         {g && <img src={g.hero || g.cover} alt="" />}
                         <strong>{g?.title}</strong>
                         <button
@@ -842,7 +780,7 @@ export default function Podium({
                   </button>
                 </form>
                 <button
-                  className="button gold-button"
+                  className="button primary"
                   onClick={() => transitionStep("evaluation")}
                 >
                   Değerlendirmeye geç
@@ -850,11 +788,25 @@ export default function Podium({
                 </button>
               </>
             )}
-            {step === "evaluation" && (
+            {(step === "evaluation" || step === "decision") &&
+              !category.nominees.length &&
+              !category.winner && (
+                <section className="empty-state">
+                  <h3>Önce bir aday seç</h3>
+                  <p>Değerlendirmek istediğin oyunları bu kategoriye ekle.</p>
+                  <button
+                    className="button primary"
+                    onClick={() => transitionStep("nomination")}
+                  >
+                    Adaylara dön
+                  </button>
+                </section>
+              )}
+            {step === "evaluation" && category.nominees.length > 0 && (
               <>
                 <p className="muted">
-                  Kriterler isteğe bağlı. Ağırlıklı puan = puan × ağırlık
-                  toplamı / ağırlık toplamı. Puanlar kazananı otomatik seçmez.
+                  Kriterler isteğe bağlı. Puanlar kararına yardımcı olur.
+                  Kazananı sen seçersin.
                 </p>
                 {category.criteria.map((r) => (
                   <div className="setting-row" key={r.id}>
@@ -925,8 +877,16 @@ export default function Podium({
                   </button>
                 </form>
                 {category.nominees.map((id) => (
-                  <div className="info-card glass" key={id}>
+                  <div className="info-card panel evaluation-game" key={id}>
                     <h3>
+                      {game(id)?.cover && (
+                        <img
+                          width="48"
+                          height="68"
+                          src={game(id)?.cover}
+                          alt=""
+                        />
+                      )}
                       {game(id)?.title}
                       <span className="muted">
                         {" "}
@@ -998,7 +958,7 @@ export default function Podium({
                   />
                 </label>
                 <button
-                  className="button gold-button"
+                  className="button primary"
                   onClick={() => transitionStep("decision")}
                 >
                   Kararımı ver
@@ -1007,6 +967,7 @@ export default function Podium({
               </>
             )}
             {step === "decision" &&
+              (category.nominees.length > 0 || !!category.winner) &&
               (category.winner ? (
                 <div className="info-card glass">
                   <LockKeyhole />
@@ -1178,7 +1139,7 @@ export default function Podium({
                 onChange={(e) => setBestReason(e.target.value)}
               />
             </label>
-            <button className="button gold-button" disabled={!bestGame}>
+            <button className="button primary" disabled={!bestGame}>
               <Crown size={18} />
               Seçimimi onayla
             </button>

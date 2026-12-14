@@ -10,7 +10,6 @@ import {
 import {
   ArrowDownWideNarrow,
   Check,
-  ChevronRight,
   Cloud,
   Disc3,
   Download,
@@ -42,26 +41,12 @@ import {
   type ShelfRow,
   type CollectionFilter,
 } from "@/lib/collection";
-import { OpticalSurface } from "./optical/surface";
-import { materials } from "@/lib/optical";
-import CrossfadeScene from "./optical/crossfade-scene";
-
 type Open = (game: Game, tab?: "overview" | "journal" | "ownership") => void;
 const decimal = new Intl.NumberFormat("tr-TR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
 const batchSize = 18;
-const summaryGlass = {
-  ...materials.Liquid,
-  radius: 22,
-  dispersion: 0,
-  bezel: 13,
-  strength: 20,
-  blur: 7,
-  tint: 0.18,
-};
-
 const GameTile = memo(function GameTile({
   row,
   open,
@@ -106,7 +91,7 @@ const GameTile = memo(function GameTile({
         ) : (
           <Gamepad2 size={28} />
         )}
-        <span className="cover-shine" />
+
         {entry.favorite && (
           <span className="vault-heart" aria-label="Favori">
             <Heart size={15} fill="currentColor" />
@@ -148,7 +133,10 @@ const GameTile = memo(function GameTile({
         }
         onClick={() => open(game, "ownership")}
       >
-        <span>{selected.platform || "Platform seç"}</span>
+        <span>
+          {selected.platform || "Platform seç"}
+          {selected.edition && " · " + selected.edition}
+        </span>
         <span>
           {ownershipLabels[selected.ownership]}
           {copies.length > 1 && <b> +{copies.length - 1}</b>}
@@ -222,13 +210,11 @@ export default function Collection({
   open,
   add,
   rank,
-  motion,
 }: {
   library: Library;
   open: Open;
   add: () => void;
   rank: () => void;
-  motion: boolean;
 }) {
   const [filters, setFilters] = useState(defaultFilters);
   const [list, setList] = useState(false),
@@ -252,9 +238,6 @@ export default function Collection({
     filters.q ||
     filters.score
   );
-  const featured =
-    matches.find((r) => r.entry.favorite) ?? matches[0] ?? rows[0];
-  const art = featured && displayGame(featured.entry.game, featured.entry);
   const stats = [
     { label: "Oyun", value: rows.length, icon: Layers3, id: "" },
     { label: "Fiziksel", value: counts.physical, icon: Disc3, id: "physical" },
@@ -268,51 +251,44 @@ export default function Collection({
   ];
   return (
     <section className="vault" aria-label="Koleksiyonum">
-      <div className="vault-head">
-        {art && (
-          <CrossfadeScene
-            src={art.hero || art.cover}
-            fallback={featured.entry.game.hero}
-            cover={art.cover}
-            className="vault-art"
-            motion={motion}
-          />
-        )}
-        <div className="vault-heading">
+      <div className="vault-heading">
+        <div>
           <h1>Koleksiyonum</h1>
+          <span>{rows.length} oyun</span>
+        </div>
+        {rows.length > 0 && (
           <button className="vault-add" onClick={add}>
             <Plus size={18} /> Oyun ekle
           </button>
-        </div>
-        <div className="vault-metrics">
-          <OpticalSurface material={summaryGlass} />
-          {stats.map(({ id, label, value, icon: Icon }) => (
-            <button
-              key={id}
-              aria-pressed={id ? filters.ownership === id : !filtered}
-              onClick={() =>
-                id
-                  ? update({ ownership: filters.ownership === id ? "" : id })
-                  : reset()
-              }
-            >
-              <Icon size={18} />
-              <b>{value}</b>
-              <span>{label}</span>
-            </button>
-          ))}
+        )}
+      </div>
+      <div className="vault-metrics" role="group" aria-label="Koleksiyon özeti">
+        {stats.map(({ id, label, value, icon: Icon }) => (
           <button
-            aria-label="Ortalama puan, puanıma göre sırala"
-            aria-pressed={filters.sort === "rating"}
+            key={id}
+            aria-pressed={id ? filters.ownership === id : !filtered}
             onClick={() =>
-              update({ sort: filters.sort === "rating" ? "recent" : "rating" })
+              id
+                ? update({ ownership: filters.ownership === id ? "" : id })
+                : reset()
             }
           >
-            <Star size={18} fill="currentColor" />
-            <b>{average === null ? "—" : decimal.format(average)}</b>
-            <span>Ortalama</span>
+            <Icon size={18} />
+            <b>{value}</b>
+            <span>{label}</span>
           </button>
-        </div>
+        ))}
+        <button
+          aria-label="Ortalama puan, puanıma göre sırala"
+          aria-pressed={filters.sort === "rating"}
+          onClick={() =>
+            update({ sort: filters.sort === "rating" ? "recent" : "rating" })
+          }
+        >
+          <Star size={18} fill="currentColor" />
+          <b>{average === null ? "—" : decimal.format(average)}</b>
+          <span>Ortalama</span>
+        </button>
       </div>
       {rows.length > 0 && (
         <>
@@ -347,11 +323,11 @@ export default function Collection({
             })}
           </div>
           <div className="vault-bar">
-            <label className="vault-search">
+            <label className="field vault-search">
               <Search size={18} />
               <input
                 type="search"
-                placeholder="Koleksiyonunda ara"
+                placeholder="Oyun ara"
                 aria-label="Koleksiyonunda ara"
                 value={filters.q}
                 onChange={(e) => update({ q: e.target.value })}
@@ -388,10 +364,13 @@ export default function Collection({
             >
               {list ? <LayoutGrid size={18} /> : <List size={20} />}
             </button>
-            <button className="vault-tool vault-rank" onClick={rank}>
+            <button
+              aria-label="Sıralamam"
+              className="vault-tool vault-rank"
+              onClick={rank}
+            >
               <ListOrdered size={18} />
-              Sıralamam
-              <ChevronRight size={15} />
+              <span>Sıralamam</span>
             </button>
           </div>
           {advanced && (
@@ -445,7 +424,7 @@ export default function Collection({
               </button>
             </div>
           )}
-          <div className="vault-result">
+          <div className="vault-result" hidden={!filtered}>
             <span role="status">
               {matches.length} oyun
               {filters.ownership &&

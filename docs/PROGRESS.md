@@ -112,3 +112,35 @@ feature/ludex-revision-1-1, a840680 sonrası. Canlı 5b8f794 korunuyor. src/lib/
 - `podium.tsx`, `game-detail.tsx`, `collection.tsx`, `glass-light.ts` ve `lighting.css` ile sahne kadrajı, kategoriye uygun kupa, adımlar arası kaydırma, arka plan geçişi, camda yönlü ışık ve koleksiyon özetinde optik yüzey. Her karta sürekli çalışan bir filtre eklenmedi.
 - Yerel Chromium ekran görüntülerinde 390, 768, 1024, 1440 px Keşfet, Koleksiyon, oyun detayı, Podyum ve Best for Me karşılaştırıldı. Mobil ve masaüstü tören adımları da incelendi. Veriler test amaçlı. İlk Playwright koşusunda katalog puanı yüklenirken 5 saniyelik bekleme doldu (20/21). `tests/e2e/catalog-copy.spec.ts` artık katalog yanıtından sonra puanı kontrol ediyor.
 - Son tam koşu Playwright Chromium 21/21 geçti. npm test 27/27, typecheck, değişen kodda Prettier ve Next production build geçti. Sonraki adım Preview üzerinde gerçek telefonla kaydırma, parlaklık ve kontrast değerlendirmesi. Bu turda gerçek cihaz kare hızı ölçülmedi.
+
+### P0 Audit design baseline and pin independent references · 14 Aralık 2026
+
+Dal feature/ludex-revision-1-1, önceki güvenli kayıt 6956a00. docs/design/AUDIT.md, scripts/design-audit.cjs ve scripts/design-sources.sh. Referans sürümleri doğrulandı. 64 Chromium karesi alındı. Production ve servisler değişmedi. Sırada temel bileşen örneği var.
+
+### P1 Establish shared typography geometry and controls · 14 Aralık 2026
+
+Önceki c9da9ee. foundation.css ve korumalı /dev/foundation örneği, AGENTS.md, docs/design. Next build ve diyalog açma kontrolü geçti. Örnekte dar menü ikonlara çevrildi. Önceki renk, buton ve ağ fontu tanımları kaldırıldı. Ortak kabuk sırada.
+
+### P2 Keep one navigation order and viewport anchor across sections · 14 Aralık 2026
+
+Önceki 114e2d1. gamecol, FluidNav tüketicileri ve temel stiller. Bölüme göre değişen menü, çift arama ve eski sabitleme kuralları kaldırıldı. İlk testte kalan relative kuralı alt çubuğu sayfanın sonuna kaydırdı. Kaynak kural kaldırıldı, kalıcı konum ve odak testleri 5/5 geçti. Sırada vitrin ve raflar.
+
+### P3 Reframe discovery and remove per-cover optical filters · 14 Aralık 2026
+
+Önceki 6f1f306. gamecol ve composition. Raflardaki lens ve gereksiz tanıtım şeridi kaldırıldı. Yatay medyada portre yedeği artık oranını koruyor. Next build ve 3/3 keşif, katalog ve tablet testi geçti. Sırada koleksiyon ve oyun detayı.
+
+### P4 Compact inventory and keep game controls reachable in one dialog · 14 Aralık 2026
+
+Önceki f2aae1f. collection.tsx, game-detail.tsx ve ortak form kuralları. Koleksiyon vitrini ile özet merceği kaldırıldı. Platform ve baskı, filtreler ve kopya bağlantıları korundu. Yerleşik modalın odak koruması ve URL davranışı sebebiyle rota değişmedi. Oyun künyesi kontrollü zemin üzerinde. Build ve 12/12 Chromium testi geçti. İlk karşılaştırma sonrası arama satırı düzeltildi. Sırada Podyum.
+
+### P5 Place ceremony and permanent Best for Me inside the shared shell · 14 Aralık 2026
+
+Önceki 0a21181. podium.tsx ve tören stilleri. Sahne ve ilerleme üstte, ilk beş kategori ızgarada. Tümü ile tam ızgaraya ulaşılır. Aday yokken yönlendirme var. Örnek kazanan kaldırıldı. İlk kategori 390 px ölçümünde y=903 yerine 544. Build ve 11/11 Chromium testi geçti. Masaüstü kupası tam kadraja alındı. Sırada incelemeler.
+
+### P6 Give reviews a readable column and direct editing path · 14 Aralık 2026
+
+Önceki 91e7b6c. Reviews artık bağımsız bir içerik bileşeni. Tam sayfa atmosfer, büyük başlık ve tekrarlar kaldırıldı. Arşiv geçmişi, spoiler ve Topluluk korundu. Editör ve taslak testleri 4/4, Next build geçti. Sırada hareket ve malzeme kontrolü.
+
+### P7 Consolidate motion tokens and remove competing material rules · 14 Aralık 2026
+
+Önceki d4dd154. lighting.css kaldırıldı. Işık yalnızca ilgili sahnelerde, menü ölçümü gerçek düğmelere bağlı. Basış ve geçiş değerleri motion.ts üzerinden geliyor. Optik ve gezinme testleri 5/5. 180 kayıtlı yerel 390 px denemesinde 3 geçişte 0 yeni harita, kaydırma p95 yaklaşık 17 ms. Gerçek cihaz ölçümü yok. Sırada karşılaştırmalı kabul ve Preview denetimi.

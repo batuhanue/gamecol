@@ -49,9 +49,9 @@ test("fast retargeting, reduced motion and responsive lab", async ({
   await page.goto("/dev/optical-lab");
   const nav = page.getByRole("navigation", { name: "Optik test navigasyonu" });
   await nav.getByRole("button", { name: "Podyum" }).click();
-  await nav.getByRole("button", { name: "Günlük" }).click();
+  await nav.getByRole("button", { name: "İncelemeler" }).click();
   await nav.getByRole("button", { name: "Keşfet" }).click();
-  const target = nav.getByRole("button", { name: "Koleksiyon" });
+  const target = nav.getByRole("button", { name: "Koleksiyonum" });
   await target.click();
   await expect(target).toHaveAttribute("aria-current", "page");
   await expect
@@ -63,8 +63,8 @@ test("fast retargeting, reduced motion and responsive lab", async ({
     )
     .toBeLessThan(2);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await nav.getByRole("button", { name: "Günlük" }).click();
-  await expect(nav.getByRole("button", { name: "Günlük" })).toHaveAttribute(
+  await nav.getByRole("button", { name: "İncelemeler" }).click();
+  await expect(nav.getByRole("button", { name: "İncelemeler" })).toHaveAttribute(
     "aria-current",
     "page",
   );
@@ -81,7 +81,7 @@ test("app dock uses fluid active geometry and dialog returns focus without scrol
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Mobil gezinme" });
-  const collection = nav.getByRole("button", { name: "Koleksiyon" });
+  const collection = nav.getByRole("button", { name: "Koleksiyonum" });
   await collection.click();
   await expect(collection).toHaveAttribute("aria-current", "page");
   await expect

@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import "./foundation.css";
 import "./globals.css";
 import "./reference.css";
 import "./composition.css";
 import "./collection.css";
-import "./lighting.css";
+import { timing } from "@/lib/motion";
 export const metadata: Metadata = {
   title: "Ludex — Oyunlarının evi",
   description:
@@ -25,7 +26,20 @@ export default function RootLayout({
 }) {
   return (
     <html lang="tr">
-      <body>{children}</body>
+      <body
+        style={
+          {
+            "--press": timing.press + "ms",
+            "--micro": timing.micro + "ms",
+            "--lift": timing.focus + "ms",
+            "--sheet": timing.sheet + "ms",
+            "--scene-duration": timing.atmosphere + "ms",
+            "--reveal": timing.award + "ms",
+          } as React.CSSProperties
+        }
+      >
+        {children}
+      </body>
     </html>
   );
 }

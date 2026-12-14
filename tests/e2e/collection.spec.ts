@@ -25,7 +25,9 @@ test("Keşfet stays home and collection replaces rankings in mobile navigation",
     "page",
   );
   await expect(nav.getByLabel("Sıralamam")).toHaveCount(0);
-  await expect(nav.locator("button").nth(3)).toHaveAccessibleName("Koleksiyon");
+  await expect(nav.locator("button").nth(1)).toHaveAccessibleName(
+    "Koleksiyonum",
+  );
   await nav.getByLabel("Koleksiyon").click();
   await page
     .locator(".vault-metrics")

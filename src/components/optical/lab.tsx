@@ -264,7 +264,7 @@ export default function OpticalLab() {
                 active={active}
                 elasticity={m.elasticity}
               >
-                {["Keşfet", "Koleksiyon", "Podyum", "Günlük"].map((t) => (
+                {["Keşfet", "Koleksiyonum", "İncelemeler", "Podyum"].map((t) => (
                   <button
                     key={t}
                     aria-current={active === t ? "page" : undefined}

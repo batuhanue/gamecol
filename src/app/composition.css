@@ -1,140 +1,6 @@
 /* Vitrin — keep the masthead readable on bright artwork. */
-.view-discover .hero-scrim {
-  background:
-    linear-gradient(#060910a6, transparent 30%, transparent 61%, #10151e),
-    linear-gradient(90deg, #070b15e0, #090e1a72 38%, transparent 72%);
-}
-.view-discover .hero-art.portrait,
-.detail-sheet .detail-scene.portrait {
-  background-repeat: no-repeat;
-}
-.view-discover .hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11px;
-  line-height: 1.3;
-  letter-spacing: 0.04em;
-  color: white;
-  background: #16192073;
-  box-shadow: inset 0 1px 1px #fff2;
-  backdrop-filter: blur(12px);
-  border-radius: 32px;
-  padding: 6px 12px;
-}
-.view-discover .hero-selector {
-  margin: 0;
-}
-.view-discover .hero-description,
-.view-discover .hero-title h1,
-.continue-card h3 {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.view-discover .hero-title h1 {
-  line-height: 1.09;
-  text-wrap: balance;
-  font-size: clamp(36px, 4.8vw, 67px);
-  padding-bottom: 0.04em;
-}
-.view-discover .hero-title h1:has(.valhalla-wordmark) {
-  display: block;
-  overflow: visible;
-}
-.view-discover .hero-description {
-  font-size: clamp(14px, 1.14vw, 17px);
-  line-height: 1.48;
-  max-width: 40ch;
-  color: #f1f2f6;
-  text-shadow: 0 1px 6px #0008;
-}
-.view-discover .hero-genres {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  color: #ebecf4;
-  letter-spacing: 0.01em;
-}
-.catalog-rating {
-  background: #056844e6;
-  color: #d0ffe6;
-  padding: 3px 7px;
-  line-height: 1;
-  border-radius: 6px;
-  font-size: 13px;
-}
-.continue-section .continue-card {
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  aspect-ratio: 1.94;
-}
-.continue-section .continue-card > img {
-  mask-image: none;
-}
-.continue-section .continue-card > div {
-  margin: 0;
-  min-width: 0;
-}
-.live-rail .section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 0 13px;
-}
-.live-rail .section-heading h2 {
-  font-size: clamp(19px, 2vw, 28px);
-  letter-spacing: -0.035em;
-}
-.rail-controls {
-  display: flex;
-  gap: 7px;
-}
-.rail-controls .icon-button {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-}
-.live-rail + .live-rail {
-  margin-top: 30px;
-}
 .app.theme-dynamic:not(.view-podium) .ambient-shade {
   background: linear-gradient(145deg, #060a13cd, #0a0d168c 48%, #080a10ed);
-}
-.app .collection-controls .inline-search {
-  display: flex;
-  align-items: center;
-  flex-direction: row;
-  gap: 8px;
-  min-width: 0;
-}
-.inline-search input {
-  min-width: 0;
-}
-.detail-sheet .detail-cover::before {
-  content: none;
-}
-.detail-scene {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background-size: cover;
-  background-position: center 35%;
-  pointer-events: none;
-}
-.detail-sheet .detail-cover::after {
-  background:
-    linear-gradient(0deg, #101014, #100d1199 26%, transparent 62%, #090b134d),
-    linear-gradient(90deg, #0b09104a, transparent 65%);
-}
-.theme-dynamic .detail-sheet {
-  background:
-    linear-gradient(#101014 20%, #0e0d11ed 60%, #110f14bf),
-    var(--scene-image) center bottom / 100% auto no-repeat,
-    #101014;
 }
 .detail-sheet .overview-grid > * {
   min-width: 0;
@@ -143,7 +9,8 @@
   position: relative;
   overflow: hidden;
   min-height: 90px;
-  padding-right: 31%;
+  padding-right: 38%;
+  border-color: #eac38475;
   background: linear-gradient(115deg, #100e10, #251d16 60%, #976438);
 }
 .detail-sheet .award-mini {
@@ -155,17 +22,6 @@
   object-fit: cover;
   mask-image: linear-gradient(90deg, transparent, #000 35%);
 }
-.detail-sheet .tab-line button::after {
-  display: none;
-}
-.detail-sheet .detail-cover h1 {
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-.detail-sheet .detail-game-logo {
-  object-fit: contain;
-  object-position: bottom left;
-}
 @media (min-width: 768px) {
   .detail-sheet .overview-grid {
     grid-template-columns: minmax(0, 1fr) minmax(184px, 25%);
@@ -173,85 +29,18 @@
   }
 }
 /* Tören */
-.podium-title .laurel {
-  position: absolute;
-  top: 7%;
-  width: 17%;
-  max-height: 66%;
-  color: #daa265;
-  pointer-events: none;
-}
-.laurel.left {
-  left: -16%;
-}
-.laurel.right {
-  right: -16%;
-  transform: scaleX(-1);
-}
-.podium-world .ceremony-hero {
-  background: radial-gradient(ellipse at 73% 61%, #93562e48, transparent 67%);
-}
-.podium-world .ceremony-hero h1 {
-  background: linear-gradient(
-    #fffdf4 16%,
-    #e2b888 49%,
-    #fff2d7 56%,
-    #b47a48 96%
-  );
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 3px 8px #0b0907);
-}
-.podium-world .ceremony-year input {
-  color: #ebc997;
-  letter-spacing: 0.39em;
-  text-indent: 0.39em;
-  appearance: textfield;
-}
-.ceremony-year input::-webkit-inner-spin-button {
-  appearance: none;
-}
-.podium-world .ceremony-year input:focus {
-  outline: 1px solid currentColor;
-}
-.podium-world .ceremony-start.gold-button,
-.ceremony-sheet .button.gold-button:not(:disabled) {
-  min-height: 48px;
-  border: 1px solid #e8bc8587;
-  color: #fff9ee;
-  background: linear-gradient(
-    165deg,
-    #f0bd8194 0%,
-    #5d443493 26%,
-    #211d1de8 60%,
-    #9d6f45a3
-  );
-  box-shadow:
-    inset 0 1px 1px #fff9e199,
-    inset 0 -1px 7px #ffc69024,
-    0 8px 20px #1009007a;
-}
-.podium-world .ceremony-start {
-  width: clamp(195px, 17vw, 268px);
-  margin: 7px auto 0 3.8vw;
-}
-dialog.sheet.best-sheet {
-  background:
-    radial-gradient(ellipse at top, #612231, transparent 62%), #191016;
-}
 dialog.sheet.ceremony-dialog {
   background:
     radial-gradient(ellipse at 100% 18%, #53362375, transparent 50%),
     linear-gradient(145deg, #1a1717, #0c0d12 50%, #191314);
 }
-.ceremony-sheet .nominee.glass {
-  background: linear-gradient(110deg, #f0decb13, #e6d7c009 52%, #fdc78c1a);
+.ceremony-sheet .nominee {
   overflow: hidden;
 }
 .ceremony-sheet .winner-stage {
   padding: clamp(155px, 25vh, 250px) 15px 18px;
   gap: 10px;
-  background: radial-gradient(ellipse at 50% 72%, #764c293d, transparent 65%);
+  background: #0c0a0a;
 }
 .ceremony-sheet .winner-stage .winner-stage-bg {
   height: 58%;
@@ -267,192 +56,21 @@ dialog.sheet.ceremony-dialog {
   text-shadow: 0 1px 12px #000;
 }
 .ceremony-sheet .winner-stage .trophy-art {
-  height: clamp(140px, 21vh, 215px);
-  width: auto;
+  height: clamp(174px, 24svh, 280px);
+  width: 100%;
+  mask-image: radial-gradient(ellipse 52% 63%, black 60%, transparent);
   max-width: 100%;
   object-fit: contain;
 }
 .ceremony-sheet .winner-stage p:empty {
   display: none;
 }
-@media (min-width: 768px) and (max-width: 1119px) {
-  .podium-dashboard .podium-side {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-    gap: 15px;
-  }
-  .podium-side .ceremony-ring {
-    width: 104px;
-  }
-}
 @media (max-width: 767px) {
-  .view-discover .hero {
-    height: clamp(456px, 60svh, 555px);
-    padding-top: 82px;
-    padding-bottom: 55px;
-  }
-  .view-discover .hero-scrim {
-    background:
-      linear-gradient(
-        #060a14a3,
-        transparent 26%,
-        #090d1621 38%,
-        #0a101bba 66%,
-        #10151e
-      ),
-      linear-gradient(70deg, #080c184e, transparent 65%);
-  }
-  .view-discover .hero-art {
-    background-position: 55% 36%;
-  }
-  .view-discover .hero-art.panorama,
-  .detail-sheet .detail-scene.panorama {
-    bottom: 19%;
-    mask-image: linear-gradient(#000 57%, transparent);
-  }
-  .view-discover .hero-art.portrait,
-  .detail-sheet .detail-scene.portrait {
-    background-position: center 22%;
-    background-size: cover;
-    mask-image: linear-gradient(#000 49%, transparent 94%);
-  }
-  .view-discover .hero-copy {
-    max-width: 100%;
-    min-width: 0;
-  }
-  .view-discover .hero-title h1 {
-    font-size: clamp(29px, 8vw, 41px);
-  }
-  .view-discover .hero-title img {
-    max-width: 64vw;
-    max-height: 100px;
-  }
-  .view-discover .hero-title {
-    margin-top: 9px;
-  }
-  .view-discover .hero-description {
-    font-size: 13px;
-  }
-  .view-discover .hero-eyebrow {
-    font-size: 10px;
-  }
-  .continue-section .continue-grid {
-    grid-auto-columns: 57%;
-    gap: 11px;
-  }
-  .live-rail .section-heading {
-    margin-bottom: 8px;
-  }
-  .rail-controls .icon-button {
-    height: 40px;
-    width: 40px;
-  }
-  .app .inner-page {
-    padding-top: calc(86px + env(safe-area-inset-top));
-  }
-  .inner-page .page-heading :is(.eyebrow, p) {
-    display: none;
-  }
-  .inner-page .page-heading {
-    margin: 12px 0 17px;
-    gap: 12px;
-  }
-  .inner-page .page-heading h1 {
-    font-size: clamp(24px, 7.4vw, 36px);
-    margin: 0;
-  }
-  .app.view-podium .inner-page {
-    padding-top: calc(78px + env(safe-area-inset-top));
-  }
-  .podium-world .ceremony-hero {
-    margin-inline: -16px;
-    padding: 9px 0 0;
-  }
-  .podium-world .ceremony-hero p {
-    max-width: 180px;
-    margin: 7px auto 0;
-    line-height: 1.3;
-  }
-  .podium-world .podium-stage-art {
-    width: 100%;
-    height: clamp(205px, 28svh, 300px);
-    margin: -13px 0 -17px;
-  }
-  .podium-world .ceremony-start.gold-button {
-    width: 83%;
-    margin: 0 auto 12px;
-    min-height: 54px;
-  }
-  .podium-world .best-card h2 {
-    font-size: 20px;
-  }
-  .detail-sheet .detail-cover::after {
-    background: linear-gradient(
-      #100d1452,
-      transparent 31%,
-      transparent 48%,
-      #100c119c 72%,
-      #101014
-    );
-  }
-  .detail-sheet .detail-game-logo {
-    width: 55%;
-    max-height: 112px;
-  }
   .ceremony-sheet .winner-stage {
     margin-inline: -10px;
     border-radius: 0;
-    padding-top: 20vh;
+    padding-top: 20svh;
   }
-}
-@media (forced-colors: active) {
-  .podium-world .ceremony-hero h1 {
-    color: CanvasText;
-  }
-}
-.podium-world .podium-title > .eyebrow {
-  display: block;
-  text-align: center;
-  letter-spacing: 0.46em;
-  padding-left: 0.46em;
-}
-.podium-world .category-tile {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-.podium-world .category-tile .category-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: -1;
-  opacity: 0.46;
-  mask-image: linear-gradient(#000, transparent);
-}
-.podium-world .category-tile:nth-child(4n + 2):not(.first-category) {
-  background: radial-gradient(ellipse at top, #613e34a8, #201c1e 85%);
-}
-.podium-world .category-tile:nth-child(4n + 3):not(.first-category) {
-  background: radial-gradient(ellipse at top, #22455689, #171d20 85%);
-}
-.podium-side .ceremony-progress {
-  grid-column: auto;
-}
-.podium-world .ceremony-hero .podium-title {
-  justify-self: start;
-}
-.podium-world .ceremony-hero h1 {
-  font-size: clamp(47px, 4.8vw, 80px);
-}
-.podium-world .podium-stage-art {
-  mask-image: radial-gradient(
-    ellipse 64% 66% at 53% 51%,
-    #000 57%,
-    transparent
-  );
 }
 .ceremony-sheet .nominee strong {
   overflow-wrap: anywhere;
@@ -478,102 +96,7 @@ dialog.sheet.ceremony-dialog {
 .ceremony-sheet.step-reveal .winner-stage-bg {
   mask-image: linear-gradient(#000 42%, transparent 81%);
 }
-.view-discover .hero-title img {
-  filter: drop-shadow(0 2px 8px #0008);
-}
-.view-discover .hero-genres {
-  flex-wrap: wrap;
-  row-gap: 5px;
-  line-height: 1.3;
-}
-.view-discover .hero {
-  touch-action: pan-y pinch-zoom;
-}
-@media (min-width: 768px) {
-  .podium-world .ceremony-hero .podium-title {
-    margin-left: 2.1vw;
-  }
-  .podium-world .ceremony-start {
-    margin-left: 3.9vw;
-  }
-  .podium-world .ceremony-hero p {
-    font-size: clamp(16px, 1.25vw, 20px);
-  }
-  .podium-world .podium-stage-art {
-    width: 56%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .view-discover .hero-art.portrait,
-  .detail-sheet .detail-scene.portrait {
-    background-size: auto 135%;
-    background-position: 80% 32%;
-    mask-image: radial-gradient(
-      ellipse 22% 71% at 72% center,
-      black 45%,
-      transparent 100%
-    );
-  }
-}
-@media (min-width: 768px) and (max-width: 1119px) {
-  .app.view-podium .inner-page {
-    padding-top: 100px;
-  }
-  .podium-world .ceremony-hero h1 {
-    font-size: 5.7vw;
-  }
-  .podium-world .ceremony-hero {
-    min-height: 272px;
-  }
-  .podium-side .ceremony-progress {
-    gap: 6px;
-  }
-  .podium-side .ceremony-counts > span {
-    padding: 7px 0;
-  }
-}
 @media (max-width: 767px) {
-  .podium-world .ceremony-hero .podium-title {
-    justify-self: center;
-  }
-  .podium-world .ceremony-hero h1 {
-    font-size: clamp(35px, 11vw, 56px);
-  }
-  .podium-world .ceremony-hero {
-    background: radial-gradient(ellipse at 65% 65%, #99603c42, transparent 66%);
-  }
-  .podium-world .podium-stage-art {
-    mask-image: radial-gradient(ellipse at 50% 55%, black 43%, transparent 74%);
-  }
-  .podium-world .ceremony-progress > progress {
-    max-width: none;
-    width: 100%;
-  }
-  .podium-world .ceremony-progress .ceremony-ring {
-    margin: 0;
-  }
-  .podium-world .ceremony-progress .ceremony-ring strong {
-    font-family: inherit;
-  }
-  .podium-world .ceremony-progress .ceremony-ring small {
-    font-size: 10px;
-  }
-  .podium-world.podium-dashboard > .tab-line {
-    order: 1;
-    scrollbar-width: none;
-    gap: 0;
-    justify-content: space-between;
-  }
-  .podium-dashboard > .tab-line button {
-    padding-inline: 4px;
-  }
-  .podium-dashboard > .best-card.has-best-art > div {
-    max-width: 68%;
-    text-shadow: 0 2px 7px #18050a;
-  }
-  .podium-world .category-grid {
-    grid-auto-columns: minmax(78px, 23%);
-  }
   .ceremony-sheet .tab-line {
     justify-content: space-around;
   }
@@ -593,27 +116,8 @@ dialog.sheet.ceremony-dialog {
     display: flex;
     margin: auto;
   }
-  .detail-sheet .detail-cover {
-    height: clamp(350px, 53svh, 510px);
-  }
   .detail-sheet .detail-meta {
     font-size: 13px;
-  }
-  .detail-sheet .detail-genre .tag {
-    font-size: 12px;
-  }
-  .detail-sheet .detail-collection-button {
-    min-height: 56px;
-    font-size: 15px;
-  }
-  .detail-sheet .detail-score-strip {
-    padding-block: 18px;
-  }
-  .detail-sheet .detail-actions {
-    align-items: center;
-  }
-  .view-discover .hero-art.panorama {
-    bottom: 28%;
   }
 }
 
@@ -631,22 +135,10 @@ dialog.sheet.ceremony-dialog {
     background: rgb(255 255 255 / 0.13);
   }
 }
-.app .game-shelf .game-card,
-.app .rank-row,
-.app .journal-card {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 250px;
-}
 .app .rank-row {
+  content-visibility: auto;
+
   contain-intrinsic-block-size: auto 84px;
-}
-.app .journal-card {
-  contain-intrinsic-block-size: auto 356px;
-}
-@media (hover: none) {
-  .app .cover-button:hover > img {
-    transform: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .app.theme-dynamic:not(.view-podium) .ambient-art {
@@ -655,4 +147,566 @@ dialog.sheet.ceremony-dialog {
 }
 .app.theme-dynamic:not(.view-podium) .ambient-art.scene-no-motion {
   animation: none !important;
+}
+/* Discovery. A single scrim protects the copy while the right side carries the scene. */
+.hero {
+  mask-image: linear-gradient(black calc(100% - 40px), transparent);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(378px, 52svh, 600px);
+  padding: calc(var(--bar) + env(safe-area-inset-top) + var(--s-xs))
+    var(--gutter) var(--s-3xl);
+  background: var(--canvas);
+}
+.hero-art,
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero-art {
+  background: center 38% / cover no-repeat;
+}
+.hero-art.portrait {
+  background-size: contain;
+  background-position: 80% center;
+}
+.hero-scrim {
+  background:
+    linear-gradient(90deg, #090c13ed, #0a0e1769 45%, transparent 84%),
+    linear-gradient(#080a128f, transparent 35%, transparent 68%, var(--canvas));
+}
+.hero-copy {
+  max-width: min(44%, 500px);
+  display: grid;
+  gap: var(--s-xs);
+  text-shadow: 0 1px 5px #0009;
+}
+.hero-eyebrow,
+.hero-genres {
+  font-size: var(--meta);
+  color: #eceef3;
+  font-weight: 500;
+}
+.hero-title h1:has(.valhalla-wordmark) {
+  display: block;
+}
+.hero-title h1 {
+  font:
+    500 var(--display) / 1.12 Georgia,
+    serif;
+  letter-spacing: -0.02em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.hero-title img {
+  width: auto;
+  max-width: min(100%, 310px);
+  height: auto;
+  max-height: clamp(70px, 11svh, 126px);
+  object-fit: contain;
+  object-position: left center;
+  filter: drop-shadow(0 2px 6px #0007);
+}
+.valhalla-wordmark {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1;
+}
+.valhalla-wordmark small,
+.valhalla-wordmark strong {
+  display: block;
+  font-weight: 500;
+  font-size: 0.65em;
+  letter-spacing: 0.2em;
+}
+.hero-genres {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.hero-genres span {
+  margin-inline: var(--s-xs);
+}
+.catalog-rating {
+  color: var(--gold);
+  margin-left: var(--s-xs);
+  font-variant-numeric: tabular-nums;
+}
+.catalog-rating:before {
+  content: "★ ";
+  font-size: 1em;
+}
+.hero-description {
+  font-size: var(--callout);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.45;
+  max-width: 43ch;
+}
+.hero-actions,
+.section-heading,
+.rail-controls,
+.shelf-arrows,
+.shelf-toolbar,
+.mood-chips {
+  display: flex;
+  align-items: center;
+  gap: var(--s-xs);
+}
+.hero-actions {
+  margin-top: var(--s-xs);
+}
+.hero-actions .hero-save {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+}
+.hero-selector {
+  display: flex;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 100%;
+}
+.hero-selector button {
+  width: 30px;
+  min-height: var(--hit);
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.hero-selector button span {
+  background: #ffffff80;
+  border-radius: var(--pill);
+  width: 6px;
+  height: 6px;
+  transition: transform var(--micro);
+}
+.hero-selector button.selected span {
+  background: white;
+  width: 20px;
+}
+.discovery-body {
+  position: relative;
+  padding: 0 var(--gutter);
+  display: grid;
+  gap: var(--s-xl);
+  grid-template-columns: minmax(0, 1fr);
+}
+.section-heading,
+.shelf-toolbar {
+  justify-content: space-between;
+  min-height: var(--hit);
+  margin-bottom: var(--s-xs);
+}
+.section-heading h2 {
+  font-size: var(--section);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+}
+.section-heading .text-button {
+  min-height: var(--hit);
+  font-size: var(--meta);
+  color: var(--muted);
+}
+.continue-grid,
+.game-shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 7 * var(--gap)) / 8);
+  gap: var(--gap);
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--s-xs);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+  padding: var(--s-xs);
+  margin: calc(-1 * var(--s-xs));
+}
+.continue-grid {
+  grid-auto-columns: calc((100% - 4 * var(--gap)) / 5);
+}
+.continue-card,
+.cover-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--r-media);
+  background: var(--surface);
+  transition: transform var(--lift);
+  isolation: isolate;
+}
+.continue-card,
+.game-card {
+  scroll-snap-align: start;
+  min-width: 0;
+}
+.continue-card {
+  aspect-ratio: 1.94;
+  text-align: left;
+  align-items: end;
+}
+.continue-card > img,
+.cover-button > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.continue-card > div {
+  width: 100%;
+  padding: var(--s-sm);
+  background: #070b128c;
+  min-width: 0;
+  display: grid;
+  gap: var(--s-xs);
+}
+.continue-card h3 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.continue-logo {
+  height: 34px;
+  max-width: 64%;
+  object-fit: contain;
+  object-position: left;
+}
+.continue-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--callout);
+}
+.continue-progress progress {
+  height: 5px;
+  width: 60%;
+  accent-color: white;
+}
+.cover-button {
+  aspect-ratio: 2/3;
+}
+.cover-open {
+  display: none;
+}
+.score-badge,
+.favorite-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2xs);
+  position: absolute;
+  top: var(--s-xs);
+  right: var(--s-xs);
+  padding: 4px 8px;
+  font-size: var(--caption);
+  background: #101216dc;
+  color: var(--gold);
+  border-radius: var(--r-field);
+}
+.favorite-badge {
+  left: var(--s-xs);
+  right: auto;
+  color: #ff9393;
+}
+.card-caption {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--s-2xs);
+  padding-top: var(--s-xs);
+}
+.card-caption > div {
+  min-width: 0;
+}
+.card-caption h3 {
+  font-size: var(--callout);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.card-caption p {
+  font-size: var(--meta);
+  color: var(--muted);
+}
+.quick-add {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.mood-chips {
+  overflow: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.mood-chips button {
+  white-space: nowrap;
+  min-height: var(--hit);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.cover-button, .continue-card):hover {
+    transform: translateY(-2px) scale(1.015);
+  }
+}
+@media (max-width: 1279px) {
+  .game-shelf {
+    grid-auto-columns: calc((100% - 5 * var(--gap)) / 6);
+  }
+  .continue-grid {
+    grid-auto-columns: calc((100% - 3 * var(--gap)) / 4);
+  }
+}
+@media (max-width: 959px) {
+  .game-shelf {
+    grid-auto-columns: calc((100% - 3 * var(--gap)) / 4);
+  }
+  .continue-grid {
+    grid-auto-columns: calc((100% - 2 * var(--gap)) / 3);
+  }
+}
+@media (max-width: 767px) {
+  .hero {
+    min-height: clamp(332px, 49svh, 420px);
+    padding-block: calc(var(--bar) + env(safe-area-inset-top) + var(--s-xl))
+      var(--s-3xl);
+    align-items: end;
+  }
+  .hero-art {
+    background-position: 66% center;
+  }
+  .hero-scrim {
+    background:
+      linear-gradient(#090b1499, transparent 29%, #0a101b99 58%, var(--canvas)),
+      linear-gradient(65deg, #0b0e1dab, transparent 72%);
+  }
+  .hero-copy {
+    max-width: min(90%, 360px);
+    gap: var(--s-2xs);
+  }
+  .hero-title img {
+    max-width: 70%;
+    max-height: 76px;
+  }
+  .hero-title h1 {
+    font-size: 1.875rem;
+    -webkit-line-clamp: 2;
+  }
+  .hero-description {
+    font-size: 0.875rem;
+  }
+  .continue-grid {
+    grid-auto-columns: clamp(176px, 56vw, 230px);
+  }
+  .game-shelf {
+    grid-auto-columns: clamp(132px, 37vw, 175px);
+  }
+  .shelf-arrows {
+    display: none;
+  }
+  .discovery-body {
+    gap: var(--s-md);
+  }
+}
+/* Reading and writing. Line length, not art, sets the column width. */
+.reviews {
+  display: grid;
+  gap: var(--s-lg);
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 62rem;
+}
+.review-heading,
+.review-meta,
+.review-meta span {
+  display: flex;
+  align-items: center;
+  gap: var(--s-xs);
+  flex-wrap: wrap;
+}
+.review-heading {
+  justify-content: space-between;
+}
+.journal-grid {
+  max-width: 54rem;
+}
+.journal-card {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--s-sm) var(--s-lg);
+  padding-block: var(--s-xl);
+  border-top: 1px solid var(--divider);
+}
+.journal-image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  grid-row: 1/3;
+  aspect-ratio: 2/3;
+  border-radius: var(--r-media);
+  overflow: hidden;
+  background: var(--surface);
+}
+.journal-image img:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.journal-image img[hidden] {
+  display: none;
+}
+.journal-body {
+  grid-column: 2;
+  max-width: 68ch;
+  min-width: 0;
+}
+.journal-body p {
+  white-space: pre-wrap;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.journal-body .button.tertiary {
+  padding-inline: 0;
+  color: var(--muted);
+  margin-top: var(--s-xs);
+}
+.review-meta {
+  font-size: var(--meta);
+  color: var(--muted);
+  margin-bottom: var(--s-xs);
+  column-gap: var(--s-md);
+}
+.review-meta svg {
+  color: var(--gold);
+}
+.review-picker button {
+  display: block;
+  text-align: left;
+  border-bottom: 1px solid var(--divider);
+  width: 100%;
+  min-height: var(--hit);
+  overflow-wrap: anywhere;
+}
+.review-empty {
+  display: grid;
+  gap: var(--s-sm);
+  padding-block: var(--s-2xl);
+  color: var(--muted);
+}
+.review-empty h2 {
+  color: var(--ink);
+}
+@media (max-width: 767px) {
+  .journal-card {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: var(--s-md);
+    align-items: center;
+  }
+  .journal-image {
+    grid-row: 1;
+  }
+  .journal-body {
+    grid-column: 1/-1;
+  }
+  .review-heading .button {
+    font-size: var(--meta);
+    padding-inline: var(--s-sm);
+  }
+}
+.detail-sheet .award-mini.category,
+.trophy-art.category {
+  filter: saturate(0.16) brightness(1.1);
+}
+.detail-sheet progress {
+  border: 0;
+  appearance: none;
+  height: 9px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff2;
+}
+.detail-sheet progress::-webkit-progress-bar {
+  background: #ffffff12;
+}
+.detail-sheet progress::-webkit-progress-value {
+  background: linear-gradient(135deg, #ffeec6, #c89254 60%, #ffe7ad);
+  border-radius: 10px;
+}
+.detail-sheet progress::-moz-progress-bar {
+  background: #fbd7a2;
+}
+.best-sheet .best-dialog .trophy-art {
+  width: 100%;
+  height: auto;
+  display: block;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  margin-bottom: 12px;
+  mask-image: radial-gradient(ellipse 51% 51%, black 76%, transparent);
+}
+.best-sheet .best-dialog h2 {
+  font:
+    500 36px/1.08 Georgia,
+    serif;
+  color: #ffe9d8;
+}
+dialog.sheet.best-sheet {
+  background:
+    radial-gradient(ellipse at 60% 22%, #671b29 0%, transparent 55%), #160e13;
+}
+.ceremony-sheet .winner-label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: center;
+  color: #fff0c5;
+}
+.winner-label:before,
+.winner-label:after {
+  content: "";
+  width: 48px;
+  height: 1px;
+  background: currentColor;
+}
+@media (max-width: 767px) {
+  .ceremony-sheet.step-reveal .winner-stage {
+    padding-top: 20svh;
+  }
+  .ceremony-sheet.step-reveal > h2 {
+    margin: 10px auto 14px;
+    font-size: 26px;
+  }
+  .ceremony-sheet.step-reveal .winner-stage h2 {
+    font-size: clamp(22px, 6.3vw, 30px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app:not(.reduce-motion) .step-reveal .winner-stage .trophy-art {
+    animation: trophy-entry var(--reveal) cubic-bezier(0.19, 0.82, 0.28, 1) both;
+  }
+  @keyframes trophy-entry {
+    from {
+      opacity: 0;
+      transform: translateY(17px) scale(0.97);
+    }
+  }
 }

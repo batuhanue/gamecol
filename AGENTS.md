@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Ludex UI
+
+Before UI edits read docs/design/CONSTITUTION.md, FOUNDATION.md and DECISIONS.md. Check the relevant HIG and pinned references linked there. Inspect the existing component and its responsive states. Justify new tokens. Change the owner of a rule instead of stacking overrides. Preserve storage, authentication, archive data and existing actions. Follow docs/design/QUALITY-GATES.md. Supply comparable before/after evidence, test results and a Preview link in the handoff. Never promote without explicit approval.

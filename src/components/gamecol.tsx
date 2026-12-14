@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Cloud,
-  Compass,
   Gamepad2,
   Grid2X2,
   Heart,
@@ -47,20 +46,20 @@ import GameDetail from "./game-detail";
 import Collection from "./collection";
 import Settings, { Appearance } from "./settings";
 import Podium from "./podium";
-import Community from "./community";
+import Reviews from "./reviews";
 import Dialog from "./dialog";
 import { FluidNav } from "./optical/fluid-nav";
-import CardGlass from "./optical/card-glass";
+
 import CrossfadeScene from "./optical/crossfade-scene";
 import { useGlassLight } from "./optical/glass-light";
 type Page = "discover" | "collection" | "podium" | "journal" | "ranking";
 const previewHero = catalog.find((g) => g.id === "demo-valhalla") ?? catalog[0];
 const navigation = [
-  { id: "discover" as Page, label: "Keşfet", icon: Compass },
-  { id: "journal" as Page, label: "Günlük", icon: BookOpen },
-  { id: "collection" as Page, label: "Koleksiyon", icon: Layers3 },
-  { id: "podium" as Page, label: "Podyum", icon: Trophy },
-];
+  { id: "discover", label: "Keşfet", icon: House },
+  { id: "collection", label: "Koleksiyonum", icon: Layers3 },
+  { id: "journal", label: "İncelemeler", icon: BookOpen },
+  { id: "podium", label: "Podyum", icon: Trophy },
+] as const;
 function Art({
   src,
   alt,
@@ -115,9 +114,9 @@ function Cover({
         aria-label={`${game.title} ayrıntıları`}
       >
         <Art src={displayGame(game, entry).cover} alt={game.title} />
-        <span className="cover-shine" />
+
         {entry?.rating !== null && entry?.rating !== undefined && (
-          <span className="score-badge glass">
+          <span className="score-badge">
             <Star size={11} fill="currentColor" />
             {entry.rating.toFixed(1)}
           </span>
@@ -232,7 +231,6 @@ function Rail({
   );
 }
 export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
-  const [community, setCommunity] = useState(false);
   const store = useLibrary(liveOnly);
   const { library, mode } = store;
   const live = mode === "cloud" || (liveOnly && !!store.identity);
@@ -265,8 +263,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   const [filter, setFilter] = useState("all"),
     [detailTab, setDetailTab] = useState<"overview" | "journal" | "ownership">(
       "overview",
-    ),
-    [journalSpoilers, setJournalSpoilers] = useState<string[]>([]);
+    );
   const searchInput = useRef<HTMLInputElement>(null),
     shelf = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -536,9 +533,6 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     label: string,
     close: () => void = () => {},
   ) {
-    const tabs = ["discover", "journal", "podium", "collection"].map(
-      (id) => navigation.find((n) => n.id === id)!,
-    );
     return (
       <FluidNav
         className={className}
@@ -546,7 +540,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         active={active}
         motion={appearance.motion}
       >
-        {tabs.map(({ id, label: tabLabel, icon: Icon }) => (
+        {navigation.map(({ id, label: tabLabel, icon: Icon }) => (
           <button
             key={id}
             aria-label={tabLabel}
@@ -556,7 +550,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
               navigate(id);
             }}
           >
-            {id === "discover" ? <House size={21} /> : <Icon size={21} />}
+            <Icon size={21} />
           </button>
         ))}
         <button
@@ -699,10 +693,10 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       <a className="skip-link" href="#main">
         İçeriğe geç
       </a>
-      <CardGlass />
+
       <div className="ambient-base" />
       {appearance.background === "dynamic" &&
-        (page !== "collection" || detail) &&
+        (page === "discover" || detail) &&
         shownAmbient && (
           <CrossfadeScene
             src={shownAmbient.hero || shownAmbient.cover}
@@ -713,74 +707,12 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           />
         )}
       <div className="ambient-shade" />
-      <svg className="filter-defs" aria-hidden="true">
-        <defs>
-          <filter
-            id="glass-refraction"
-            x="-10%"
-            y="-10%"
-            width="120%"
-            height="120%"
-            colorInterpolationFilters="sRGB"
-          >
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.009 0.012"
-              numOctaves="2"
-              seed="7"
-              result="noise"
-            />
-            <feGaussianBlur in="noise" stdDeviation="2" result="smooth" />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="smooth"
-              scale="13"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-      {page === "podium" && (
-        <aside className="podium-sidebar">
-          <button className="brand" onClick={() => navigate("discover")}>
-            <Gamepad2 size={25} /> Ludex
-          </button>
-          <nav aria-label="Podyum yan menüsü">
-            {[
-              ...navigation.filter((n) => n.id !== "journal"),
-              navigation.find((n) => n.id === "journal")!,
-            ].map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                aria-current={navPage === id ? "page" : undefined}
-                onClick={() => navigate(id)}
-              >
-                <Icon size={19} />
-                {id === "collection"
-                  ? "Koleksiyonum"
-                  : id === "journal"
-                    ? "İncelemeler"
-                    : label}
-              </button>
-            ))}
-          </nav>
-        </aside>
-      )}
       <header className="topbar">
         <button
           className="brand"
           onClick={() => navigate("discover")}
           aria-label="Ludex ana sayfa"
         >
-          <span className="brand-icon">
-            <span className="brand-quad" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-          </span>
           Ludex
         </button>
         <FluidNav
@@ -789,7 +721,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           active={navPage}
           motion={appearance.motion}
         >
-          {navigation.map(({ id, label, icon: Icon }) => (
+          {navigation.map(({ id, label }) => (
             <button
               key={id}
               className={navPage === id ? "active" : ""}
@@ -797,26 +729,10 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
               aria-current={navPage === id ? "page" : undefined}
               aria-label={label}
             >
-              <span>
-                {id === "collection"
-                  ? "Koleksiyonum"
-                  : id === "podium"
-                    ? "Ödüller"
-                    : id === "journal"
-                      ? "İncelemeler"
-                      : label}
-              </span>
+              {label}
             </button>
           ))}
         </FluidNav>
-        {page === "podium" && (
-          <button
-            className="podium-search button glass"
-            onClick={() => setSearchOpen(true)}
-          >
-            <Search size={20} /> Oyun, seri, yapımcı veya kategori ara…
-          </button>
-        )}
         <div className="top-actions">
           <button
             className="icon-button glass search-trigger"
@@ -837,7 +753,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             onClick={() => setSettings(true)}
             aria-label="Hesap ve ayarlar"
           >
-            {store.account?.[0]?.toUpperCase() || "B"}
+            {store.account?.[0]?.toUpperCase() || <UserRound size={18} />}
             <span />
           </button>
         </div>
@@ -887,7 +803,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                 <div className="hero-copy">
                   <span className="hero-eyebrow">
                     <span className="live-dot" />{" "}
-                    {live ? headline : "ÖRNEK KATALOG · OYUNLARININ EVİ"}
+                    {live ? headline : "Örnek katalog"}
                   </span>
                   <div className="hero-title">
                     {shownHero.logo ? (
@@ -926,10 +842,10 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                       aria-label="Oyunu keşfet"
                       onClick={() => openGame(hero)}
                     >
-                      <Play size={15} fill="currentColor" /> İncelemeyi Gör
+                      <Play size={15} fill="currentColor" /> Oyunu keşfet
                     </button>
                     <button
-                      className="button glass hero-save"
+                      className="icon-button hero-save"
                       aria-label={
                         entries.has(hero.id)
                           ? "Koleksiyonumda"
@@ -997,7 +913,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                   <div className="continue-grid">
                     {playing.slice(0, 5).map((e) => (
                       <button
-                        className="continue-card glass"
+                        className="continue-card"
                         key={e.game.id}
                         onClick={() => openGame(e.game)}
                         onMouseEnter={() => previewArt(e.game)}
@@ -1077,8 +993,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                 <>
                   <section>
                     <SectionTitle
-                      title="Bir sonraki dünyanı keşfet."
-                      eyebrow="RAFINDA YER AÇ"
+                      title="Öne çıkanlar"
                       action="Tüm oyunlar"
                       onAction={() => {
                         setQuery("");
@@ -1155,51 +1070,6 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                         ))}
                     </div>
                   </section>
-                  <section className="editorial-row">
-                    {!live && (
-                      <button
-                        className="editorial-card"
-                        onClick={() => openGame(catalog[8])}
-                        style={{ backgroundImage: `url("${catalog[8].hero}")` }}
-                      >
-                        <div>
-                          <span className="eyebrow">
-                            BİR ROTA DEĞİL, BİR MERAK
-                          </span>
-                          <h2>
-                            Biraz kaybolmaya
-                            <br />
-                            ne dersin?
-                          </h2>
-                          <p>Keşfetmenin kendisi ödül olduğunda.</p>
-                          <span className="button glass">
-                            Outer Wilds <ArrowUpRight size={16} />
-                          </span>
-                        </div>
-                      </button>
-                    )}
-                    <div className="personal-note glass">
-                      <BookOpen size={26} />
-                      <span className="eyebrow">
-                        OYUN BİTER. HİKÂYESİ KALIR.
-                      </span>
-                      <h2>
-                        Bir puandan
-                        <br /> çok daha fazlası.
-                      </h2>
-                      <p>
-                        Bir sahne, bir melodi, unutamadığın bir an.
-                        <br />
-                        Oyunların sende bıraktıklarını kaydet.
-                      </p>
-                      <button
-                        className="text-button"
-                        onClick={() => navigate("journal")}
-                      >
-                        Günlüğünü aç <ArrowRight size={17} />
-                      </button>
-                    </div>
-                  </section>
                 </>
               )}
             </div>
@@ -1211,7 +1081,6 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             open={openGame}
             add={() => setSearchOpen(true)}
             rank={() => navigate("ranking")}
-            motion={appearance.motion}
           />
         )}
         {page === "ranking" && (
@@ -1230,117 +1099,19 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             onChange={store.update}
             onOpen={openGame}
             rankingOnly={page === "ranking"}
-            demo={mode === "demo"}
             waitingForCloud={mode === "cloud" && store.dirty}
             renderDock={(close) =>
               renderDock("podium", "detail-dock", "Tören gezinme", close)
             }
           />
         )}
-        {page === "journal" && store.identity && (
-          <>
-            <div className="button-row social-tabs">
-              <button
-                className="button glass"
-                aria-pressed={!community}
-                onClick={() => setCommunity(false)}
-              >
-                Günlüğüm
-              </button>
-              <button
-                className="button glass"
-                aria-pressed={community}
-                onClick={() => setCommunity(true)}
-              >
-                Topluluk
-              </button>
-            </div>
-            {community && (
-              <Community
-                uid={store.identity}
-                games={library.entries.map((e) => e.game.title)}
-              />
-            )}
-          </>
-        )}
-        {page === "journal" && !community && (
-          <>
-            <div className="page-heading">
-              <div>
-                <span className="eyebrow">GERİYE KALAN HİKÂYELER</span>
-                <h1>
-                  Oyun günlüğüm<span>.</span>
-                </h1>
-                <p>Deneyimlerin, kendi kelimelerinle.</p>
-              </div>
-              <button
-                className="button primary"
-                onClick={() => {
-                  navigate("collection");
-                  setFilter("all");
-                }}
-              >
-                Bir inceleme yaz <Plus size={17} />
-              </button>
-            </div>
-            <div className="journal-grid">
-              {allEntries(library)
-                .filter((e) => e.review.trim())
-                .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-                .map((e) => (
-                  <article className="journal-card glass" key={e.game.id}>
-                    <button
-                      className="journal-image"
-                      onClick={() => openGame(e.game)}
-                    >
-                      <Art src={artworkFor(e.game).hero} alt={e.game.title} />
-                    </button>
-                    <div className="journal-body">
-                      <span className="eyebrow">
-                        {new Date(e.updatedAt).toLocaleDateString("tr-TR", {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        })}
-                      </span>
-                      <h2>{e.game.title}</h2>
-                      <div className="review-meta">
-                        <span>
-                          <Star size={16} />
-                          {e.rating ?? "—"} / 10
-                        </span>
-                        <span>{statusLabels[e.status]}</span>
-                      </div>
-                      {e.spoiler && !journalSpoilers.includes(e.game.id) ? (
-                        <button
-                          className="spoiler-button glass"
-                          onClick={() =>
-                            setJournalSpoilers([...journalSpoilers, e.game.id])
-                          }
-                        >
-                          Spoiler içeriyor · İncelemeyi göster
-                        </button>
-                      ) : (
-                        <p className="review-text">{e.review}</p>
-                      )}
-                      <button
-                        className="text-button"
-                        onClick={() => openGame(e.game)}
-                      >
-                        İncelemeyi düzenle <ArrowUpRight size={15} />
-                      </button>
-                    </div>
-                  </article>
-                ))}
-            </div>
-            {allEntries(library).every((e) => !e.review.trim()) && (
-              <div className="empty-state">
-                <BookOpen size={40} />
-                <h3>İlk sayfa seni bekliyor.</h3>
-                <p>Bir oyunu aç, Deneyimim sekmesinde kendi incelemeni yaz.</p>
-              </div>
-            )}
-          </>
+        {page === "journal" && (
+          <Reviews
+            identity={store.identity}
+            library={library}
+            open={openGame}
+            find={() => setSearchOpen(true)}
+          />
         )}
         <footer className="footer">
           <span className="footer-brand">Ludex</span>
@@ -1380,6 +1151,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         <GameDetail
           key={detail.id}
           initialTab={detailTab}
+          writing={page === "journal" && detailTab === "journal"}
           game={detail}
           motion={appearance.motion}
           suggestion={accent}

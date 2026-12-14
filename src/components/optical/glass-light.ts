@@ -24,47 +24,37 @@ export function useGlassLight(motion: boolean) {
       clearTimeout(timer);
       idle();
     };
-    if (!motion || matchMedia("(prefers-reduced-motion: reduce)").matches)
-      return stop;
+    if (!motion) return stop;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0,
       target: HTMLElement | null = null,
-      x = 0,
-      y = 0;
+      x = 0;
     const paint = () => {
       frame = 0;
-      if (!target) return;
+      if (!target?.isConnected || reduce.matches) return;
       const r = target.getBoundingClientRect();
-      target.style.setProperty("--pointer-x", `${x - r.left}px`);
-      target.style.setProperty("--pointer-y", `${y - r.top}px`);
       target.style.setProperty(
         "--optic-x",
-        `${((x - r.left) / (r.width || 1)) * 100}%`,
+        Math.round((100 * (x - r.left)) / Math.max(1, r.width)) + "%",
       );
     };
     const move = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
-      target = (event.target as HTMLElement).closest<HTMLElement>(
-        ".glass,.optical-nav,.button,.vault-metrics,.vault-rating",
-      );
+      if (
+        reduce.matches ||
+        !(event.target instanceof Element) ||
+        (event.pointerType === "touch" && event.type === "pointermove")
+      )
+        return;
+      target = event.target.closest<HTMLElement>(".optical-nav");
       x = event.clientX;
-      y = event.clientY;
       if (target && !frame) frame = requestAnimationFrame(paint);
     };
-    const press = (event: PointerEvent) => {
-      target = (event.target as HTMLElement).closest<HTMLElement>(
-        "button,.glass,.vault-metrics",
-      );
-      x = event.clientX;
-      y = event.clientY;
-      if (frame) cancelAnimationFrame(frame);
-      paint();
-    };
     document.addEventListener("pointermove", move, { passive: true });
-    document.addEventListener("pointerdown", press, { passive: true });
+    document.addEventListener("pointerdown", move, { passive: true });
     return () => {
       stop();
       document.removeEventListener("pointermove", move);
-      document.removeEventListener("pointerdown", press);
+      document.removeEventListener("pointerdown", move);
       if (frame) cancelAnimationFrame(frame);
     };
   }, [motion]);
