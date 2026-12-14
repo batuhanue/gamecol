@@ -124,3 +124,7 @@ Dal feature/ludex-revision-1-1, önceki güvenli kayıt 6956a00. docs/design/AUD
 ### P2 Keep one navigation order and viewport anchor across sections · 14 Aralık 2026
 
 Önceki 114e2d1. gamecol, FluidNav tüketicileri ve temel stiller. Bölüme göre değişen menü, çift arama ve eski sabitleme kuralları kaldırıldı. İlk testte kalan relative kuralı alt çubuğu sayfanın sonuna kaydırdı. Kaynak kural kaldırıldı, kalıcı konum ve odak testleri 5/5 geçti. Sırada vitrin ve raflar.
+
+### P3 Reframe discovery and remove per-cover optical filters · 14 Aralık 2026
+
+Önceki 6f1f306. gamecol ve composition. Raflardaki lens ve gereksiz tanıtım şeridi kaldırıldı. Yatay medyada portre yedeği artık oranını koruyor. Next build ve 3/3 keşif, katalog ve tablet testi geçti. Sırada koleksiyon ve oyun detayı.
