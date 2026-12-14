@@ -11,82 +11,7 @@
 .best-sheet {
   --reflection: #ffe0af;
 }
-.vault-metrics {
-  box-shadow:
-    var(--rim),
-    0 10px 24px #02040a4f;
-}
-.vault-metrics .optical-sheen {
-  background:
-    radial-gradient(
-      ellipse 26% 60% at var(--optic-x, 19%) -13%,
-      #fff6,
-      transparent
-    ),
-    radial-gradient(ellipse 28% 50% at 85% 119%, #f6d5aa42, transparent);
-}
-.app .detail-toolstrip .glass {
-  box-shadow:
-    var(--rim),
-    0 4px 16px #0002;
-}
-.vault-metrics {
-  position: relative;
-  border-color: #ece8f03d;
-  backdrop-filter: none;
-  background: linear-gradient(135deg, #e1e5ff12, #11121d45);
-}
-.vault-metrics .optical-tint {
-  background: linear-gradient(140deg, #191b2f75, #11141fc2 51%, #191b2494);
-}
-.vault-metrics button[aria-pressed="true"] {
-  box-shadow:
-    var(--rim),
-    0 0 18px #fdd6aa1a;
-  background: linear-gradient(145deg, #ffffff33, #ffffff0f 65%, #fad3a22e);
-}
-.vault-metrics button[aria-pressed="true"] svg,
-.vault-metrics button:last-of-type svg,
-.detail-score-strip svg {
-  filter: drop-shadow(0 0 6px #ffb65b91);
-}
-.vault-rating {
-  box-shadow:
-    var(--rim),
-    0 3px 7px #0004;
-}
-.vault-rating:has(svg[fill="currentColor"]) svg {
-  filter: drop-shadow(0 0 3px #ffbc61a6);
-}
-.vault-platforms button[aria-pressed="true"],
-.vault-add,
-.detail-sheet .tab-line button[aria-selected="true"] {
-  background: linear-gradient(155deg, #fff, #edeff4 48%, #c9cbd7);
-  box-shadow:
-    inset 0 2px 2px white,
-    0 3px 14px #0002,
-    0 0 13px #fffae526;
-}
-.detail-sheet .detail-game-logo {
-  filter: drop-shadow(0 2px 4px #03060ca8) drop-shadow(0 4px 22px #ffffff16);
-}
 /* Keep part of the game scene behind the score and action surfaces. */
-.theme-dynamic .detail-sheet.detail-mode-overview {
-  background:
-    linear-gradient(#100d1066, #100d10c7 52%, #100e12f5 93%),
-    var(--scene-image) center top/auto max(100%, 700px) no-repeat,
-    #101014;
-}
-.theme-dynamic .detail-mode-overview .detail-cover .detail-scene,
-.theme-dynamic .detail-mode-overview .detail-cover::after {
-  mask-image: linear-gradient(black 62%, transparent);
-}
-.detail-sheet.detail-mode-overview .detail-cover::after {
-  background:
-    linear-gradient(0deg, #100e12ed, #100c1194 21%, transparent 58%, #0708105e),
-    linear-gradient(90deg, #0b091053, transparent 61%);
-}
-.detail-sheet .detail-actions .detail-collection-button,
 .podium-world .ceremony-start.gold-button,
 .ceremony-sheet .button.gold-button:not(:disabled),
 .best-sheet .button.primary:not(:disabled) {
@@ -107,7 +32,6 @@
     inset 0 -2px 9px #ffb67826,
     0 6px 18px #0703035e;
 }
-.detail-sheet .detail-actions .detail-collection-button:before,
 .podium-world .ceremony-start:before,
 .ceremony-sheet .button.gold-button:not(:disabled):before,
 .best-sheet .button.primary:not(:disabled):before {
@@ -128,22 +52,11 @@
   );
   filter: drop-shadow(0 0 4px #ffb85b);
 }
-.detail-sheet .detail-collection-button {
-  backdrop-filter: blur(14px) saturate(1.55);
-}
-.detail-sheet .detail-score-strip.glass,
 .detail-stats > .info-card.glass,
 .detail-facts.glass {
   background:
     radial-gradient(ellipse 65% 120% at 14% -30%, #f6d2ad2d, transparent),
     linear-gradient(145deg, #261f22a3, #16141aa1 47%, #54383180);
-}
-.detail-stats .detail-score-strip {
-  background: transparent;
-}
-.detail-sheet .detail-score-strip b {
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(21px, 2vw, 26px);
 }
 .detail-sheet .detail-award {
   border-color: #eac38475;
@@ -383,17 +296,13 @@ dialog.sheet.best-sheet {
   }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .app .detail-sheet .detail-collection-button,
   .app .ceremony-start.gold-button,
-  .app .detail-sheet .detail-score-strip.glass,
   .app .detail-stats .info-card.glass {
     background: #302826;
     backdrop-filter: none !important;
   }
 }
-.opaque .detail-sheet .detail-collection-button,
 .opaque .ceremony-start.gold-button,
-.opaque .detail-sheet .detail-score-strip.glass,
 .opaque .detail-stats .info-card.glass {
   background: #302826;
   backdrop-filter: none !important;

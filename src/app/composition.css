@@ -1,7 +1,4 @@
 /* Vitrin — keep the masthead readable on bright artwork. */
-.detail-sheet .detail-scene.portrait {
-  background-repeat: no-repeat;
-}
 .app.theme-dynamic:not(.view-podium) .ambient-shade {
   background: linear-gradient(145deg, #060a13cd, #0a0d168c 48%, #080a10ed);
 }
@@ -14,28 +11,6 @@
 }
 .inline-search input {
   min-width: 0;
-}
-.detail-sheet .detail-cover::before {
-  content: none;
-}
-.detail-scene {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background-size: cover;
-  background-position: center 35%;
-  pointer-events: none;
-}
-.detail-sheet .detail-cover::after {
-  background:
-    linear-gradient(0deg, #101014, #100d1199 26%, transparent 62%, #090b134d),
-    linear-gradient(90deg, #0b09104a, transparent 65%);
-}
-.theme-dynamic .detail-sheet {
-  background:
-    linear-gradient(#101014 20%, #0e0d11ed 60%, #110f14bf),
-    var(--scene-image) center bottom / 100% auto no-repeat,
-    #101014;
 }
 .detail-sheet .overview-grid > * {
   min-width: 0;
@@ -55,17 +30,6 @@
   width: 36%;
   object-fit: cover;
   mask-image: linear-gradient(90deg, transparent, #000 35%);
-}
-.detail-sheet .tab-line button::after {
-  display: none;
-}
-.detail-sheet .detail-cover h1 {
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-.detail-sheet .detail-game-logo {
-  object-fit: contain;
-  object-position: bottom left;
 }
 @media (min-width: 768px) {
   .detail-sheet .overview-grid {
@@ -188,15 +152,6 @@ dialog.sheet.ceremony-dialog {
   }
 }
 @media (max-width: 767px) {
-  .detail-sheet .detail-scene.panorama {
-    bottom: 19%;
-    mask-image: linear-gradient(#000 57%, transparent);
-  }
-  .detail-sheet .detail-scene.portrait {
-    background-position: center 22%;
-    background-size: cover;
-    mask-image: linear-gradient(#000 49%, transparent 94%);
-  }
   .inner-page .page-heading :is(.eyebrow, p) {
     display: none;
   }
@@ -229,19 +184,6 @@ dialog.sheet.ceremony-dialog {
   }
   .podium-world .best-card h2 {
     font-size: 20px;
-  }
-  .detail-sheet .detail-cover::after {
-    background: linear-gradient(
-      #100d1452,
-      transparent 31%,
-      transparent 48%,
-      #100c119c 72%,
-      #101014
-    );
-  }
-  .detail-sheet .detail-game-logo {
-    width: 55%;
-    max-height: 112px;
   }
   .ceremony-sheet .winner-stage {
     margin-inline: -10px;
@@ -336,15 +278,6 @@ dialog.sheet.ceremony-dialog {
     height: 100%;
     object-fit: cover;
   }
-  .detail-sheet .detail-scene.portrait {
-    background-size: auto 135%;
-    background-position: 80% 32%;
-    mask-image: radial-gradient(
-      ellipse 22% 71% at 72% center,
-      black 45%,
-      transparent 100%
-    );
-  }
 }
 @media (min-width: 768px) and (max-width: 1119px) {
   .podium-world .ceremony-hero h1 {
@@ -421,24 +354,8 @@ dialog.sheet.ceremony-dialog {
     display: flex;
     margin: auto;
   }
-  .detail-sheet .detail-cover {
-    height: clamp(350px, 53svh, 510px);
-  }
   .detail-sheet .detail-meta {
     font-size: 13px;
-  }
-  .detail-sheet .detail-genre .tag {
-    font-size: 12px;
-  }
-  .detail-sheet .detail-collection-button {
-    min-height: 56px;
-    font-size: 15px;
-  }
-  .detail-sheet .detail-score-strip {
-    padding-block: 18px;
-  }
-  .detail-sheet .detail-actions {
-    align-items: center;
   }
 }
 
@@ -477,6 +394,7 @@ dialog.sheet.ceremony-dialog {
 }
 /* Discovery. A single scrim protects the copy while the right side carries the scene. */
 .hero {
+  mask-image: linear-gradient(black calc(100% - 40px), transparent);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -516,6 +434,9 @@ dialog.sheet.ceremony-dialog {
   font-size: var(--meta);
   color: #eceef3;
   font-weight: 500;
+}
+.hero-title h1:has(.valhalla-wordmark) {
+  display: block;
 }
 .hero-title h1 {
   font:
@@ -648,6 +569,7 @@ dialog.sheet.ceremony-dialog {
   grid-auto-columns: calc((100% - 7 * var(--gap)) / 8);
   gap: var(--gap);
   scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--s-xs);
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-inline: contain;

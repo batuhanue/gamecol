@@ -349,11 +349,6 @@ svg {
   margin: 0 9px;
   color: #6f8e99;
 }
-.collection-grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 30px 22px;
-}
 .collection-list {
   display: flex;
   flex-direction: column;
@@ -899,32 +894,6 @@ svg {
 .small {
   font-size: 11px;
 }
-.detail-cover {
-  height: 310px;
-  background-size: cover;
-  background-position: center;
-  position: relative;
-  padding: 170px 38px 30px;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-}
-.detail-cover:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(0deg, #1d333f, rgba(7, 21, 33, 0.1)),
-    linear-gradient(90deg, #0c202b88, transparent);
-  z-index: -1;
-}
-.detail-cover h1 {
-  font-size: 32px;
-  letter-spacing: -1px;
-  margin: 9px 0 13px;
-  line-height: 1.2;
-}
 .detail-meta {
   display: flex;
   align-items: center;
@@ -935,19 +904,6 @@ svg {
 }
 .detail-meta > span {
   color: #839da5;
-}
-.detail-content {
-  padding: 0 38px 28px;
-}
-.detail-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 10px;
-  flex-wrap: wrap;
-}
-.detail-actions .icon-button {
-  height: 46px;
-  width: 46px;
 }
 .liked {
   color: #e6a6b2;
@@ -1011,7 +967,7 @@ svg {
 .full {
   grid-column: 1/-1;
 }
-label {
+:where(label) {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1023,7 +979,7 @@ label > span {
   align-items: center;
   gap: 7px;
 }
-input:not([type="checkbox"]):not([type="range"]),
+:where(input:not([type="checkbox"]):not([type="range"])),
 select,
 textarea {
   width: 100%;
@@ -1037,7 +993,7 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #819fa8;
+  color: var(--muted);
   font-size: 12px;
 }
 select {
@@ -1392,10 +1348,6 @@ input[type="range"] {
   .collection-teaser p {
     font-size: 9px;
   }
-  .collection-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 26px 20px;
-  }
   .collection-stats span {
     font-size: 10px;
   }
@@ -1409,10 +1361,6 @@ input[type="range"] {
 @media (max-width: 959px) {
   .collection-teaser {
     display: none;
-  }
-  .collection-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 25px 18px;
   }
   .footer {
     margin-left: 30px;
@@ -1554,13 +1502,6 @@ input[type="range"] {
   .collection-controls > .icon-button {
     width: 37px;
     height: 37px;
-  }
-  .collection-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px 11px;
-  }
-  .collection-grid .cover-button {
-    border-radius: 11px;
   }
   .result-count {
     font-size: 9px;
@@ -1794,42 +1735,10 @@ input[type="range"] {
   .setting-row p {
     font-size: 10px;
   }
-  .detail-cover {
-    height: 245px;
-    padding: 100px 24px 25px;
-  }
-  .detail-cover h1 {
-    font-size: 26px;
-    line-height: 1.2;
-  }
   .detail-meta {
     font-size: 9px;
     gap: 6px;
     line-height: 1.6;
-  }
-  .detail-cover .eyebrow {
-    font-size: 7px;
-  }
-  .detail-content {
-    padding: 0 22px 24px;
-  }
-  .detail-actions {
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .detail-actions .button {
-    font-size: 10px;
-    padding: 12px 16px;
-    min-height: 42px;
-    gap: 7px;
-  }
-  .detail-actions .icon-button {
-    width: 42px;
-    height: 42px;
-  }
-  .detail-actions > a {
-    flex: 1;
-    min-width: 120px;
   }
   .overview-grid {
     grid-template-columns: 1fr;
@@ -1963,10 +1872,6 @@ input[type="range"] {
   }
 }
 @media (max-width: 374px) {
-  .collection-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 14px;
-  }
   .page-heading h1 {
     font-size: 29px;
   }
@@ -2472,8 +2377,7 @@ input[type="range"] {
   .archive-row .trophy-art {
     width: 60px;
   }
-}
-.detail-game-logo{display:block;object-fit:contain;object-position:left bottom;max-width:min(65%,390px);max-height:130px;margin:12px 0}.artwork-picker{display:grid;gap:16px}.artwork-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;max-height:440px;overflow:auto}.artwork-options button{display:grid;gap:8px;border:1px solid #ffffff22;border-radius:14px;overflow:hidden;padding:6px;background:#171a21}.artwork-options button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.artwork-options img{width:100%;height:100px;object-fit:contain;border-radius:9px;background:#121318}.artwork-options small{font-size:10px;color:#ccc}
+}.artwork-picker{display:grid;gap:16px}.artwork-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;max-height:440px;overflow:auto}.artwork-options button{display:grid;gap:8px;border:1px solid #ffffff22;border-radius:14px;overflow:hidden;padding:6px;background:#171a21}.artwork-options button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.artwork-options img{width:100%;height:100px;object-fit:contain;border-radius:9px;background:#121318}.artwork-options small{font-size:10px;color:#ccc}
 .copy-editor{display:grid;gap:20px}.copy-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px}.copy-editor .physical label{margin-top:10px}.copy-editor .physical-checks label{margin-top:0}.copy-editor .form-grid{margin-top:0}
 /* Optical Engine: independently composited backdrop layer. No blend or isolation on optical parents. */
 .optical-surface{position:absolute;inset:0;pointer-events:none;display:block;overflow:visible;--glass-tint:.12;--glass-specular:.4}.optical-defs{position:absolute;pointer-events:none}.optical-layer{position:absolute;inset:0;border-radius:inherit;pointer-events:none}.optical-refract{backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);overflow:hidden}.optical-tint{background:linear-gradient(160deg,rgba(255,255,255,calc(var(--glass-tint)*.7)),rgba(12,14,21,var(--glass-tint)) 42%,rgba(255,255,255,calc(var(--glass-tint)*.45)))}.optical-bevel{box-shadow:inset 0 1.2px 1px rgba(255,255,255,calc(var(--glass-specular)*.75)),inset 0 -1px 1px rgba(255,255,255,calc(var(--glass-specular)*.45)),inset 2px 0 4px rgba(255,255,255,calc(var(--glass-specular)*.12)),inset -2px 0 5px rgba(255,255,255,calc(var(--glass-specular)*.13))}.optical-sheen{background:radial-gradient(ellipse at var(--optic-x,24%) -12%,rgba(255,255,255,calc(var(--glass-specular)*.30)),transparent 58%)}.optical-nav::before,.optical-nav::after{display:none}.fluid-indicator{position:absolute;top:0;left:0;z-index:2;pointer-events:none;opacity:0;border-radius:24px;will-change:transform}.fluid-indicator .optical-tint{background:linear-gradient(135deg,#d4edee35,#bfceee12)}

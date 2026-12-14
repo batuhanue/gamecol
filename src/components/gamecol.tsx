@@ -1083,7 +1083,6 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             open={openGame}
             add={() => setSearchOpen(true)}
             rank={() => navigate("ranking")}
-            motion={appearance.motion}
           />
         )}
         {page === "ranking" && (

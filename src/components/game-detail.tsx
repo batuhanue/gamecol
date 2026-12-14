@@ -174,7 +174,7 @@ export default function GameDetail({
       <div className="detail-content">
         <div className="detail-actions">
           <button
-            className="button detail-collection-button"
+            className="button primary detail-collection-button"
             aria-label={
               entry && !archived
                 ? "Değişiklikleri kaydet"
@@ -222,12 +222,12 @@ export default function GameDetail({
               {(listedPlatforms.length ? listedPlatforms : game.platforms)
                 .slice(0, 5)
                 .map((platform) => (
-                  <span className="tag glass" key={platform}>
+                  <span className="tag" key={platform}>
                     {platform}
                   </span>
                 ))}
             </div>
-            <div className="detail-score-strip glass">
+            <div className="detail-score-strip panel">
               <div>
                 <Star size={19} fill="currentColor" />
                 <span>
@@ -270,7 +270,7 @@ export default function GameDetail({
               onClick={() => replaceTab(id)}
               aria-label={label}
             >
-              {id === "journal" ? "Notlar" : label}
+              {label}
             </button>
           ))}
         </div>

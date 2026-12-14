@@ -128,3 +128,7 @@ Dal feature/ludex-revision-1-1, önceki güvenli kayıt 6956a00. docs/design/AUD
 ### P3 Reframe discovery and remove per-cover optical filters · 14 Aralık 2026
 
 Önceki 6f1f306. gamecol ve composition. Raflardaki lens ve gereksiz tanıtım şeridi kaldırıldı. Yatay medyada portre yedeği artık oranını koruyor. Next build ve 3/3 keşif, katalog ve tablet testi geçti. Sırada koleksiyon ve oyun detayı.
+
+### P4 Compact inventory and keep game controls reachable in one dialog · 14 Aralık 2026
+
+Önceki f2aae1f. collection.tsx, game-detail.tsx ve ortak form kuralları. Koleksiyon vitrini ile özet merceği kaldırıldı. Platform ve baskı, filtreler ve kopya bağlantıları korundu. Yerleşik modalın odak koruması ve URL davranışı sebebiyle rota değişmedi. Oyun künyesi kontrollü zemin üzerinde. Build ve 12/12 Chromium testi geçti. İlk karşılaştırma sonrası arama satırı düzeltildi. Sırada Podyum.
