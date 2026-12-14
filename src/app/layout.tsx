@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "./foundation.css";
 import "./globals.css";
 import "./reference.css";
 import "./composition.css";

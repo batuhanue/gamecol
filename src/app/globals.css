@@ -1,28 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@400;500;600;650;700;750;800&display=swap");
-:root {
-  color-scheme: dark;
-  --ink: #f3f5f4;
-  --muted: #a4b0b8;
-  --mint: #d5eedf;
-  --radius: 24px;
-  --glass-bg: rgba(149, 180, 187, 0.075);
-  --glass-line: rgba(219, 241, 239, 0.2);
-}
 * {
   box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background: #101721;
-  color: var(--ink);
-  font-family:
-    "DM Sans",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-  font-size: 14px;
-  -webkit-font-smoothing: antialiased;
 }
 button,
 input,
@@ -71,27 +48,10 @@ h3,
 p {
   margin: 0;
 }
-h1,
-h2,
-h3 {
-  font-family: "Manrope", sans-serif;
-}
-h2 {
-  font-size: 27px;
-  letter-spacing: -1px;
-  font-weight: 650;
-}
-h3 {
-  font-size: 16px;
-  letter-spacing: -0.35px;
-  font-weight: 650;
-}
 svg {
   flex-shrink: 0;
 }
-p {
-  line-height: 1.7;
-}
+
 ::selection {
   background: #8ea998;
   color: #0e2019;
@@ -143,40 +103,6 @@ p {
 .theme-night .ambient-base {
   background:
     radial-gradient(ellipse at 70% 0%, #223345, transparent 70%), #111721;
-}
-.glass {
-  position: relative;
-  border: 1px solid var(--glass-line);
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.065),
-    rgba(180, 213, 217, 0.018) 42%,
-    rgba(193, 216, 236, 0.045)
-  );
-  backdrop-filter: blur(22px) saturate(1.45);
-  -webkit-backdrop-filter: blur(22px) saturate(1.45);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.025),
-    0 8px 28px rgba(0, 8, 15, 0.08);
-}
-.glass::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(
-    130deg,
-    rgba(239, 254, 255, 0.2),
-    transparent 19%,
-    transparent 75%,
-    rgba(164, 196, 232, 0.07)
-  );
-  opacity: 0.3;
-}
-.glass:hover {
-  border-color: rgba(223, 243, 241, 0.33);
 }
 .filter-defs {
   position: absolute;
@@ -253,24 +179,6 @@ p {
   display: flex;
   gap: 10px;
   align-items: center;
-}
-.icon-button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  transition:
-    background 0.2s,
-    transform 0.2s;
-}
-.icon-button:hover {
-  background-color: #ffffff12;
-}
-.icon-button:active,
-.button:active {
-  transform: scale(0.97);
 }
 .avatar {
   width: 43px;
@@ -399,35 +307,6 @@ p {
   display: flex;
   gap: 10px;
   margin-top: 25px;
-}
-.button {
-  padding: 13px 21px;
-  min-height: 46px;
-  border-radius: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition:
-    transform 0.2s,
-    background 0.2s,
-    border-color 0.2s;
-  line-height: 1.4;
-}
-.button.primary {
-  background: linear-gradient(140deg, #e1f2e8, #b9dcca);
-  color: #142e25;
-  box-shadow:
-    inset 0 1px 0 #fff9,
-    0 5px 20px #0002;
-  border: 1px solid #edfff780;
-}
-.button.primary:hover {
-  background: #e1f7eb;
-  box-shadow: 0 0 22px #cce9d522;
 }
 .hero-save {
   background-color: #aec9d016;
@@ -837,7 +716,7 @@ p {
   min-width: 0;
 }
 .card-caption h3 {
-  font-family: "DM Sans", sans-serif;
+  font-family: var(--system);
   font-size: 12px;
   font-weight: 550;
   line-height: 1.5;
@@ -1230,7 +1109,7 @@ p {
   gap: 22px;
 }
 .rank-number {
-  font-family: Manrope, sans-serif;
+  font-family: var(--system);
   font-size: 21px;
   color: #8da2ab;
   width: 32px;
@@ -3325,22 +3204,11 @@ input[type="range"] {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass {
-    background: #213843f5;
-    backdrop-filter: none;
-  }
   .sheet {
     background: #213440;
   }
 }
 @media (prefers-contrast: more) {
-  :root {
-    --muted: #cfdee3;
-    --glass-line: #c2dcd9;
-  }
-  .glass {
-    background-color: #172d39e8;
-  }
   .muted,
   .card-caption p,
   .result-count,
@@ -3349,30 +3217,11 @@ input[type="range"] {
   }
 }
 @supports not (backdrop-filter: blur(1px)) {
-  .glass {
-    background-color: #243c46;
-  }
   .sheet {
     background: #203540;
   }
 }
 /* Specular light follows the pointer without a React render loop. */
-.glass::after {
-  background:
-    radial-gradient(
-      190px circle at var(--pointer-x, 18%) var(--pointer-y, 0%),
-      rgba(224, 250, 249, 0.2),
-      transparent 75%
-    ),
-    linear-gradient(
-      130deg,
-      rgba(239, 254, 255, 0.15),
-      transparent 25%,
-      transparent 75%,
-      rgba(164, 196, 232, 0.07)
-    );
-  opacity: 0.6;
-}
 /* Ludex surfaces: optical controls, smoked panels, matte reading areas. */
 .optical-glass {
   backdrop-filter: blur(18px) saturate(150%);
@@ -3444,15 +3293,6 @@ input[type="range"] {
   width: 100%;
   max-height: 320px;
   filter: drop-shadow(0 15px 20px #0008);
-}
-.gold-button {
-  color: #211b11;
-  background: linear-gradient(135deg, #f1dfb9, #b7995c);
-  border: 1px solid #fff6;
-  box-shadow:
-    inset 0 1px #fff9,
-    0 4px 24px #b8955730;
-  min-height: 46px;
 }
 .ceremony-progress {
   padding: 25px;
@@ -3878,9 +3718,9 @@ input[type="range"] {
 .empty-live .hero-copy{display:grid;gap:20px;justify-items:start}
 .history-summary{padding:16px 0;margin:14px 0;border-block:1px solid #ffffff20}
 .history-summary p{font-size:13px;color:#dad9d1}
-.button,.icon-button,.quick-add{transition:transform 80ms ease,background-color 140ms ease,box-shadow 140ms ease}
+.quick-add{transition:transform 80ms ease,background-color 140ms ease,box-shadow 140ms ease}
 @media(pointer:fine) and (hover:hover){.cover-button:hover{transform:translateY(-3px) scale(1.025);transition:transform 220ms cubic-bezier(.2,.8,.2,1)}}
-.button:active,.icon-button:active,.quick-add:active{transform:scale(.97)}
+.quick-add:active{transform:scale(.97)}
 @media(min-width:768px){.hero{height:clamp(530px,64vh,660px);min-height:530px;padding-top:112px;padding-bottom:77px}}
 @media(max-width:767px){.hero{height:610px;padding-top:215px}.hero-art{background-size:auto 475px}.bottom-nav.optical-nav{background:none}}
 .reduce-motion .button:active,.reduce-motion .icon-button:active,.reduce-motion .quick-add:active{transform:none}

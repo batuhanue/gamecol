@@ -116,3 +116,7 @@ feature/ludex-revision-1-1, a840680 sonrası. Canlı 5b8f794 korunuyor. src/lib/
 ### P0 Audit design baseline and pin independent references · 14 Aralık 2026
 
 Dal feature/ludex-revision-1-1, önceki güvenli kayıt 6956a00. docs/design/AUDIT.md, scripts/design-audit.cjs ve scripts/design-sources.sh. Referans sürümleri doğrulandı. 64 Chromium karesi alındı. Production ve servisler değişmedi. Sırada temel bileşen örneği var.
+
+### P1 Establish shared typography geometry and controls · 14 Aralık 2026
+
+Önceki c9da9ee. foundation.css ve korumalı /dev/foundation örneği, AGENTS.md, docs/design. Next build ve diyalog açma kontrolü geçti. Örnekte dar menü ikonlara çevrildi. Önceki renk, buton ve ağ fontu tanımları kaldırıldı. Ortak kabuk sırada.

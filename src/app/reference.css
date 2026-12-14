@@ -1,10 +1,4 @@
 /* Layout and surface hierarchy from the approved Ludex reference screens. */
-:root {
-  --ludex-white: #f4f2f0;
-  --ludex-gold: #f2d49a;
-  --ludex-black: #101115;
-  --ludex-glass: #ffffff13;
-}
 
 .brand {
   font-size: 22px;
