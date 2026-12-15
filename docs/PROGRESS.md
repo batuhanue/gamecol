@@ -156,3 +156,7 @@ feature/ludex-revision-1-1 • Önceki f1f4a85. Neon ana dal anlık yedeği lude
 ### B Load versioned catalog details and edition data on demand · 15 Aralık 2026
 
 Önceki 8131b89. Arama özeti, detay ve vitrin ayrıldı. Aynı sorgular birleşiyor. Süreler ve doğrulanmış baskılar multiquery ile alınıyor. Çıkış kesinliği, türler ve kimlikler korunuyor. Eski hesap snapshot'ı daha yeni detayın önüne geçemiyor. 005 zaten ortak metadata üzerine yazmayı durdurmuş. Hesap bazlı JSON alanlarında migration gerekmiyor. Typecheck ve 31/31 Node testi geçti. Sırada ortak hızlı ekleme ve Preview katalog kontrolü.
+
+### B1 Use the release region field in expanded game queries · 15 Aralık 2026
+
+Önceki 1bead62. Preview gerçek katalog denemesinde süre servisi 9 gönderim döndürdü, detay ise özete düştü. Resmî release_date_regions şemasındaki region alanı kullanıldı. Typecheck ve iki katalog testi geçti. Yeniden canlı doğrulama sırada.

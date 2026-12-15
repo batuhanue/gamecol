@@ -13,6 +13,7 @@ test("partial release, multiple genres and platform sources remain distinct", ()
     release_dates: [
       {
         category: 3,
+        release_region: { region: "Europe" },
         date: 1704067200,
         platform: { id: 169, name: "Xbox Series X/S" },
       },
@@ -20,6 +21,7 @@ test("partial release, multiple genres and platform sources remain distinct", ()
   });
   assert.deepEqual(game.platforms, ["Xbox One", "Xbox Series X|S"]);
   assert.equal(game.genres?.length, 3);
+  assert.equal(game.releases?.[0].territory, "Europe");
   assert.equal(game.releaseDate, null);
   assert.equal(game.releaseLabel, "2024 · 1. çeyrek");
   assert.equal(timeLabel(5400), "1 sa 30 dk");

@@ -18,7 +18,7 @@ type RawRelease = {
   m?: number;
   human?: string;
   status?: Named;
-  release_region?: Named;
+  release_region?: { region: string };
 };
 type Version = {
   id: number;
@@ -55,7 +55,7 @@ function release(r: RawRelease) {
     platform: platformName(r.platform?.name ?? "Belirtilmedi"),
     platformId: r.platform?.id,
     region: r.region,
-    territory: r.release_region?.name,
+    territory: r.release_region?.region,
     precision: c,
     status: r.status?.name,
   };
@@ -343,7 +343,7 @@ export function createIgdbClient(config: {
     ",summary,artworks.image_id,artworks.width,artworks.height,screenshots.image_id,external_games.uid,external_games.external_game_source.name";
   const full =
     legacyFields +
-    ",updated_at,checksum,platforms.abbreviation,platforms.alternative_name,release_dates.category,release_dates.y,release_dates.m,release_dates.human,release_dates.status.name,release_dates.release_region.name,game_type.type,version_title,storyline,aggregated_rating,aggregated_rating_count,total_rating,total_rating_count,language_supports.language.name,language_supports.language_support_type.name,game_engines.name,player_perspectives.name,collections.name,age_ratings.organization.name,age_ratings.rating_category.rating,websites.url,ports.name,standalone_expansions.name";
+    ",updated_at,checksum,platforms.abbreviation,platforms.alternative_name,release_dates.category,release_dates.y,release_dates.m,release_dates.human,release_dates.status.name,release_dates.release_region.region,game_type.type,version_title,storyline,aggregated_rating,aggregated_rating_count,total_rating,total_rating_count,language_supports.language.name,language_supports.language_support_type.name,game_engines.name,player_perspectives.name,collections.name,age_ratings.organization.name,age_ratings.rating_category.rating,websites.url,ports.name,standalone_expansions.name";
   let next = 0,
     active = 0;
   const pendingRows = new Map<string, Promise<Game[]>>();
