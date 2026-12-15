@@ -97,7 +97,6 @@
   color: var(--ink);
   font-size: 1rem;
 }
-.vault-search:focus-within,
 .vault-sort:focus-within {
   outline: 2px solid var(--focus);
 }

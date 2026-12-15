@@ -239,13 +239,6 @@
   top: var(--s-sm);
   right: var(--s-sm);
 }
-.micro-stack .field:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.micro-stack .field input:focus-visible {
-  outline-offset: -2px;
-}
 .detail-content .overview-grid > .info-card {
   display: grid;
   align-content: start;

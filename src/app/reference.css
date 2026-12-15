@@ -79,7 +79,6 @@
 }
 
 .detail-sheet {
-  background: #101014;
   border-color: #ffffff28;
   --ink: #f7f4f0;
 }
@@ -305,18 +304,9 @@
   }
 }
 .app.theme-dynamic:not(.view-podium) .ambient-art {
-  filter: saturate(1.08) blur(12px);
+  filter: saturate(1.12) blur(16px);
   transform: scale(1.04);
-  opacity: 0.26;
-  animation-name: scene-atmosphere !important;
-}
-@keyframes scene-atmosphere {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 0.26;
-  }
+  animation-name: ambient-crossfade !important;
 }
 .app.theme-dynamic .ambient-art.scene-previous {
   animation: none !important;
@@ -456,11 +446,11 @@ dialog.detail-sheet {
     linear-gradient(
       0deg,
       var(--canvas),
-      #100c1194 26%,
-      transparent 68%,
-      #0708105e
+      #100c117a 28%,
+      transparent 66%,
+      #07081047
     ),
-    linear-gradient(90deg, #0b091053, transparent 61%);
+    linear-gradient(90deg, #0b091047, transparent 58%);
 }
 .detail-cover h1 {
   font-size: var(--display);
@@ -552,6 +542,14 @@ dialog.detail-sheet {
 .detail-sheet .tab-line button[aria-selected="true"] {
   color: var(--ink);
   background: var(--raised);
+}
+.detail-sheet .tab-line button {
+  transition:
+    background-color var(--micro),
+    color var(--micro);
+}
+.detail-sheet .tab-line button:active:not([aria-selected="true"]) {
+  background: #ffffff10;
 }
 .detail-sheet .tab-line button:after {
   content: none;

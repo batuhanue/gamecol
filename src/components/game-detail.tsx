@@ -560,7 +560,7 @@ export default function GameDetail({
                 <strong>
                   {draft.rating === null
                     ? "Henüz puanlanmadı"
-                    : draft.rating.toFixed(1)}
+                    : draft.rating.toFixed(1).replace(".", ",")}
                 </strong>
               </label>
               <input

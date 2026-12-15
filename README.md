@@ -24,7 +24,7 @@ Open http://localhost:3000. No credentials are required for the clearly labeled 
 - Persistence: local storage, validated JSON export/import, optional authenticated Neon cloud persistence with optimistic concurrency.
 - Server-only IGDB OAuth and search with caching, timeouts and database-backed request limits.
 - Install manifest, keyboard navigation, focus-trapping native dialogs and responsive phone/tablet/desktop layouts.
-- Interface sounds drawn from the app's own materials: the glass dock rings like a struck glass bar with one pitch per section, content and sheets answer like a game case, switches latch, success seats like a disc and awards ring like the crystal cup. Quiet by default, adjustable or off in Settings → Görünüm → Ses, stored only on this device.
+- Interface sounds drawn from the app's own materials: the glass dock rings like a struck glass bar with one pitch per section, content and sheets answer like a game case, switches latch, success seats like a disc and awards ring like the crystal cup. The dock's strike lands with the lens, and success only sounds for a save that is final: on this device at once, in the cloud after the server confirms it. Quiet by default, adjustable or off in Settings → Görünüm → Ses, stored only on this device.
 
 ## Production setup
 

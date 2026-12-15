@@ -314,13 +314,29 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   }, []);
   useEffect(() => {
     if (!toast) return;
-    playUiSound("confirm");
     const t = setTimeout(() => setToast(""), 3500);
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
     if (store.error) playUiSound("error");
   }, [store.error]);
+  // The success sound follows the result, not the message. A save on this
+  // device is final once storage accepts it; a cloud save only once the
+  // server has verified the new version. A draft waiting for the cloud,
+  // a removal or a preference fallback stays silent.
+  const awaitingCloud = useRef(false);
+  function settled() {
+    if (mode === "cloud") awaitingCloud.current = true;
+    else playUiSound("confirm");
+  }
+  useEffect(() => {
+    if (!awaitingCloud.current) return;
+    if (store.syncState === "saved") {
+      awaitingCloud.current = false;
+      playUiSound("confirm");
+    } else if (store.syncState === "failed" || store.syncState === "conflict")
+      awaitingCloud.current = false;
+  }, [store.syncState]);
   useEffect(() => {
     setSearchMode(live ? "live" : "demo");
     setSearchPage(0);
@@ -1174,6 +1190,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           onClose={closeGame}
           onSave={(e) => {
             if (!store.update(upsertEntry(library, e))) return false;
+            settled();
             setToast(
               mode === "cloud"
                 ? "Değişiklik yerelde hazır. Bulut kaydı bekleniyor."
@@ -1199,6 +1216,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
               !store.update(upsertEntry(library, e))
             )
               return false;
+            settled();
             setSearchOpen(false);
             setToast(
               live

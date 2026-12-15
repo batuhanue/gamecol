@@ -6,7 +6,6 @@ import {
   defaultSound,
   playUiSound,
   readSoundPreference,
-  sectionPitch,
   SoundPreference,
   soundKey,
   unlockUiSound,
@@ -60,25 +59,17 @@ export function useUiSound() {
       if (!(e.target instanceof Element)) return;
       const el = e.target.closest(interactive);
       if (!el || el.matches(":disabled, [aria-disabled='true']")) return;
-      const nav = el.closest("nav"),
-        cue = cueForActivation({
-          tag: el.tagName.toLowerCase(),
-          type: el.getAttribute("type"),
-          role: el.getAttribute("role"),
-          checked: el instanceof HTMLInputElement ? el.checked : undefined,
-          ariaChecked: el.getAttribute("aria-checked"),
-          ariaCurrent: el.getAttribute("aria-current"),
-          inNav: !!nav,
-        });
-      if (!cue) return;
-      // Each section of the dock rings at its own step of the scale.
-      const pitch =
-        cue === "navigate" && nav
-          ? sectionPitch(
-              [...nav.querySelectorAll<Element>("button")].indexOf(el),
-            )
-          : 1;
-      playUiSound(cue, { pan: panOf(el), pitch });
+      const cue = cueForActivation({
+        tag: el.tagName.toLowerCase(),
+        type: el.getAttribute("type"),
+        role: el.getAttribute("role"),
+        checked: el instanceof HTMLInputElement ? el.checked : undefined,
+        ariaChecked: el.getAttribute("aria-checked"),
+        ariaCurrent: el.getAttribute("aria-current"),
+        // The optical dock's lens rings for itself when it lands.
+        inNav: !!el.closest(".optical-nav"),
+      });
+      if (cue) playUiSound(cue, { pan: panOf(el) });
     };
     const onFocus = (e: FocusEvent) => {
       if (!keyboard || !(e.target instanceof Element)) return;
