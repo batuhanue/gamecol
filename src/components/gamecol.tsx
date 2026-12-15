@@ -234,8 +234,11 @@ function Rail({
   motion,
   onMore,
   eyebrow,
+  note,
 }: {
   eyebrow?: string;
+  // The measure behind an editorial shelf, said in one line.
+  note?: string;
   title: string;
   children: React.ReactNode;
   motion: boolean;
@@ -256,6 +259,7 @@ function Rail({
         <div>
           {eyebrow && <span className="eyebrow">{eyebrow}</span>}
           <h2>{title}</h2>
+          {note && <p className="rail-note">{note}</p>}
         </div>
         <div className="rail-controls">
           {onMore && (
@@ -656,7 +660,10 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       );
       if (g) top.push(g);
     };
-    for (const pool of [trending, trending, recent, trending, upcoming])
+    // A data-backed editorial pick may lead too, when it carries artwork.
+    const editorial =
+      feed.find((v) => v.eyebrow && v.variant === "feature")?.games ?? [];
+    for (const pool of [trending, trending, recent, editorial, upcoming])
       take(pool);
     for (const g of [...trending, ...recent, ...upcoming]) {
       if (top.length >= 5) break;
@@ -1300,6 +1307,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                         <Rail
                           title={v.title}
                           eyebrow={v.eyebrow}
+                          note={v.eyebrow ? v.description : undefined}
                           motion={appearance.motion}
                           onMore={() =>
                             subview.open({

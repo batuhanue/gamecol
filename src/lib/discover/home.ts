@@ -81,7 +81,8 @@ export type HomeShelf = ShelfView & {
   repeat?: "allow" | "limit";
 };
 // Hide what cannot be shown, drop owned games where the shelf asks for
-// unowned ones, then limit repeats across the page in display order.
+// unowned ones, then keep each game to one shelf (trending excepted), in
+// display order, never cutting a shelf below six.
 export function composeHome(
   views: HomeShelf[],
   owned: (g: Game) => boolean,
@@ -101,7 +102,7 @@ export function composeHome(
   const events = shown.some((v) => v.id === "events");
   return limitRepeats(
     shown.filter((v) => !(events && v.eyebrow === "Dönem seçkisi")),
-    2,
+    1,
     6,
   );
 }

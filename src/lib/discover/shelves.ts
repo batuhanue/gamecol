@@ -70,7 +70,8 @@ function base(
     ttl: 12 * hour,
     initial: 16,
     minimum: 6,
-    fields: "light",
+    // Editorial features can lead the hero, so they carry wide artwork.
+    fields: s.variant === "feature" ? "showcase" : "light",
     repeat: "limit",
     ...s,
   };
