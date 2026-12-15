@@ -22,8 +22,8 @@ Bulgu: her platform aynı jenerik simgeyle ya da düz metinle görünüyor; Xbox
 |IGDB `platforms.platform_logo`, `companies.logo`|Platform ve şirket logosu (image_id, boyut, saydamlık)|`api`: yetkili API|images.igdb.com'dan sunulur, yeniden barındırılmaz, IGDB atfı korunur. Marka hakkı sahibindedir; Ludex ortaklık iddia etmez.|
 |IGDB `websites.url`|Oyunun doğrulanmış bağlantıları|Veri|Mağaza yalnız bağlantı varsa gösterilir. Platformdan mağaza çıkarılmaz.|
 |SteamGridDB|Oyun sanatı ve oyun logoları|Marka için kullanılmaz|Platform, mağaza ve şirket logosu kaynağı değildir.|
-|Simple Icons|Vektör marka simgeleri (CC0)|`unverified`|CC0 dosyayı kapsar, marka hakkını değil. Doğrulanmadan arayüze girmez.|
-|Steam, Xbox, Microsoft marka yönergeleri|Kullanım koşulları|`unverified`|Bu oturumdan erişilemedi. Mağaza logoları doğrulanana kadar ad ve jenerik bağlantı simgesiyle gösterilir.|
+|Simple Icons 16.41.0 / 11.15.0|Mağaza işaretleri (CC0, tek renk 24×24)|`verified` (2026-12-15)|CC0 dosyayı kapsar, marka hakkını değil. Ürün sahibi koşulları 2026-12-15'te doğruladı. Xbox, Nintendo ve Amazon 11.15.0'dan sonra kütüphaneden çıktığı için o sürümden alındı. Yollar `src/lib/brand-marks.ts` içinde üretilir, elle düzenlenmez.|
+|Mağaza sahiplerinin marka yönergeleri|Kullanım koşulları|`verified` (2026-12-15)|Ürün sahibi tarafından doğrulandı. Bu oturumdan erişilemedi; tarih kayıtta `verifiedAt` olarak tutulur.|
 |The Game Awards, BAFTA, AIAS, Game Choice|Ödül markaları|Kullanılmaz|Doğrulanmış izin ve veri yok. Ludex Podyum ayrı kalır.|
 
 Öncelik: resmî izinli varlık, yetkili API, doğrulanmış basın kiti, lisansı ve marka kuralı doğrulanmış kütüphane, jenerik yedek. Doğrulanamayan görsel resmî diye etiketlenmez.
@@ -35,7 +35,8 @@ Bulgu: her platform aynı jenerik simgeyle ya da düz metinle görünüyor; Xbox
 - Platform kimliği önce katalog kimliğinden, sonra bilinen addan bulunur. Xbox One (49) ile Xbox Series X|S (169) ayrı kayıtlardır, aynı ailededir.
 - Platform logoları `/api/brands` ile kaydın tamamı için tek IGDB sorgusunda gelir. Sunucu bir hafta, istemci oturumu ve cihazda bir hafta tutar; yalnız meta veri saklanır, görsel IGDB'den gelir.
 - Şirket logoları oyunun kendi künye sorgusuyla gelir; ek istek yoktur.
-- Mağaza yalnız oyunun katalog bağlantısının adresinden tanınır. Platformdan mağaza çıkarılmaz. Mağaza logoları `unverified` durumundadır ve gösterilmez.
+- Mağaza yalnız oyunun katalog bağlantısının adresinden tanınır. Platformdan mağaza çıkarılmaz. Mağaza işareti yalnız bağlantının yanında, metin mürekkebiyle tek renk gösterilir; yeniden renklendirme, ortaklık, fiyat ya da bölge ifadesi yok.
+- Logolar zemin plakası olmadan doğrudan yüzeyde, kendi renk ve oranlarında durur. Her tür (logo, işaret, monogram, boşluk) seviyenin sabit kutusunu tutar.
 - Bileşen logo adresi tutmaz. `<BrandIcon brand level>` kullanılır.
 
 |Düzey|Kutu|Kullanım|
@@ -44,7 +45,7 @@ Bulgu: her platform aynı jenerik simgeyle ya da düz metinle görünüyor; Xbox
 |2 İşlevsel|44×26|Seçici ve bağlantı. Logo ve ad birlikte; listede logo bilinen satır varsa logosuz satır boş kutuyla hizalanır.|
 |3 Editoryal|104×44|Şirket künyesi.|
 
-Logo kutunun alanının %62'sini, oranını bozmadan kaplar: yatay yazı ile kare amblem aynı optik ağırlıkta durur ve kutudan taşmaz. Kutu sabittir; logo yüklenmez ya da hata verirse kutu boş kalır ve yerleşim kıpırdamaz. Ad görünürken monogram eklenmez, çünkü aynı markayı iki kez yazar; monogram ve jenerik simge yalnız adın görünmediği yerde kullanılır. IGDB rasterlarının koyu varyantı olmadığından logolar renk değiştirilmeden tek bir nötr açık zeminde durur; markaya özel renk, gradyan ya da cam kullanılmaz. Logo kapak üzerine konmaz.
+Logo kutunun alanının %62'sini, oranını bozmadan kaplar: yatay yazı ile kare amblem aynı optik ağırlıkta durur ve kutudan taşmaz. Kutu sabittir; logo yüklenmez ya da hata verirse kutu boş kalır ve yerleşim kıpırdamaz. Ad görünürken monogram eklenmez, çünkü aynı markayı iki kez yazar; monogram ve jenerik simge yalnız adın görünmediği yerde kullanılır. Logolar renk değiştirilmeden, zemin plakası olmadan doğrudan yüzeyde durur (ürün sahibi kararı, 2026-12-15); markaya özel renk, gradyan ya da cam kullanılmaz. IGDB rasterlarının koyu varyantı yoktur: koyu renkli bir logo koyu yüzeyde zayıf okunabilir, Preview'da izlenir. Logo kapak üzerine konmaz.
 
 ## Paket C · Platform entegrasyonu
 

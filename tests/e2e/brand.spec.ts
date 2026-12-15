@@ -156,14 +156,20 @@ test("credits, release platforms and store links use catalogue identity", async 
     "src",
     /\/clfix\.png$/,
   );
-  // The shop link leads and is named; an unverified store shows no logo.
+  // The shop link leads and is named, with its verified mono mark in the
+  // functional box; nothing is fetched for it.
   const links = facts.locator("a[target=_blank]");
   const named = links.filter({ hasText: "Steam" });
   await expect(named).toHaveCount(1);
-  await expect(named.locator(".brand-icon")).toHaveAttribute(
-    "data-kind",
-    "mark",
-  );
+  const icon = named.locator(".brand-icon");
+  await expect(icon).toHaveAttribute("data-kind", "logo");
+  await expect(icon.locator("svg path")).toHaveCount(1);
+  expect(
+    await icon.evaluate((e) => [
+      (e as HTMLElement).offsetWidth,
+      (e as HTMLElement).offsetHeight,
+    ]),
+  ).toEqual([44, 26]);
   await expect(named.locator("img")).toHaveCount(0);
   await expect(links.filter({ hasText: "fixture.example" })).toHaveCount(1);
 });
