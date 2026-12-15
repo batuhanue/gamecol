@@ -176,3 +176,7 @@ feature/ludex-revision-1-1 • Önceki f1f4a85. Neon ana dal anlık yedeği lude
 ### E Verify release integrity and add opt-in catalog comparison · 15 Aralık 2026
 
 Önceki güvenli commit ddfba04. Ayarlar, katalog karşılaştırması, seçiciler ve diyaloglar güncellendi. tests/catalog-roundtrip ve e2e/intelligence ile 18 kontrollü oyun doğrulandı. 32/32 Node, 35/35 Chromium, typecheck, build, Prettier ve dört genişlikte görsel denetim geçti. docs/design/CATALOG-QA.md geri dönüş ve birleştirme prosedürünü içeriyor. Yeni migration yok. Production f1f4a85 korundu. Sırada Preview değerlendirmesi ve kullanıcı onayı var.
+
+### A Simplify discovery posters and preserve source proportions · 15 Aralık 2026
+
+Keşfet rafı 3/4 çerçeve içinde kırpmasız kapak, başlık ve tek hızlı işlem kullanır. Tarih yalnız ilgili rafta. Typecheck geçti. Karşılaştırma tabanı bca1b00.

@@ -10,7 +10,6 @@ import {
   Cloud,
   Gamepad2,
   Grid2X2,
-  Heart,
   Layers3,
   LoaderCircle,
   Palette,
@@ -18,7 +17,6 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
-  Star,
   Trophy,
   X,
   ArrowUpRight,
@@ -37,7 +35,6 @@ import {
   displayGame,
   newEntry,
   removeEntry,
-  statusLabels,
   upsertEntry,
 } from "@/lib/model";
 import type { Discovery } from "@/lib/discovery";
@@ -85,12 +82,25 @@ function Art({
   ) : (
     <img
       src={src}
+      srcSet={
+        src.includes("images.igdb.com/igdb/image/upload/t_cover_big/")
+          ? src +
+            " 1x, " +
+            src.replace("/t_cover_big/", "/t_cover_big_2x/") +
+            " 2x"
+          : undefined
+      }
       alt={alt}
       className={className}
       decoding="async"
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
-      onError={() => setFailed(true)}
+      onError={({ currentTarget: img }) => {
+        if (img.srcset) {
+          img.removeAttribute("srcset");
+          img.src = src;
+        } else setFailed(true);
+      }}
     />
   );
 }
@@ -118,37 +128,20 @@ function Cover({
         aria-label={`${game.title} ayrıntıları`}
       >
         <Art src={displayGame(game, entry).cover} alt={game.title} />
-
-        {entry?.rating !== null && entry?.rating !== undefined && (
-          <span className="score-badge">
-            <Star size={11} fill="currentColor" />
-            {entry.rating.toFixed(1)}
-          </span>
-        )}
-        {entry?.favorite && (
-          <span className="favorite-badge">
-            <Heart size={13} fill="currentColor" />
-          </span>
-        )}
-        <span className="cover-open">
-          <ArrowUpRight size={22} />
-        </span>
       </button>
       <div className="card-caption">
         <div>
           <h3>{game.title}</h3>
-          <p>
-            {entry
-              ? statusLabels[entry.status]
-              : date && game.releaseDate
-                ? new Date(game.releaseDate).toLocaleDateString("tr-TR", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  })
-                : game.genre.split(" • ")[0]}
-          </p>
+          {date && game.releaseDate && (
+            <p>
+              {new Date(game.releaseDate).toLocaleDateString("tr-TR", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              })}
+            </p>
+          )}
         </div>
         <button
           className={`quick-add ${entry ? "added" : ""}`}
