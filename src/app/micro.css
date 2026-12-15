@@ -1,0 +1,106 @@
+.sheet.micro-sheet {
+  width: min(420px, calc(100% - 32px));
+  max-height: 90dvh;
+  padding: var(--s-lg);
+  margin: auto;
+}
+.micro-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-md);
+}
+.micro-stack header,
+.search-line,
+.picker-trigger,
+.picker-list button {
+  display: flex;
+  align-items: center;
+  gap: var(--s-sm);
+}
+.micro-stack header {
+  padding-right: 44px;
+  overflow-wrap: anywhere;
+}
+.micro-stack header img {
+  width: 48px;
+  aspect-ratio: 2/3;
+  border-radius: var(--r-field);
+  object-fit: cover;
+}
+.micro-stack header small,
+.micro-stack label,
+.catalog-facts dt {
+  font-size: var(--meta);
+  color: var(--muted);
+}
+.micro-stack label:not(.field, .check-label) {
+  display: grid;
+  gap: var(--s-2xs);
+  min-width: 0;
+}
+.micro-stack
+  :is(
+    select,
+    input:not([type="checkbox"], [type="range"], [type="search"]),
+    textarea
+  ),
+.picker-trigger,
+.picker-list button {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--divider);
+  border-radius: var(--r-control);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--hit);
+  padding: var(--s-xs) var(--s-sm);
+  justify-content: space-between;
+}
+.picker-list {
+  max-height: min(224px, 38dvh);
+  overflow: auto;
+  padding: var(--s-xs);
+  scroll-padding-block: 56px 8px;
+}
+.picker-list .field {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.picker-list button {
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+.picker-list button[aria-pressed="true"] {
+  background: var(--raised);
+}
+.search-line {
+  min-width: 0;
+  gap: var(--s-2xs);
+}
+.search-line .search-result {
+  flex: 1;
+}
+.search-line .quick-add {
+  position: static;
+  min-width: var(--hit);
+  min-height: var(--hit);
+}
+@media (hover: hover) {
+  .picker-list button:hover {
+    background: var(--raised);
+  }
+}
+@media (max-width: 767px) {
+  .sheet.micro-sheet {
+    width: 100%;
+    max-width: none;
+    margin: auto auto 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    padding: var(--s-md) var(--s-md)
+      calc(var(--s-lg) + env(safe-area-inset-bottom));
+  }
+}

@@ -43,6 +43,7 @@ import {
 import type { Discovery } from "@/lib/discovery";
 import { useSpotlight, Wordmark } from "./spotlight";
 import { useLibrary } from "./use-library";
+import QuickAdd from "./quick-add";
 import GameDetail from "./game-detail";
 import Collection from "./collection";
 import Settings, { Appearance } from "./settings";
@@ -256,6 +257,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     [searchMode, setSearchMode] = useState<"demo" | "live">("demo"),
     [searchPage, setSearchPage] = useState(0),
     [hasMore, setHasMore] = useState(false),
+    [quick, setQuick] = useState<Entry | null>(null),
     [toast, setToast] = useState(""),
     [feed, setFeed] = useState<Discovery>(),
     [refresh, setRefresh] = useState(0),
@@ -496,24 +498,19 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     history.replaceState({}, "", `?view=${page}`);
   }
   function add(game: Game) {
-    const same = allEntries(library).find(
-      (e) => game.igdbId && e.game.igdbId === game.igdbId,
+    const previous = allEntries(library).find(
+      (e) =>
+        e.game.id === game.id || (game.igdbId && e.game.igdbId === game.igdbId),
     );
-    if (same) {
-      store.update(upsertEntry(library, same));
-      setToast("Mevcut oyun kaydı korundu.");
+    if (previous && entries.has(previous.game.id)) {
+      openGame(game, "ownership");
       return;
     }
-    const archived = library.archivedEntries.find((e) => e.game.id === game.id);
-    store.update(
-      upsertEntry(
-        library,
-        archived
-          ? { ...archived, updatedAt: new Date().toISOString() }
-          : newEntry(game),
-      ),
+    setQuick(
+      previous
+        ? { ...previous, game: preferCatalog(previous.game, game) }
+        : newEntry(game),
     );
-    setToast(`${game.title} koleksiyonuna eklendi.`);
   }
   useEffect(() => {
     if (mode === "cloud" && library.preferences)
@@ -1182,6 +1179,27 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           }}
         />
       )}
+      {quick && (
+        <QuickAdd
+          entry={quick}
+          cloud={live}
+          onClose={() => setQuick(null)}
+          onConfirm={(e) => {
+            if (
+              entries.has(e.game.id) ||
+              !store.update(upsertEntry(library, e))
+            )
+              return false;
+            setSearchOpen(false);
+            setToast(
+              live
+                ? "Yerel taslak · Bulut kaydı bekleniyor"
+                : e.game.title + " koleksiyonuna eklendi.",
+            );
+            return true;
+          }}
+        />
+      )}
       {settings && (
         <Settings
           appearance={appearance}
@@ -1260,24 +1278,34 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             ) : (
               <div className="search-results">
                 {found.map((g) => (
-                  <button
-                    key={g.id}
-                    className="search-result"
-                    onClick={() => openGame(g)}
-                  >
-                    <Art src={g.cover} alt="" />
-                    <div>
-                      <h3>{g.title}</h3>
-                      <p>
-                        {g.year} · {g.genre}
-                      </p>
-                    </div>
-                    {entries.has(g.id) ? (
-                      <Check size={18} />
-                    ) : (
-                      <ArrowUpRight size={18} />
+                  <div className="search-line" key={g.id}>
+                    <button
+                      className="search-result"
+                      onClick={() => openGame(g)}
+                    >
+                      <Art src={g.cover} alt="" />
+                      <div>
+                        <h3>{g.title}</h3>
+                        <p>
+                          {g.year} · {g.genre}
+                        </p>
+                      </div>
+                      {entries.has(g.id) ? (
+                        <Check size={18} />
+                      ) : (
+                        <ArrowUpRight size={18} />
+                      )}
+                    </button>
+                    {!entries.has(g.id) && (
+                      <button
+                        className="quick-add"
+                        aria-label={g.title + " ekle"}
+                        onClick={() => add(g)}
+                      >
+                        <Plus size={18} />
+                      </button>
                     )}
-                  </button>
+                  </div>
                 ))}
               </div>
             )}

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
+  Plus,
   BookmarkPlus,
   Check,
   Clock3,
@@ -22,6 +23,7 @@ import { awardAssets } from "@/lib/award-assets";
 import CrossfadeScene from "./optical/crossfade-scene";
 import { Wordmark } from "./spotlight";
 import { useCatalog } from "./use-catalog";
+import QuickAdd from "./quick-add";
 import Dialog from "./dialog";
 import ArtworkPicker from "./artwork-picker";
 import OwnedCopies from "./owned-copies";
@@ -74,6 +76,7 @@ export default function GameDetail({
       entry ? { ...structuredClone(entry), game: seed } : newEntry(seed),
     ),
     [tab, setTab] = useState<string>(initialTab),
+    [quick, setQuick] = useState(false),
     [saved, setSaved] = useState(false),
     [remove, setRemove] = useState(false),
     [saveError, setSaveError] = useState(false);
@@ -214,12 +217,14 @@ export default function GameDetail({
                   ? "Koleksiyona geri ekle"
                   : "Koleksiyonuma ekle"
             }
-            onClick={save}
+            onClick={() => (!entry || archived ? setQuick(true) : save())}
           >
             {saved ? (
               <Check size={17} />
+            ) : entry && !archived ? (
+              <Save size={16} />
             ) : (
-              <Play size={15} fill="currentColor" />
+              <Plus size={17} />
             )}
             {saved
               ? cloud
@@ -734,6 +739,19 @@ export default function GameDetail({
         </div>
       </div>
       {footerNav}
+      {quick && (
+        <QuickAdd
+          entry={{ ...draft, game }}
+          cloud={cloud}
+          onClose={() => setQuick(false)}
+          onConfirm={(next) => {
+            if (!onSave(next)) return false;
+            setDraft(next);
+            setSaved(true);
+            return true;
+          }}
+        />
+      )}
     </Dialog>
   );
 }

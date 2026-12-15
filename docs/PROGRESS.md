@@ -160,3 +160,7 @@ feature/ludex-revision-1-1 • Önceki f1f4a85. Neon ana dal anlık yedeği lude
 ### B1 Use the release region field in expanded game queries · 15 Aralık 2026
 
 Önceki 1bead62. Preview gerçek katalog denemesinde süre servisi 9 gönderim döndürdü, detay ise özete düştü. Resmî release_date_regions şemasındaki region alanı kullanıldı. Typecheck ve iki katalog testi geçti. Yeniden canlı doğrulama sırada.
+
+### C Confirm quick adds with a searchable release picker · 15 Aralık 2026
+
+Önceki 9fb79f7. Canlı Preview tam künye, iki çıkış ve dokuz süre gönderimiyle doğrulandı. Eskiden doğrudan kayıt açan kart, arama ve detay ortak onay ekranına bağlandı. Takip, durum, platform ve baskı ayrı. micro.css, quick-add, MICRO-INTERACTIONS.md, geriye uyumlu kopya alanları. Node 31/31, TypeScript, build ve iki Chromium hızlı ekleme testi geçti. Sırada envanter, detay ve Preview örneklem sonuçları.

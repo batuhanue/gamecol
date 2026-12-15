@@ -54,6 +54,42 @@ if (
       secret: process.env.IGDB_CLIENT_SECRET,
     });
     const feed = await client.discover();
+    // One Preview acceptance pass. Public metadata counts only.
+    const ids = [
+      ...new Set([
+        1942,
+        1877,
+        1020,
+        25076,
+        7346,
+        732,
+        119133,
+        113112,
+        ...feed.trending.map((g) => g.igdbId),
+        ...feed.upcoming.map((g) => g.igdbId),
+      ]),
+    ]
+      .filter(Boolean)
+      .slice(0, 16);
+    for (const id of ids) {
+      try {
+        const g = await client.game(id);
+        console.log(
+          "[ludex-sample]",
+          [
+            id,
+            g?.profile,
+            g?.platforms.length,
+            g?.releases?.length,
+            g?.editions?.length,
+            g?.playTime?.count ?? "-",
+            g?.missingServices?.length,
+          ].join("/"),
+        );
+      } catch {
+        console.warn("[ludex-sample]", id, "unavailable");
+      }
+    }
     const picked = feed.trending[0] ?? feed.recent[0];
     if (picked?.igdbId) {
       const game = await client.game(picked.igdbId);

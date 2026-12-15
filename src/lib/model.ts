@@ -101,6 +101,13 @@ export const gameSchema = z.object({
 });
 export type Game = z.infer<typeof gameSchema>;
 export const copySchema = z.object({
+  platformId: z.number().int().positive().optional(),
+  editionId: z.number().int().positive().optional(),
+  service: z.string().max(120).optional(),
+  compatibleDevice: z.string().max(100).optional(),
+  itemStates: z
+    .record(z.string().max(80), z.enum(["present", "missing", "unknown", "na"]))
+    .optional(),
   id: z.string().min(1).max(80),
   platform: z.string().max(100),
   ownership: z.enum([

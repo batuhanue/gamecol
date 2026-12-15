@@ -63,6 +63,7 @@ test("search, add, filter, and remove operate on real state", async ({
   await page
     .getByRole("button", { name: "Koleksiyonuma ekle", exact: true })
     .click();
+  await page.getByRole("button", { name: "Ekle", exact: true }).click();
   await page.getByRole("button", { name: "Kapat", exact: true }).click();
   await page
     .getByRole("navigation", { name: "Ana gezinme" })
