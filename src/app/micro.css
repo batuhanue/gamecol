@@ -354,12 +354,14 @@
 }
 /* Credits and release platforms: name first in reading order, identity
    beside it, wrapping at the value column's end. */
-.store-tiles {
+.store-tiles,
+.platform-grid {
   display: grid;
   gap: var(--s-xs);
   padding-block: var(--s-sm);
 }
-.store-tiles h3 {
+.store-tiles h3,
+.platform-grid h3 {
   margin: 0;
   font-size: var(--callout);
   font-weight: 550;
@@ -368,6 +370,28 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-sm);
+}
+/* Every platform gets the same cell, so a long list keeps one rhythm. */
+.platform-grid ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: var(--s-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.platform-grid li {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 44px;
+  padding-inline: var(--s-2xs);
+  border-radius: var(--r-field);
+  background: var(--surface);
+  font-size: var(--caption);
+  text-align: center;
+  line-height: 1.15;
+  overflow: hidden;
 }
 .catalog-facts .store-tile {
   display: grid;
@@ -386,11 +410,12 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* Several companies stack, one per line, aligned to the value column. */
 .brand-credits {
   display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--s-2xs) var(--s-sm);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s-xs);
 }
 .brand-credit {
   display: inline-flex;

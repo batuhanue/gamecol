@@ -136,11 +136,15 @@ test("credits, release platforms and store links use catalogue identity", async 
     .getByRole("button", { name: "Brand Fixture ayrıntıları", exact: true })
     .click();
   const facts = page.locator(".detail-sheet .catalog-facts");
-  // Same words as before, now with identity beside them.
-  await expect(facts.locator("dd").first()).toHaveText("PC · Xbox Series X|S");
-  await expect(facts.locator("dd").first().locator(".brand-icon")).toHaveCount(
-    2,
+  // Release platforms form one grid of equal cells, grouped by family;
+  // each cell keeps the platform's name as its accessible label.
+  const cells = facts.locator(".platform-grid li");
+  await expect(cells).toHaveText(["Xbox Series X|S", "PC"]);
+  await expect(cells.locator(".brand-icon")).toHaveCount(2);
+  const heights = await cells.evaluateAll((l) =>
+    l.map((e) => (e as HTMLElement).offsetHeight),
   );
+  expect(new Set(heights).size).toBe(1);
   // A store is an app-style tile in its own colour; the tile is the link.
   const tile = facts.locator(".store-tile");
   await expect(tile).toHaveCount(1);
