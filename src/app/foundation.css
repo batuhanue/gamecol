@@ -483,9 +483,9 @@ p {
   gap: var(--s-md);
 }
 /* Brand Asset Registry (docs/design/BRAND.md). One fixed, optically sized
-   box per density. Logos keep their own colours and proportions; they sit
-   on one neutral plate because IGDB rasters carry no dark variant, never on
-   a per-brand colour. Without a logo a monogram keeps models apart. */
+   box per density. Logos sit directly on the surface in their own colours
+   and proportions: no plate, no per-brand colour. Mono store marks take the
+   text ink. Without a logo a monogram keeps models apart. */
 .brand-icon {
   display: inline-grid;
   flex: none;
@@ -493,13 +493,13 @@ p {
   color: var(--muted);
   vertical-align: middle;
 }
-.brand-icon[data-kind="logo"] {
-  border-radius: 5px;
-  background: #dfe3e7;
-}
 .brand-icon[data-kind="logo"] img {
   display: block;
   object-fit: contain;
+}
+.brand-icon[data-kind="logo"] svg {
+  display: block;
+  fill: var(--ink);
 }
 .brand-mark {
   max-width: 100%;

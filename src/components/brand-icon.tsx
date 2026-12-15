@@ -97,27 +97,31 @@ export function BrandIcon({
     b = withLogo(brand, logos),
     [failed, setFailed] = useState(""),
     box = boxes[level];
-  const logo = b && showsLogo(b) && failed !== b.logo!.imageId ? b.logo : null;
-  if (!logo && fallback === "none") return null;
+  const shown = b && showsLogo(b),
+    logo = shown && b.logo && failed !== b.logo.imageId ? b.logo : null,
+    mark = shown && !logo ? b.mark : undefined;
+  if (!logo && !mark && fallback === "none") return null;
   return (
     <span
       className="brand-icon"
       data-level={level}
       data-kind={
-        logo ? "logo" : fallback === "space" ? "space" : b ? "mark" : "generic"
+        logo || mark
+          ? "logo"
+          : fallback === "space"
+            ? "space"
+            : b
+              ? "mark"
+              : "generic"
       }
-      // A glyph keeps its own fixed size; logos and alignment space hold
-      // the level's box so loading never moves the row.
-      style={
-        logo || fallback === "space"
-          ? {
-              width: box.width,
-              height: box.height,
-              minWidth: box.width,
-              minHeight: box.height,
-            }
-          : undefined
-      }
+      // Every kind holds the level's box, so loading never moves the row
+      // and a store without a mark still lines up with those that have one.
+      style={{
+        width: box.width,
+        height: box.height,
+        minWidth: box.width,
+        minHeight: box.height,
+      }}
       aria-hidden="true"
     >
       {logo ? (
@@ -131,6 +135,15 @@ export function BrandIcon({
           referrerPolicy="no-referrer"
           onError={() => setFailed(logo.imageId)}
         />
+      ) : mark ? (
+        // A square mark is sized like any logo: same area, same safe area.
+        <svg
+          viewBox="0 0 24 24"
+          {...opticalSize({ width: 1, height: 1 }, box)}
+          focusable="false"
+        >
+          <path d={mark} />
+        </svg>
       ) : fallback === "space" ? null : b && b.category !== "company" ? (
         b.category === "store" ? (
           <Store size={level === 1 ? 14 : 16} />

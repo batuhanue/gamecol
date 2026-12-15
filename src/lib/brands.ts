@@ -1,6 +1,7 @@
 // Brand Asset Registry: the one place a platform, store or company gets
 // its identity. Components never hold logo URLs; they ask the registry.
 // Rules and sources: docs/design/BRAND.md.
+import { storeMarks } from "./brand-marks";
 
 export type BrandCategory = "platform" | "store" | "company";
 // api: served by an authorised API (IGDB) and shown with attribution.
@@ -38,6 +39,8 @@ export type Brand = {
   verifiedAt?: string;
   hosts?: string[];
   logo?: LogoAsset;
+  // Mono variant: a 24x24 single-colour path, drawn in neutral ink.
+  mark?: string;
 };
 
 const igdbTerms = "https://api-docs.igdb.com/";
@@ -132,8 +135,10 @@ function store(
   hosts: string[],
   sourceUrl: string,
 ): Brand {
+  const id = slug(name),
+    mark = storeMarks[id];
   return {
-    id: `store:${slug(name)}`,
+    id: `store:${id}`,
     name,
     short,
     category: "store",
@@ -141,9 +146,13 @@ function store(
     hosts,
     source: "registry",
     sourceUrl,
-    restrictions:
-      "Logo, sahibinin kullanım koşulları doğrulanana kadar gösterilmez; mağaza adı ve bağlantı simgesi kullanılır.",
-    permission: "unverified",
+    restrictions: mark
+      ? `Tek renkli işaret (${mark.source}, CC0) yalnız oyunun mağaza bağlantısının yanında; yeniden renklendirme, ortaklık ya da fiyat ifadesi yok.`
+      : "Onaylı tek renkli işaret yok; mağaza adı ve bağlantı simgesi kullanılır.",
+    // The owner's terms were checked by the product owner on this date.
+    permission: "verified",
+    verifiedAt: "2026-12-15",
+    mark: mark?.path,
   };
 }
 // Stores are recognised only from a link the catalogue holds for the game,
@@ -271,7 +280,8 @@ export function companyBrand(c: {
 
 // Only these permissions may show a logo; the rest show the fallback.
 export const showsLogo = (b?: Brand) =>
-  !!b?.logo && (b.permission === "api" || b.permission === "verified");
+  !!(b?.logo || b?.mark) &&
+  (b.permission === "api" || b.permission === "verified");
 
 export function validLogo(l: unknown): l is LogoAsset {
   const o = l as LogoAsset;

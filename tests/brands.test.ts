@@ -19,8 +19,15 @@ test("every registry entry is traceable and unique", () => {
     assert.ok(b.restrictions.length > 10, b.id);
     assert.ok(b.short.length > 0 && b.short.length <= 8, b.id);
   }
-  // Stores are not shown as logos until someone verifies their terms.
-  assert.ok(stores.every((s) => s.permission === "unverified"));
+  // Stores show a mark only once their terms carry a verification date,
+  // and only where a mono mark exists; the rest keep the generic glyph.
+  for (const s of stores) {
+    assert.equal(s.permission, "verified", s.id);
+    assert.match(s.verifiedAt ?? "", /^\d{4}-\d{2}-\d{2}$/, s.id);
+  }
+  const marked = stores.filter((s) => s.mark).map((s) => s.name);
+  // Every registered store has its own mark: no generic stand-in.
+  assert.equal(marked.length, stores.length);
 });
 
 test("a platform is found by catalogue ID before its spelling", () => {
@@ -74,7 +81,10 @@ test("only api or verified assets render as logos", () => {
   const logo = { imageId: "pl6f", width: 284, height: 160, alpha: true };
   assert.ok(showsLogo(companyBrand({ id: 1, name: "Studio", logo })));
   assert.ok(!showsLogo(companyBrand({ id: 1, name: "Studio" })));
-  assert.ok(!showsLogo({ ...stores[0], logo }));
+  const steam = stores.find((s) => s.name === "Steam")!;
+  assert.ok(showsLogo(steam));
+  assert.ok(!showsLogo({ ...steam, permission: "unverified" }));
+  assert.ok(!showsLogo({ ...steam, mark: undefined }));
   assert.equal(readLogo({ image_id: "../x", width: 1, height: 1 }), undefined);
   assert.equal(readLogo({ image_id: "ab1", width: 0, height: 1 }), undefined);
   assert.deepEqual(
