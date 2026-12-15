@@ -352,3 +352,16 @@
   align-content: start;
   gap: var(--s-md);
 }
+/* Credits and release platforms: name first in reading order, identity
+   beside it, wrapping at the value column's end. */
+.brand-credits {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s-2xs) var(--s-sm);
+}
+.brand-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-xs);
+}

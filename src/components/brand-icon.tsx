@@ -106,12 +106,18 @@ export function BrandIcon({
       data-kind={
         logo ? "logo" : fallback === "space" ? "space" : b ? "mark" : "generic"
       }
-      style={{
-        width: box.width,
-        height: box.height,
-        minWidth: box.width,
-        minHeight: box.height,
-      }}
+      // A glyph keeps its own fixed size; logos and alignment space hold
+      // the level's box so loading never moves the row.
+      style={
+        logo || fallback === "space"
+          ? {
+              width: box.width,
+              height: box.height,
+              minWidth: box.width,
+              minHeight: box.height,
+            }
+          : undefined
+      }
       aria-hidden="true"
     >
       {logo ? (

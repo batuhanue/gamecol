@@ -4,6 +4,8 @@ import { ArrowUpRight, Plus } from "lucide-react";
 import { Entry, Game, effectiveCopies } from "@/lib/model";
 import { timeLabel } from "@/lib/catalog-data";
 import { lookup } from "./use-catalog";
+import { BrandIcon } from "./brand-icon";
+import { companyBrand, platformBrand, storeOf } from "@/lib/brands";
 const labels = {
   similar: "Benzer",
   dlc: "DLC",
@@ -129,10 +131,27 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
       : n.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) +
         " / 100" +
         (count != null ? " · " + count + " oy" : "");
+  // Credits keep the catalogue's company IDs: a logo only from IGDB, the
+  // name always. Older records without IDs stay plain text.
+  const credits = (role: "developer" | "publisher", text?: string) => {
+    const list = g.companies?.filter((c) => c.roles.includes(role));
+    if (!list?.length) return text;
+    return (
+      <span className="brand-credits">
+        {list.map((c, i) => (
+          <span className="brand-credit" key={c.id ?? c.name}>
+            {i > 0 && <span className="sr-only">, </span>}
+            <BrandIcon brand={companyBrand(c)} level={2} />
+            {c.name}
+          </span>
+        ))}
+      </span>
+    );
+  };
   const fields = [
     ["Çıkış", g.releaseLabel ?? g.releaseDate ?? g.year],
-    ["Geliştirici", g.developer],
-    ["Yayıncı", g.publisher],
+    ["Geliştirici", credits("developer", g.developer)],
+    ["Yayıncı", credits("publisher", g.publisher)],
     ["Sürüm", g.versionTitle],
     ["Türler", g.genres?.join(" · ") || g.genre],
     ["Temalar", g.themes?.join(" · ")],
@@ -154,7 +173,27 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
     <div className="catalog-facts">
       <dl>
         {[
-          ["Çıkış platformları", unique(g.platforms) || "Belirtilmedi"],
+          [
+            "Çıkış platformları",
+            g.platformInfo?.length ? (
+              <span className="brand-credits">
+                {g.platformInfo
+                  .filter(
+                    (p, i, all) =>
+                      all.findIndex((q) => q.name === p.name) === i,
+                  )
+                  .map((p, i) => (
+                    <span className="brand-credit" key={p.id ?? p.name}>
+                      {i > 0 && <span className="sr-only"> · </span>}
+                      <BrandIcon brand={platformBrand(p)} level={1} />
+                      {p.name}
+                    </span>
+                  ))}
+              </span>
+            ) : (
+              unique(g.platforms) || "Belirtilmedi"
+            ),
+          ],
           [
             "Sahip olduklarım",
             unique(
@@ -171,7 +210,7 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
         ].map(
           ([k, v]) =>
             v && (
-              <div key={k}>
+              <div key={String(k)}>
                 <dt>{k}</dt>
                 <dd>{v}</dd>
               </div>
@@ -183,7 +222,7 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
         <dl>
           {fields.map(([k, v]) =>
             v != null && v !== "" ? (
-              <div key={k}>
+              <div key={String(k)}>
                 <dt>{k}</dt>
                 <dd>{v}</dd>
               </div>
@@ -220,11 +259,18 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
             Katalog kaynağı <ArrowUpRight size={14} />
           </a>
         )}
-        {g.websites?.map((url, i) => (
-          <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-            {new URL(url).hostname} <ArrowUpRight size={14} />
-          </a>
-        ))}
+        {/* A store appears only for a link the catalogue holds for this
+            game: never inferred from a platform, no price or region. */}
+        {(g.websites ?? [])
+          .map((url) => ({ url, store: storeOf(url) }))
+          .sort((a, b) => Number(!!b.store) - Number(!!a.store))
+          .map(({ url, store }, i) => (
+            <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+              {store && <BrandIcon brand={store} level={2} fallback="mark" />}
+              {store ? store.name : new URL(url).hostname}{" "}
+              <ArrowUpRight size={14} />
+            </a>
+          ))}
       </details>
     </div>
   );

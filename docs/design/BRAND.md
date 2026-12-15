@@ -45,3 +45,25 @@ Bulgu: her platform aynı jenerik simgeyle ya da düz metinle görünüyor; Xbox
 |3 Editoryal|104×44|Şirket künyesi.|
 
 Logo kutunun alanının %62'sini, oranını bozmadan kaplar: yatay yazı ile kare amblem aynı optik ağırlıkta durur ve kutudan taşmaz. Kutu sabittir; logo yüklenmez ya da hata verirse kutu boş kalır ve yerleşim kıpırdamaz. Ad görünürken monogram eklenmez, çünkü aynı markayı iki kez yazar; monogram ve jenerik simge yalnız adın görünmediği yerde kullanılır. IGDB rasterlarının koyu varyantı olmadığından logolar renk değiştirilmeden tek bir nötr açık zeminde durur; markaya özel renk, gradyan ya da cam kullanılmaz. Logo kapak üzerine konmaz.
+
+## Paket C · Platform entegrasyonu
+
+Platform seçici satırları, tetikleyici, koleksiyon platform süzgeci, koleksiyon kartının kopya satırı ve Kopyalarım listesi `BrandIcon` kullanır. Kimlik önce kopyanın ya da katalog kaydının platform kimliğinden çözülür. Platform ile sahiplik türü ayrı kalır: logo platformu, metin sahipliği söyler. Mağaza ya da servis kopyadan yalnız kullanıcının girdiği veriden okunur. Eski `.inventory-row span` ve `.vault-copy span:first-child` seçicileri iç içe kimlik kutusuna da uyuyordu; kural sahipleri doğrudan çocuk seçicisine daraltıldı.
+
+## Paket D · Ayrıntı entegrasyonu
+
+- Çıkış platformları: aynı metin, adın yanında mikro kimlik. Ekran okuyucu için ayraç korunur.
+- Geliştirici ve yayıncı: IGDB şirket kimliği ve logosu künye satırında, işlevsel boyutta. Kimliksiz eski kayıtlar düz metin kalır. Kapakta şirket logosu yoktur.
+- Bağlantılar: oyunun katalog bağlantıları arasında mağaza olanlar önce, adıyla ve jenerik mağaza simgesiyle gelir; mağaza logoları doğrulanana kadar gösterilmez. Fiyat, bölge, stok, ortaklık ya da affiliate ifadesi yoktur. Marka anasayfası mağaza sayılmaz.
+
+## Paket E · Kalite
+
+|Ölçüt|Durum|
+|---|---|
+|Kimlik doğruluğu|Katalog kimliği önce; Xbox One ve Series X\|S ayrı. Birim testleri.|
+|Yükleme ve hata|Sabit kutu; logo hata verirse kutu boşalır, yerleşim kıpırdamaz. e2e.|
+|Tekrar ve karmaşa|Ad görünürken monogram yok; logosuz listede hiza boşluğu da yok. e2e.|
+|Erişilebilirlik|Kimlik `aria-hidden`; ad erişilebilir etiket olarak kalır.|
+|Performans|Platform logoları için oturum başına en çok bir `/api/brands` isteği; sunucuda haftalık önbellek; `loading=lazy`, `decoding=async`.|
+|Koşullar|Yalnız `api` ve `verified` logolar çizilir; IGDB görselleri yeniden barındırılmaz.|
+|Kontrast|IGDB rasterlarının gerçek görünümü bu ortamdan doğrulanamadı (images.igdb.com erişilemez). Yerleşim gri test vekilleriyle doğrulandı; gerçek logolar Preview'da IGDB anahtarlarıyla kontrol edilmeli.|

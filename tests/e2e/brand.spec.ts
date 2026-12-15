@@ -1,4 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
+import { mapGame } from "../../src/lib/igdb-client";
+import { emptyLibrary, newEntry } from "../../src/lib/model";
 
 // A 3:1 transparent PNG stands in for an IGDB platform logo.
 const png = Buffer.from(
@@ -102,4 +104,66 @@ test("without logos the picker and collection add no repeated marks", async ({
   await openPicker(page);
   await expect(page.locator(".picker-option").first()).toBeVisible();
   await expect(page.locator(".picker-option .brand-icon")).toHaveCount(0);
+});
+
+test("credits, release platforms and store links use catalogue identity", async ({
+  page,
+}) => {
+  await brands(page, "ok");
+  const lib = emptyLibrary();
+  const game = mapGame({
+    id: 4242,
+    name: "Brand Fixture",
+    platforms: [
+      { id: 6, name: "PC (Microsoft Windows)" },
+      { id: 169, name: "Xbox Series X|S" },
+    ],
+    involved_companies: [
+      {
+        developer: true,
+        publisher: true,
+        company: {
+          id: 77,
+          name: "Fixture Studio",
+          logo: { image_id: "clfix", width: 200, height: 200 },
+        },
+      },
+    ],
+    websites: [
+      { url: "https://fixture.example/" },
+      { url: "https://store.steampowered.com/app/4242" },
+    ],
+  } as never);
+  lib.entries = [newEntry(game)];
+  lib.ranking = [game.id];
+  await page.addInitScript(
+    (d) => localStorage.setItem("gamecol.library.v1", JSON.stringify(d)),
+    lib,
+  );
+  await page.goto("/?view=collection");
+  await page
+    .getByRole("button", { name: "Brand Fixture ayrıntıları", exact: true })
+    .click();
+  const facts = page.locator(".detail-sheet .catalog-facts");
+  // Same words as before, now with identity beside them.
+  await expect(facts.locator("dd").first()).toHaveText("PC · Xbox Series X|S");
+  await expect(
+    facts.locator("dd").first().locator('.brand-icon[data-kind="logo"]'),
+  ).toHaveCount(1);
+  await facts.locator("summary", { hasText: "Oyun künyesi" }).click();
+  const credit = facts.locator(".brand-credit", { hasText: "Fixture Studio" });
+  await expect(credit.first().locator("img")).toHaveAttribute(
+    "src",
+    /\/clfix\.png$/,
+  );
+  // The shop link leads and is named; an unverified store shows no logo.
+  const links = facts.locator("a[target=_blank]");
+  const named = links.filter({ hasText: "Steam" });
+  await expect(named).toHaveCount(1);
+  await expect(named.locator(".brand-icon")).toHaveAttribute(
+    "data-kind",
+    "mark",
+  );
+  await expect(named.locator("img")).toHaveCount(0);
+  await expect(links.filter({ hasText: "fixture.example" })).toHaveCount(1);
 });
