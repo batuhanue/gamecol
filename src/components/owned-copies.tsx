@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { ChevronRight, Disc3, Plus, Trash2 } from "lucide-react";
+import { BrandIcon } from "./brand-icon";
+import { platformBrand } from "@/lib/brands";
 import {
   Entry,
   Game,
@@ -158,6 +160,13 @@ export default function OwnedCopies({
                 {cover ? <img src={cover} alt="Katalog kapağı" /> : <Disc3 />}
                 <span>
                   <b>
+                    <BrandIcon
+                      brand={platformBrand({
+                        id: c.platformId,
+                        name: c.platform,
+                      })}
+                      level={1}
+                    />{" "}
                     {c.platform || "Platform belirtilmedi"} ·{" "}
                     {ownershipLabels[c.ownership]}
                   </b>

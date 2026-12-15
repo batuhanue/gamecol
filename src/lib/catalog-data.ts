@@ -15,7 +15,27 @@ const safeUrl = z
   .url()
   .max(2048)
   .refine((s) => s.startsWith("https://"));
+const logo = z.object({
+  imageId: z.string().regex(/^[a-zA-Z0-9_]{1,64}$/),
+  width: z.number().positive(),
+  height: z.number().positive(),
+  alpha: z.boolean(),
+});
 export const catalogFields = {
+  companies: z
+    .array(
+      z.object({
+        id: id.optional(),
+        name: text,
+        roles: z
+          .array(z.enum(["developer", "publisher"]))
+          .min(1)
+          .max(2),
+        logo: logo.optional(),
+      }),
+    )
+    .max(40)
+    .optional(),
   profile: z.enum(["summary", "detail"]).optional(),
   checksum: text.optional(),
   sourceUpdatedAt: count,

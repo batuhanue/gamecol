@@ -7,3 +7,4 @@ const client = createIgdbClient({
 export const fetchGames = client.search;
 export const fetchGame = client.game;
 export const fetchDiscovery = client.discover;
+export const fetchPlatformLogos = client.platformLogos;

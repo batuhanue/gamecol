@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Search, Plus } from "lucide-react";
+import { BrandIcon, hasLogo, useBrandLogos } from "./brand-icon";
+import { platformBrand } from "@/lib/brands";
 import Dialog from "./dialog";
 import { useCatalog } from "./use-catalog";
 import { ownershipLabels } from "@/lib/collection";
@@ -67,6 +69,7 @@ export function PlatformPicker({
         aliases: [name],
         retired: false,
       }));
+  const logos = useBrandLogos();
   const rows = options
     .filter((p) =>
       [p.name, ...p.aliases]
@@ -79,6 +82,8 @@ export function PlatformPicker({
         Number(a.retired) - Number(b.retired) ||
         a.name.localeCompare(b.name, "tr"),
     );
+  // One column for identities once any row has a logo; none otherwise.
+  const aligned = rows.some((p) => hasLogo(platformBrand(p), logos));
   const chosen = rows.findIndex((p) => isChosen(p, copy)),
     current = options.find((p) => isChosen(p, copy));
   // Measure before paint: open on the side with room, then make sure the
@@ -148,6 +153,12 @@ export function PlatformPicker({
           ref={trigger}
           onClick={() => (open ? close() : set(true))}
         >
+          {(current || copy.platform) && (
+            <BrandIcon
+              brand={platformBrand(current ?? { name: copy.platform })}
+              level={2}
+            />
+          )}
           <span id={valueId} data-empty={!current && !copy.platform}>
             {current?.name || copy.platform || "Seç"}
             {current?.retired && <small> · Tarihsel</small>}
@@ -221,6 +232,11 @@ export function PlatformPicker({
                   data-index={i}
                   onClick={() => pick(p)}
                 >
+                  <BrandIcon
+                    brand={platformBrand(p)}
+                    level={2}
+                    fallback={aligned ? "space" : "none"}
+                  />
                   <span>{p.name}</span>
                   {p.retired ? <small>Tarihsel</small> : <span />}
                   {i === chosen ? (

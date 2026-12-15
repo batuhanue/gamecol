@@ -1,0 +1,139 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  companyBrand,
+  opticalSize,
+  platformBrand,
+  platforms,
+  showsLogo,
+  storeOf,
+  stores,
+} from "../src/lib/brands";
+import { createIgdbClient, mapGame, readLogo } from "../src/lib/igdb-client";
+
+test("every registry entry is traceable and unique", () => {
+  const ids = [...platforms, ...stores].map((b) => b.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const b of [...platforms, ...stores]) {
+    assert.ok(b.sourceUrl.startsWith("https://"), b.id);
+    assert.ok(b.restrictions.length > 10, b.id);
+    assert.ok(b.short.length > 0 && b.short.length <= 8, b.id);
+  }
+  // Stores are not shown as logos until someone verifies their terms.
+  assert.ok(stores.every((s) => s.permission === "unverified"));
+});
+
+test("a platform is found by catalogue ID before its spelling", () => {
+  assert.equal(platformBrand({ id: 49 })?.name, "Xbox One");
+  assert.equal(platformBrand({ id: 169 })?.name, "Xbox Series X|S");
+  assert.notEqual(platformBrand({ id: 49 }), platformBrand({ id: 169 }));
+  assert.equal(platformBrand({ id: 49 })?.family, "xbox");
+  // The ID wins over a misleading name.
+  assert.equal(platformBrand({ id: 6, name: "Xbox One" })?.name, "PC");
+  assert.equal(
+    platformBrand({ name: "PC (Microsoft Windows)" })?.id,
+    "platform:6",
+  );
+  assert.equal(platformBrand({ name: "playstation 5" })?.short, "PS5");
+  assert.equal(platformBrand({ name: "Atari Jaguar" }), undefined);
+});
+
+test("a store comes only from a real shop link", () => {
+  assert.equal(
+    storeOf("https://store.steampowered.com/app/1174180")?.name,
+    "Steam",
+  );
+  assert.equal(storeOf("https://www.gog.com/game/witcher_3")?.name, "GOG");
+  assert.equal(
+    storeOf("https://www.xbox.com/en-US/games/store/x/9N2ZDN7NWQKV")?.name,
+    "Xbox Store",
+  );
+  // A brand's homepage is not a store listing.
+  assert.equal(storeOf("https://www.xbox.com/en-US/"), undefined);
+  assert.equal(storeOf("http://store.steampowered.com/app/1"), undefined);
+  assert.equal(storeOf("https://evilsteampowered.com/app/1"), undefined);
+  assert.equal(storeOf("https://example.org"), undefined);
+});
+
+test("logos share an optical area and never leave their box", () => {
+  const box = { width: 44, height: 26 };
+  const wide = opticalSize({ width: 600, height: 100 }, box),
+    square = opticalSize({ width: 200, height: 200 }, box);
+  // Never past the safe area (4 px each side at this size).
+  for (const s of [wide, square]) {
+    assert.ok(s.width <= box.width - 8 && s.height <= box.height - 8);
+  }
+  // Proportions are kept: no stretching.
+  assert.ok(Math.abs(wide.width / wide.height - 6) < 0.05);
+  assert.ok(Math.abs(square.width / square.height - 1) < 0.05);
+  // The emblem is not shrunk to the wordmark's height.
+  assert.ok(square.height > wide.height * 2);
+});
+
+test("only api or verified assets render as logos", () => {
+  const logo = { imageId: "pl6f", width: 284, height: 160, alpha: true };
+  assert.ok(showsLogo(companyBrand({ id: 1, name: "Studio", logo })));
+  assert.ok(!showsLogo(companyBrand({ id: 1, name: "Studio" })));
+  assert.ok(!showsLogo({ ...stores[0], logo }));
+  assert.equal(readLogo({ image_id: "../x", width: 1, height: 1 }), undefined);
+  assert.equal(readLogo({ image_id: "ab1", width: 0, height: 1 }), undefined);
+  assert.deepEqual(
+    readLogo({ image_id: "ab1", width: 10, height: 5, alpha_channel: true }),
+    { imageId: "ab1", width: 10, height: 5, alpha: true },
+  );
+});
+
+test("credits keep company IDs, roles and logos from the catalogue", () => {
+  const g = mapGame({
+    id: 25076,
+    name: "Red Dead Redemption 2",
+    involved_companies: [
+      {
+        developer: true,
+        company: {
+          id: 29,
+          name: "Rockstar Games",
+          logo: { image_id: "cl1", width: 400, height: 200 },
+        },
+      },
+      { publisher: true, company: { id: 29, name: "Rockstar Games" } },
+      { company: { id: 9, name: "Porting House" } },
+    ],
+  } as never);
+  assert.deepEqual(g.companies, [
+    {
+      id: 29,
+      name: "Rockstar Games",
+      roles: ["developer", "publisher"],
+      logo: { imageId: "cl1", width: 400, height: 200, alpha: false },
+    },
+  ]);
+  assert.equal(g.developer, "Rockstar Games");
+});
+
+test("platform logos are fetched once for the whole registry", async () => {
+  const bodies: string[] = [];
+  const client = createIgdbClient({
+    id: "fixture",
+    secret: "fixture",
+    fetcher: async (input, init) => {
+      if (String(input).includes("twitch.tv"))
+        return Response.json({ access_token: "t", expires_in: 3600 });
+      assert.ok(String(input).endsWith("/v4/platforms"));
+      bodies.push(String(init?.body));
+      return Response.json([
+        { id: 48, platform_logo: { image_id: "pl7q", width: 300, height: 60 } },
+        { id: 49, platform_logo: { image_id: "bad id", width: 1, height: 1 } },
+        { id: 999, platform_logo: { image_id: "x", width: 1, height: 1 } },
+      ]);
+    },
+  });
+  const first = await client.platformLogos([49, 48, 48]);
+  const again = await client.platformLogos([48, 49]);
+  assert.equal(bodies.length, 1);
+  assert.match(bodies[0], /where id = \(48,49\)/);
+  assert.deepEqual(first, {
+    48: { imageId: "pl7q", width: 300, height: 60, alpha: false },
+  });
+  assert.equal(again, first);
+});

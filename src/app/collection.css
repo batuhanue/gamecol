@@ -223,13 +223,13 @@
   gap: var(--s-2xs);
   flex-wrap: wrap;
 }
-.vault-copy span:first-child {
+.vault-copy > span:first-child {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
 }
-.vault-copy span + span {
+.vault-copy > span + span {
   color: var(--ink);
 }
 .vault-copy b {

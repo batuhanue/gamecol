@@ -130,7 +130,7 @@
 }
 .picker-option {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 16px;
+  grid-template-columns: auto minmax(0, 1fr) auto 16px;
   align-items: center;
   gap: var(--s-xs);
   min-height: var(--hit);
@@ -215,7 +215,7 @@
 .inventory,
 .copy-tabs,
 .catalog-facts,
-.inventory-row span,
+.inventory-row > span,
 .duration-block,
 .duration-grid div,
 .related-link {
@@ -253,7 +253,7 @@
 .inventory-row > svg:last-child {
   color: var(--muted);
 }
-.inventory-row img {
+.inventory-row > img {
   width: 56px;
   aspect-ratio: 2/3;
   object-fit: cover;
@@ -351,4 +351,17 @@
   display: grid;
   align-content: start;
   gap: var(--s-md);
+}
+/* Credits and release platforms: name first in reading order, identity
+   beside it, wrapping at the value column's end. */
+.brand-credits {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s-2xs) var(--s-sm);
+}
+.brand-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-xs);
 }
