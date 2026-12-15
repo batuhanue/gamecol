@@ -84,7 +84,7 @@ export function BrandIcon({
   fallback = "none",
 }: {
   brand?: Brand;
-  level?: 1 | 2 | 3;
+  level?: 1 | 2 | 3 | "cell";
   label?: ReactNode;
   fallback?: "none" | "mark";
 }) {

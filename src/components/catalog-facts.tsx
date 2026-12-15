@@ -5,7 +5,13 @@ import { Entry, Game, effectiveCopies } from "@/lib/model";
 import { timeLabel } from "@/lib/catalog-data";
 import { lookup } from "./use-catalog";
 import { BrandIcon, StoreTile } from "./brand-icon";
-import { companyBrand, platformBrand, showsLogo, storeOf } from "@/lib/brands";
+import {
+  byFamily,
+  companyBrand,
+  platformBrand,
+  showsLogo,
+  storeOf,
+} from "@/lib/brands";
 const labels = {
   similar: "Benzer",
   dlc: "DLC",
@@ -174,33 +180,18 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
     .map((url) => ({ url, store: storeOf(url) }))
     .map((l) => ({ ...l, tile: !!l.store && showsLogo(l.store) }));
   const tiles = links.filter((l) => l.tile);
+  // Release platforms as one grid of equal cells, grouped by family.
+  const platforms = (g.platformInfo ?? [])
+    .filter((p, i, all) => all.findIndex((q) => q.name === p.name) === i)
+    .map((p) => ({ p, brand: platformBrand(p) }))
+    .sort((a, b) => byFamily(a.brand, b.brand));
   return (
     <div className="catalog-facts">
       <dl>
         {[
           [
             "Çıkış platformları",
-            g.platformInfo?.length ? (
-              <span className="brand-credits">
-                {g.platformInfo
-                  .filter(
-                    (p, i, all) =>
-                      all.findIndex((q) => q.name === p.name) === i,
-                  )
-                  .map((p, i) => (
-                    <span className="brand-credit" key={p.id ?? p.name}>
-                      {i > 0 && <span className="sr-only"> · </span>}
-                      <BrandIcon
-                        brand={platformBrand(p)}
-                        level={2}
-                        label={p.name}
-                      />
-                    </span>
-                  ))}
-              </span>
-            ) : (
-              unique(g.platforms) || "Belirtilmedi"
-            ),
+            !g.platformInfo?.length && (unique(g.platforms) || "Belirtilmedi"),
           ],
           [
             "Sahip olduklarım",
@@ -225,6 +216,18 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
             ),
         )}
       </dl>
+      {platforms.length > 0 && (
+        <section className="platform-grid" aria-label="Çıkış platformları">
+          <h3>Çıkış platformları</h3>
+          <ul>
+            {platforms.map(({ p, brand }) => (
+              <li key={p.id ?? p.name}>
+                <BrandIcon brand={brand} level="cell" label={p.name} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {tiles.length > 0 && (
         <section className="store-tiles" aria-label="Mağazalar">
           <h3>Mağazalar</h3>

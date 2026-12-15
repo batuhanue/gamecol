@@ -323,6 +323,23 @@ export function validLogo(l: unknown): l is LogoAsset {
 export const logoUrl = (l: LogoAsset) =>
   `https://images.igdb.com/igdb/image/upload/t_logo_med/${l.imageId}.png`;
 
+// Families in a fixed order, newest generation first, so a long platform
+// list reads as groups rather than in catalogue order.
+const familyOrder: Family[] = [
+  "playstation",
+  "xbox",
+  "nintendo",
+  "pc",
+  "mobile",
+  "sega",
+  "other",
+];
+export function byFamily(a?: Brand, b?: Brand) {
+  const f = (x?: Brand) =>
+    x?.family ? familyOrder.indexOf(x.family) : familyOrder.length;
+  return f(a) - f(b) || Number(b?.generation ?? 0) - Number(a?.generation ?? 0);
+}
+
 // Optical sizing: a wide wordmark and a square emblem get the same visual
 // area, not the same width, within the level's height and width limits.
 // The size is known before the image loads, so nothing shifts.
@@ -330,6 +347,8 @@ export const logoLevels = {
   1: { height: 20, maxWidth: 84 },
   2: { height: 28, maxWidth: 120 },
   3: { height: 40, maxWidth: 160 },
+  // One cell of a platform grid: every logo fits the same box.
+  cell: { height: 24, maxWidth: 52 },
 } as const;
 export function logoSize(
   l: { width: number; height: number },

@@ -25,12 +25,25 @@ test("18 normalized records display their own release platforms and no implied o
       .getByRole("button", { name: e.game.title + " ayrıntıları", exact: true })
       .click();
     const modal = page.locator(".detail-sheet");
-    await expect(modal.locator(".catalog-facts dd").first()).toHaveText(
-      e.game.platforms.join(" · ") || "Belirtilmedi",
-    );
-    await expect(modal.locator(".catalog-facts dd").nth(1)).toHaveText(
-      "Kayıt yok",
-    );
+    // Release platforms are the record's own, as a grid grouped by family.
+    const cells = modal.locator(".catalog-facts .platform-grid li");
+    if (e.game.platformInfo?.length) {
+      await expect(cells).toHaveCount(new Set(e.game.platforms).size);
+      expect((await cells.allTextContents()).sort()).toEqual(
+        [...new Set(e.game.platforms)].sort(),
+      );
+    } else {
+      await expect(cells).toHaveCount(0);
+      await expect(modal.locator(".catalog-facts dd").first()).toHaveText(
+        e.game.platforms.join(" · ") || "Belirtilmedi",
+      );
+    }
+    // No ownership is implied by a release platform.
+    await expect(
+      modal
+        .locator(".catalog-facts dl > div", { hasText: "Sahip olduklarım" })
+        .locator("dd"),
+    ).toHaveText("Kayıt yok");
     await page.keyboard.press("Escape");
   }
 });
