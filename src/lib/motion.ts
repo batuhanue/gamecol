@@ -36,3 +36,26 @@ export function advance(
     return { value: target, velocity: 0 };
   return { value, velocity };
 }
+// When a moving edge visibly lands: the moment it has covered `share` of
+// its remaining way, read from the same spring the frame loop runs. Sound
+// and haptics use this to meet the motion instead of the press.
+export function arrival(
+  axis: Axis,
+  target: number,
+  preset: { stiffness: number; damping: number },
+  share = 0.92,
+  limit = 0.4,
+) {
+  const distance = Math.abs(target - axis.value);
+  if (distance < 0.5) return 0;
+  const near = Math.max(0.5, distance * (1 - share)),
+    step = 1 / 240;
+  let a = axis,
+    t = 0;
+  while (t < limit) {
+    a = advance(a, target, step, preset);
+    t += step;
+    if (Math.abs(target - a.value) <= near) return t;
+  }
+  return limit;
+}

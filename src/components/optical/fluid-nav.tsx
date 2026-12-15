@@ -1,9 +1,10 @@
 "use client";
 import { useLayoutEffect, useRef } from "react";
-import { advance, Axis, spring } from "@/lib/motion";
+import { advance, arrival, Axis, spring } from "@/lib/motion";
 import { materials } from "@/lib/optical";
+import { playUiSound, sectionPitch } from "@/lib/ui-sound";
 import { OpticalSurface } from "./surface";
-const dockMaterial = { ...materials.Liquid, radius: 28, tint: 0.17 };
+const dockMaterial = { ...materials.Liquid, radius: 28, tint: 0.36 };
 const indicatorMaterial = {
   ...materials.Crystal,
   radius: 24,
@@ -38,7 +39,8 @@ export function FluidNav({
       height: number;
     } | null>(null),
     frame = useRef(0),
-    target = useRef({ left: 0, right: 0, top: 0, height: 0 });
+    target = useRef({ left: 0, right: 0, top: 0, height: 0 }),
+    shown = useRef(active);
   useLayoutEffect(() => {
     const root = nav.current,
       el = indicator.current;
@@ -121,10 +123,46 @@ export function FluidNav({
         frame.current = requestAnimationFrame(tick);
       }
     };
+    // The lens speaks for itself: the glass slides while it travels and
+    // the section's bar rings when its leading edge lands, panned from
+    // where it left to where it arrives. Only a visible lens, only when
+    // the destination changed, never on first paint or resize.
+    const announce = (from: { left: Axis; right: Axis }) => {
+      const t = target.current,
+        button = root.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!button || !root.clientWidth) return;
+      const box = root.getBoundingClientRect(),
+        scale = box.width / Math.max(1, root.offsetWidth),
+        side = (x: number) =>
+          innerWidth ? ((box.left + x * scale) / innerWidth - 0.5) * 0.5 : 0,
+        toRight = t.left + t.right > from.left.value + from.right.value,
+        travel =
+          motion && !reduce.matches
+            ? toRight
+              ? arrival(from.right, t.right, spring.snappy)
+              : arrival(from.left, t.left, spring.snappy)
+            : 0,
+        land = side((t.left + t.right) / 2);
+      playUiSound("navigate", {
+        pitch: sectionPitch(
+          [...root.querySelectorAll(":scope > button")].indexOf(button),
+        ),
+        pan: travel ? side((from.left.value + from.right.value) / 2) : land,
+        panTo: land,
+        travel,
+      });
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     for (const item of root.querySelectorAll("button")) observer.observe(item);
+    const moved = shown.current !== active,
+      from = axis.current && {
+        left: { ...axis.current.left },
+        right: { ...axis.current.right },
+      };
+    shown.current = active;
     measure();
+    if (moved && from) announce(from);
     reduce.addEventListener("change", measure);
     return () => {
       observer.disconnect();

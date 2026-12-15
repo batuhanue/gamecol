@@ -39,7 +39,7 @@ a:focus-visible,
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #ccebd9;
+  outline: 2px solid var(--focus);
   outline-offset: 5px;
 }
 h1,
@@ -75,21 +75,21 @@ svg {
 .ambient-base {
   background:
     radial-gradient(ellipse at 3% 40%, #244c55 0, transparent 55%),
-    radial-gradient(ellipse at 94% 55%, #33365b 0, transparent 55%), #101721;
+    radial-gradient(ellipse at 94% 55%, #33365b 0, transparent 55%), #121822;
 }
 .ambient-art {
   background-size: cover;
   background-position: center;
-
-  opacity: 0.18;
+  opacity: var(--scene-art);
 }
 .ambient-shade {
   z-index: -2;
-  background: linear-gradient(
-    0deg,
-    rgba(8, 15, 23, 0.82),
-    rgba(9, 17, 25, 0.38)
-  );
+  background: var(--scene-veil);
+}
+/* Cinematic scene: the artwork shows through the middle, the edges keep the
+   masthead and shelves readable on bright art. */
+.app.theme-dynamic.view-discover {
+  --scene-veil: linear-gradient(145deg, #080b13b8, #0a0d1652 48%, #080a10c7);
 }
 .theme-aurora .ambient-base {
   background:
@@ -277,13 +277,13 @@ svg {
   max-width: 620px;
   width: calc(100% - 40px);
   max-height: 90dvh;
-  border: 1px solid #e2f2ed36;
+  border: 1px solid var(--glass-line);
   border-radius: var(--r-sheet);
   background: var(--surface);
   color: var(--ink);
   box-shadow:
-    inset 0 1px 0 #ffffff38,
-    0 40px 100px #0008;
+    var(--rim),
+    0 32px 80px #0007;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: #678288 transparent;
@@ -293,9 +293,10 @@ svg {
 .sheet.wide {
   max-width: 1000px;
 }
+/* Dimmed, not blacked out: the scene stays legible as a place to return to. */
 .sheet::backdrop {
-  background: rgba(3, 12, 20, 0.7);
-  backdrop-filter: blur(10px);
+  background: rgb(6 11 18 / 0.56);
+  backdrop-filter: blur(10px) saturate(1.1);
 }
 .close-button {
   position: absolute;
@@ -372,7 +373,10 @@ svg {
   gap: 12px;
   margin-bottom: 24px;
 }
+/* Cards in one row start at the same line, whatever their copy length. */
 .theme-option {
+  display: grid;
+  align-content: start;
   padding: 0 0 10px;
   border-radius: 15px;
   text-align: left;
@@ -1247,9 +1251,6 @@ input[type="range"] {
     transition: none !important;
     scroll-behavior: auto !important;
   }
-  .ambient-art {
-    opacity: 0.18;
-  }
 }
 @media (prefers-reduced-transparency: reduce) {
   .sheet {
@@ -1499,13 +1500,17 @@ input[type="range"] {
   backdrop-filter: blur(22px);
   overflow: hidden;
 }
+/* Smoke glass: a neutral mid-tone lifts a dark scene and settles a bright
+   one, so the pane reads as lit material rather than a dark fill. Light
+   gathers at the upper edge. Density comes from the material. */
 .optical-tint {
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, calc(var(--glass-tint) * 0.7)),
-    rgba(12, 14, 21, var(--glass-tint)) 42%,
-    rgba(255, 255, 255, calc(var(--glass-tint) * 0.45))
-  );
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, calc(var(--glass-specular) * 0.16)),
+      transparent 52%
+    ),
+    rgba(40, 46, 58, var(--glass-tint));
 }
 .optical-bevel {
   box-shadow:
@@ -1580,11 +1585,11 @@ input[type="range"] {
     opacity: 0;
   }
   to {
-    opacity: 0.18;
+    opacity: var(--scene-art);
   }
 }
 .ambient-art.scene-previous {
-  opacity: 0.18;
+  opacity: var(--scene-art);
 }
 .optical-lab {
   max-width: 1420px;

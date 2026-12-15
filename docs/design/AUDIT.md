@@ -12,3 +12,7 @@
 |P2|Yıldız ve kenar ışıkları tekrarlanıyor. Tema bağımsız yazı tipi yok.|Sistem yazısı ve semantik malzeme|
 
 Bu ilk geçişte doğrulanmış P0 yok. Etkileşim ve kontrast için son denetim gereklidir. 8 genişlik, 64 yerel Chromium karesi. Aynı makinede üretim derlemesini 127.0.0.1:3210 üzerinde çalıştırıp `node --import tsx scripts/design-audit.cjs ../basis chromium 390 1440 320 430 768 1024 1280 1920` kullan. Komut yalnız yerel sunucuya gider, dış istekler engellenir ve her genişlikte yeni bir deneme arşivi açar.
+
+## Duyusal ve görsel cila
+
+15 Aralık 2026. Aynı komut 390 ve 1440 genişlikte, aynı demo verisiyle önce ve sonra çalıştırıldı; ayrıca Hızlı ekle, platform seçici, kopya, puan ve ayarlar kareleri alındı. Taşma ve ilk içerik konumları değişmedi. Ortanca bağıl parlaklık okuma sayfalarında yaklaşık 1,5, vitrinde 1,6–1,9 kat arttı; Podyum 1,03 kat. Metin kutularının arkası yazı gizlenerek ölçüldü: en düşük değer Podyum sayacında 4,99:1 (önce 4,84:1), vitrin açıklamasında 5,88:1. Çözülen P2 bulguları: arama alanında çift odak halkası, ayar kartlarında kayık hiza, puan değerinde nokta ondalık, lens ve gezinmede çift kenar. P0/P1 yok. Gerçek cihazda görüntü ve ses denemesi yapılmadı.

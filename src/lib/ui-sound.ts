@@ -22,6 +22,7 @@ export type Cue =
 
 // A resonant partial or a pitched body. `to` glides the pitch (a drop
 // gives weight), `pan` offsets it inside the cue for doublet shimmer.
+// `land` times it from the moment a moving surface arrives, not the press.
 export type Tone = {
   freq: number;
   to?: number;
@@ -30,8 +31,10 @@ export type Tone = {
   decay: number;
   gain: number;
   pan?: number;
+  land?: boolean;
 };
-// Shaped noise: contact clicks, latches, breath and felt.
+// Shaped noise: contact clicks, latches, breath and felt. A `glide` grain
+// lasts as long as the surface travels.
 export type Grain = {
   filter: BiquadFilterType;
   freq: number;
@@ -41,6 +44,8 @@ export type Grain = {
   attack?: number;
   decay: number;
   gain: number;
+  land?: boolean;
+  glide?: boolean;
 };
 export type Recipe = {
   // A stronger cue in the same moment replaces a weaker one.
@@ -141,53 +146,56 @@ export const cues: Record<Cue, Recipe> = {
         q: 0.7,
         attack: 0.0005,
         decay: 0.005,
-        gain: 0.16,
+        gain: 0.13,
       },
     ],
     tones: [{ freq: 1400, attack: 0.001, decay: 0.012, gain: 0.05 }],
   },
   // A muted press on a game case: contact, inharmonic shell, small body.
+  // The shell modes carry the press on a phone speaker, the body adds
+  // weight where the speaker can play it.
   select: {
     priority: 1,
-    level: 1,
+    level: 1.1,
     space: 0.06,
     jitter: 0.015,
     grains: [click(1900, 0.28, 0, 0.01, 1.4)],
     tones: [
-      ...strike(410, [1, 1.59, 2.82], [0.12, 0.07, 0.04], [0.05, 0.032, 0.018]),
-      { freq: 170, to: 120, attack: 0.002, decay: 0.035, gain: 0.08 },
+      ...strike(410, [1, 1.59, 2.82], [0.09, 0.09, 0.07], [0.05, 0.032, 0.018]),
+      { freq: 170, to: 120, attack: 0.002, decay: 0.035, gain: 0.05 },
     ],
   },
-  // The glass dock: a short slide, then a struck glass bar.
+  // The glass lens: a soft slide while it travels, the struck bar when it
+  // lands. The dock passes the lens travel time; alone it lands at once.
   navigate: {
     priority: 1,
     level: 1.2,
-    space: 0.14,
+    space: 0.12,
     grains: [
       {
         filter: "bandpass",
         freq: 1800,
-        to: 3600,
+        to: 3200,
         q: 1.2,
-        attack: 0.02,
+        attack: 0.012,
         decay: 0.05,
-        gain: 0.06,
+        gain: 0.05,
+        glide: true,
       },
-      click(4200, 0.08, 0.025, 0.004, 2),
+      { ...click(4200, 0.08, 0, 0.004, 2), land: true },
     ],
     tones: strike(
       pitch.D6,
       bar,
       [0.11, 0.03, 0.012],
       [s(timing.micro) - 0.025, 0.045, 0.015],
-      0.025,
-    ),
+    ).map((t) => ({ ...t, land: true })),
   },
   // A case lid lifts: latch, knock, then air.
   open: {
     priority: 2,
-    level: 1.6,
-    space: 0.2,
+    level: 1.8,
+    space: 0.16,
     grains: [
       click(2300, 0.22, 0, 0.007),
       click(1500, 0.16, 0.011, 0.01),
@@ -202,13 +210,14 @@ export const cues: Record<Cue, Recipe> = {
         gain: 0.045,
       },
     ],
-    tones: strike(220, [1, bar[1]], [0.09, 0.03], [0.08, 0.03], 0.011),
+    tones: strike(220, bar, [0.06, 0.07, 0.035], [0.08, 0.035, 0.018], 0.011),
   },
-  // The lid settles: air falls and lands on a soft shut.
+  // The lid settles: air falls and lands on a soft shut. The lid's own
+  // modes keep the shut audible where a small speaker drops the thud.
   close: {
     priority: 2,
-    level: 1.25,
-    space: 0.12,
+    level: 1.3,
+    space: 0.1,
     grains: [
       {
         filter: "bandpass",
@@ -219,10 +228,11 @@ export const cues: Record<Cue, Recipe> = {
         decay: 0.13,
         gain: 0.04,
       },
-      click(1200, 0.18, 0.12, 0.012, 1.3),
+      click(1200, 0.13, 0.12, 0.012, 1.3),
     ],
     tones: [
-      { freq: 150, to: 95, at: 0.12, attack: 0.002, decay: 0.06, gain: 0.12 },
+      { freq: 150, to: 95, at: 0.12, attack: 0.002, decay: 0.06, gain: 0.055 },
+      ...strike(260, bar, [0.05, 0.075, 0.04], [0.05, 0.025, 0.012], 0.12),
     ],
   },
   // A latch: brighter and higher when it opens.
@@ -258,35 +268,38 @@ export const cues: Record<Cue, Recipe> = {
       { freq: D7, at: 0.03, attack: 0.001, decay: 0.06, gain: 0.02 },
     ],
   },
-  // Two knocks on felt: a clear no without an alarm.
+  // Two knocks on felt: a clear no without an alarm. Dull, but with
+  // enough knock above 700 Hz to stay audible on a phone.
   error: {
     priority: 3,
-    level: 1.2,
-    space: 0.08,
+    level: 1.36,
+    space: 0.06,
     grains: [
       {
         filter: "lowpass",
-        freq: 700,
+        freq: 1150,
         q: 0.7,
         attack: 0.001,
         decay: 0.03,
-        gain: 0.3,
+        gain: 0.18,
       },
       {
         filter: "lowpass",
-        freq: 560,
+        freq: 950,
         q: 0.7,
         at: 0.1,
         attack: 0.001,
         decay: 0.035,
-        gain: 0.26,
+        gain: 0.16,
       },
     ],
     tones: [
-      { freq: 150, to: 110, attack: 0.002, decay: 0.05, gain: 0.14 },
-      { freq: 480, attack: 0.001, decay: 0.03, gain: 0.06 },
-      { freq: 130, to: 95, at: 0.1, attack: 0.002, decay: 0.06, gain: 0.12 },
-      { freq: 400, at: 0.1, attack: 0.001, decay: 0.03, gain: 0.05 },
+      { freq: 150, to: 110, attack: 0.002, decay: 0.05, gain: 0.05 },
+      { freq: 480, attack: 0.001, decay: 0.03, gain: 0.12 },
+      { freq: 960, attack: 0.001, decay: 0.018, gain: 0.075 },
+      { freq: 130, to: 95, at: 0.1, attack: 0.002, decay: 0.06, gain: 0.045 },
+      { freq: 400, at: 0.1, attack: 0.001, decay: 0.03, gain: 0.11 },
+      { freq: 800, at: 0.1, attack: 0.001, decay: 0.018, gain: 0.065 },
     ],
   },
   // Two crystal cups touch a fourth apart and ring.
@@ -326,11 +339,26 @@ export const cues: Record<Cue, Recipe> = {
   },
 };
 
-export function cueLength(cue: Cue) {
-  const r = cues[cue];
+// Without a moving surface a landing cue lands at once, as it always has.
+export const restTravel = 0.025;
+// The longest lens travel a landing cue waits for.
+export const maxTravel = 0.4;
+const travelOf = (t?: number) =>
+  Math.max(0, Math.min(maxTravel, t ?? restTravel));
+
+export function cueLength(cue: Cue, travel?: number) {
+  const r = cues[cue],
+    lift = travelOf(travel);
   return Math.max(
-    ...[...r.tones, ...r.grains].map(
-      (t) => (t.at ?? 0) + (t.attack ?? 0.001) + t.decay,
+    ...r.tones.map(
+      (t) => (t.land ? lift : 0) + (t.at ?? 0) + (t.attack ?? 0.001) + t.decay,
+    ),
+    ...r.grains.map(
+      (g) =>
+        (g.land ? lift : 0) +
+        (g.at ?? 0) +
+        (g.attack ?? 0.001) +
+        (g.glide ? Math.max(g.decay, lift) : g.decay),
     ),
   );
 }
@@ -385,7 +413,9 @@ export function cueForActivation(a: Activation): Cue | null {
   // Read before the click is handled: the switch is about to flip.
   if (a.role === "switch")
     return a.ariaChecked === "true" ? "toggleOff" : "toggleOn";
-  if (a.inNav) return a.ariaCurrent === "page" ? "select" : "navigate";
+  // A new section is announced by the lens when it lands, not the press;
+  // the current section answers like any button.
+  if (a.inNav) return a.ariaCurrent === "page" ? "select" : null;
   return "select";
 }
 
@@ -394,6 +424,16 @@ export type Last = { priority: number; at: number };
 export const guard = timing.micro;
 // Focus and slider ticks never repeat faster than this.
 export const repeat = 45;
+
+// Repeats of one cue inside this window crowd each other: each one plays
+// a little quieter and drier, so fast travel never builds into a wash.
+export const crowdWindow = 0.3;
+export function crowding(repeats: number) {
+  return {
+    level: Math.max(0.55, Math.pow(0.8, repeats)),
+    space: Math.max(0.2, Math.pow(0.5, repeats)),
+  };
+}
 
 export function admit(cue: Cue, now: number, last: Last) {
   const p = cues[cue].priority,
@@ -412,12 +452,21 @@ export function strongest<T extends { cue: Cue }>(batch: T[]) {
   return best;
 }
 
-type Options = { pan?: number; pitch?: number };
+// travel: seconds until the moving surface lands; panTo: where it lands.
+type Options = {
+  pan?: number;
+  pitch?: number;
+  travel?: number;
+  panTo?: number;
+};
+type Voice = { cue: Cue; out: GainNode; start: number; end: number };
 export type CueGraph = {
   ctx: BaseAudioContext;
   bus: GainNode;
   send: GainNode;
   noise: AudioBuffer;
+  // Cues still sounding or recently started, on the audio clock.
+  voices: Voice[];
 };
 
 function noiseBuffer(ctx: BaseAudioContext, seconds: number, channels: number) {
@@ -454,12 +503,13 @@ export function createCueGraph(
   limit.ratio.value = 4;
   limit.attack.value = 0.003;
   limit.release.value = 0.12;
-  // A short, dark room gives the cues air without a tail.
-  const ir = noiseBuffer(ctx, 0.7, 2);
+  // A short, dark room gives the cues air without a tail: the response
+  // falls below -60 dB well inside half a second.
+  const ir = noiseBuffer(ctx, 0.45, 2);
   for (let c = 0; c < 2; c++) {
     const data = ir.getChannelData(c);
     for (let i = 0; i < data.length; i++)
-      data[i] *= Math.pow(1 - i / data.length, 3.2) * 0.5;
+      data[i] *= Math.pow(1 - i / data.length, 4) * 0.5;
   }
   room.buffer = ir;
   roomTone.type = "lowpass";
@@ -467,22 +517,39 @@ export function createCueGraph(
   roomLevel.gain.value = 0.5;
   send.connect(room).connect(roomTone).connect(roomLevel).connect(bus);
   bus.connect(soften).connect(limit).connect(destination);
-  return { ctx, bus, send, noise: noiseBuffer(ctx, 2, 1) };
+  return { ctx, bus, send, noise: noiseBuffer(ctx, 2, 1), voices: [] };
 }
 
 export function scheduleCue(
   graph: CueGraph,
   cue: Cue,
-  { pan = 0, pitch = 1 }: Options = {},
+  { pan = 0, pitch = 1, travel, panTo }: Options = {},
   when = graph.ctx.currentTime + 0.005,
 ) {
   const { ctx } = graph,
     recipe = cues[cue],
+    lift = travelOf(travel),
     out = ctx.createGain(),
     roomSend = ctx.createGain(),
     canPan = typeof ctx.createStereoPanner === "function",
     vary = () =>
       recipe.jitter ? 1 + (Math.random() * 2 - 1) * recipe.jitter : 1;
+  // One gesture, one voice: a new cue settles any equal or weaker one that
+  // is still ringing (a lens that is retargeted never lands where it was
+  // going). Stronger tails, such as an award, ring on underneath.
+  graph.voices = graph.voices.filter(
+    (v) => v.end > when || when - v.start < crowdWindow,
+  );
+  let repeats = 0;
+  for (const v of graph.voices) {
+    if (v.cue === cue && when - v.start < crowdWindow) repeats++;
+    if (v.end > when && cues[v.cue].priority <= recipe.priority) {
+      v.out.gain.cancelScheduledValues(when);
+      v.out.gain.setTargetAtTime(0, when, 0.006);
+      v.end = when;
+    }
+  }
+  const crowd = crowding(repeats);
   let tail: AudioScheduledSourceNode | null = null,
     end = 0;
   const track = (node: AudioScheduledSourceNode, stop: number) => {
@@ -510,17 +577,24 @@ export function scheduleCue(
     amp.gain.linearRampToValueAtTime(gain, start + attack);
     amp.gain.setTargetAtTime(0, start + attack, decay / 6);
   };
+  const side = (x: number) => Math.max(-1, Math.min(1, x));
   if (canPan) {
     const panner = ctx.createStereoPanner();
-    panner.pan.value = Math.max(-1, Math.min(1, pan));
+    panner.pan.value = side(pan);
+    // The cue travels with the surface and lands where it lands.
+    if (panTo !== undefined && lift > 0) {
+      panner.pan.setValueAtTime(side(pan), when);
+      panner.pan.linearRampToValueAtTime(side(panTo), when + lift);
+    }
     out.connect(panner).connect(graph.bus);
   } else out.connect(graph.bus);
-  out.gain.value = recipe.level;
-  roomSend.gain.value = recipe.space;
+  out.gain.value = recipe.level * crowd.level;
+  out.gain.setValueAtTime(recipe.level * crowd.level, when);
+  roomSend.gain.value = recipe.space * crowd.space;
   out.connect(roomSend).connect(graph.send);
   const spread = vary();
   for (const tone of recipe.tones) {
-    const start = when + (tone.at ?? 0),
+    const start = when + (tone.land ? lift : 0) + (tone.at ?? 0),
       attack = tone.attack ?? 0.001,
       stop = start + attack + tone.decay + 0.03,
       osc = ctx.createOscillator(),
@@ -540,9 +614,10 @@ export function scheduleCue(
     track(osc, stop);
   }
   for (const grain of recipe.grains) {
-    const start = when + (grain.at ?? 0),
+    const start = when + (grain.land ? lift : 0) + (grain.at ?? 0),
       attack = grain.attack ?? 0.001,
-      stop = start + attack + grain.decay + 0.03,
+      decay = grain.glide ? Math.max(grain.decay, lift) : grain.decay,
+      stop = start + attack + decay + 0.03,
       src = ctx.createBufferSource(),
       shape = ctx.createBiquadFilter(),
       amp = ctx.createGain(),
@@ -555,9 +630,9 @@ export function scheduleCue(
     if (grain.to)
       shape.frequency.exponentialRampToValueAtTime(
         grain.to * pitch,
-        start + attack + grain.decay,
+        start + attack + decay,
       );
-    envelope(amp, start, attack, grain.decay, grain.gain);
+    envelope(amp, start, attack, decay, grain.gain);
     src.connect(shape).connect(amp).connect(out);
     src.start(start, Math.random() * 0.5);
     src.stop(stop);
@@ -565,6 +640,7 @@ export function scheduleCue(
   }
   const last = tail as AudioScheduledSourceNode | null;
   if (last) last.onended = () => out.disconnect();
+  graph.voices.push({ cue, out, start: when, end });
 }
 
 // Browser engine: one lazily created context, created and resumed only
