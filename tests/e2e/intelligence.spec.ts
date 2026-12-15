@@ -1,3 +1,4 @@
+import { mockFeed } from "./feed";
 import { test, expect } from "@playwright/test";
 import { fixtures } from "../catalog-fixtures";
 import { mapGame } from "../../src/lib/igdb-client";
@@ -167,6 +168,7 @@ test("account refresh previews changes without saving, keeps personal fields on 
       },
     }),
   );
+  await mockFeed(page, { trending: [game] });
   await page.route("**/api/artwork?*", (r) => r.fulfill({ json: { art: {} } }));
   await page.goto("/");
   await page.getByLabel("Hesap ve ayarlar").click();

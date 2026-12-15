@@ -431,8 +431,11 @@ export function createEngine(deps: Deps) {
 
   return {
     taxonomy,
-    async feed(tier: 1 | 2 | 3): Promise<Feed> {
-      const list = shelves.filter((s) => s.tier === tier);
+    // A tier, or an explicit list of registry ids (the home composition).
+    async feed(tier: 1 | 2 | 3, ids?: string[]): Promise<Feed> {
+      const list = ids
+        ? ids.flatMap((id) => shelfById.get(id) ?? [])
+        : shelves.filter((s) => s.tier === tier);
       const views = await fill(list, 0);
       return {
         version: 2,

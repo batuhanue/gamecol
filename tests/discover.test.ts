@@ -365,3 +365,79 @@ test("home repeats are limited without cutting a shelf below its floor", () => {
   ]);
   assert.equal(out[2].games.length, 6);
 });
+
+import { homePlan, composeHome, homeOrder } from "../src/lib/discover/home";
+import type { HomeShelf } from "../src/lib/discover/home";
+
+test("home composition is stable within a week and rotates weekly", () => {
+  const mon = homePlan(new Date("2026-12-14T08:00:00Z"));
+  const sun = homePlan(new Date("2026-12-20T22:00:00Z"));
+  const next = homePlan(new Date("2026-12-21T08:00:00Z"));
+  assert.deepEqual(mon, sun);
+  assert.notDeepEqual(mon.second[0], next.second[0]);
+  const all = [...mon.first, ...mon.second];
+  // Hero, Devam Et, personal and the catalogue entry join these on the page.
+  assert.ok(all.length + 2 >= 8 && homeOrder.length <= 12);
+  for (const s of all)
+    assert.ok(
+      shelves.some((x) => x.id === s.id),
+      s.id,
+    );
+});
+
+test("home hides failed and thin shelves and owned games where asked", () => {
+  const list = (n: number, from = 0) =>
+    Array.from({ length: n }, (_, i) => g(from + i + 1, "G" + (from + i)));
+  const view = (id: string, games: Game[], extra: Partial<HomeShelf> = {}) =>
+    ({
+      id,
+      title: id,
+      description: "",
+      family: "live",
+      variant: "rail",
+      state: "fresh",
+      games,
+      page: 0,
+      hasMore: false,
+      ...extra,
+    }) as HomeShelf;
+  const out = composeHome(
+    [
+      view("trending", list(10)),
+      view("critics", [], { state: "unavailable" }),
+      view("this-week", list(2, 50)),
+      view("hidden-gems", list(8, 100), { unowned: true }),
+    ],
+    (x) => x.igdbId === 101,
+  );
+  assert.deepEqual(
+    out.map((v) => v.id),
+    ["trending", "hidden-gems"],
+  );
+  assert.ok(!out[1].games.some((x) => x.igdbId === 101));
+});
+
+test("release precision is read from date_format as well as category", () => {
+  const at = Date.UTC(2027, 6, 1) / 1000;
+  const q = mapGame(
+    {
+      id: 9,
+      name: "Q",
+      first_release_date: at,
+      release_dates: [{ date: at, date_format: 5, y: 2027 }],
+    } as RawGame,
+    "summary",
+  );
+  assert.equal(q.releaseDate, null);
+  assert.equal(q.releaseLabel, "2027 · 3. çeyrek");
+  const exact = mapGame(
+    {
+      id: 10,
+      name: "E",
+      first_release_date: at,
+      release_dates: [{ date: at, category: 0 }],
+    } as RawGame,
+    "summary",
+  );
+  assert.equal(exact.releaseDate, "2027-07-01");
+});

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { catalog, demoLibrary } from "../../src/lib/catalog";
+import { mockFeed } from "./feed";
 
 test("a new account sees fresh shelves, can swipe and recover from an artwork failure", async ({
   page,
@@ -37,6 +38,11 @@ test("a new account sees fresh shelves, can swipe and recover from an artwork fa
       },
     }),
   );
+  await mockFeed(page, {
+    trending,
+    recent: catalog.slice(7, 10),
+    anticipated: catalog.slice(9),
+  });
   await page.route("**/api/artwork?*", (r) =>
     r.fulfill({ status: 503, json: {} }),
   );
@@ -44,7 +50,7 @@ test("a new account sees fresh shelves, can swipe and recover from an artwork fa
   await expect(page.locator(".live-rail h2")).toHaveText([
     "Gündemde",
     "Yeni çıkanlar",
-    "Yakında",
+    "En çok beklenenler",
   ]);
   await expect(page.locator(".continue-section")).toHaveCount(0);
   await expect(page.locator(".hero-title h1")).toHaveText(first.title);
@@ -122,9 +128,15 @@ test("a shelf continues on its own page and the catalogue browses without typing
       },
     }),
   );
+  await mockFeed(page, {
+    trending: many.slice(0, 7),
+    recent: many.slice(7, 12),
+    anticipated: many.slice(12, 16),
+  });
   const shelfPages: number[] = [];
   await page.route("**/api/discover?*", (r) => {
     const u = new URL(r.request().url());
+    if (u.searchParams.has("shelves")) return r.fallback();
     const p = Number(u.searchParams.get("page"));
     shelfPages.push(p);
     r.fulfill({
@@ -185,7 +197,7 @@ test("a shelf continues on its own page and the catalogue browses without typing
   });
   await page.goto("/");
   const more = page
-    .getByRole("region", { name: "Yakında" })
+    .getByRole("region", { name: "En çok beklenenler" })
     .getByRole("button", { name: "Tümünü gör" });
   await page.evaluate(() => window.scrollTo(0, 99999));
   await more.scrollIntoViewIfNeeded();

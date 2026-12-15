@@ -7,3 +7,11 @@ Kaynak: `src/lib/discover/shelves.ts`. Her raf: `id`, başlık, açıklama (hang
 Puan rafları (`rank`) bir aday havuzunu (200–300) oy sayısına göre çeker, sonra Bayesçi güvenle yeniden sıralar: az oyla gelen 100 binlerce oyla gelen 92'nin önüne geçemez. Eşitlikte IGDB kimliği kullanılır; sayfalar karışmaz.
 
 Öznel nitelikler (rahatlatıcı, hikâye odaklı) yalnız puandan çıkarılmaz; bu yüzden bu raflar yok. Süre rafları IGDB'nin oyuncu süresi kaydını (ana hikâye, `hastily`) kullandığını söyler; süre uydurulmaz.
+
+## Ana sayfa düzeni
+
+Kaynak: `src/lib/discover/home.ts`. Sıra: vitrin, Devam Et, Gündemde, (Sana özel — Paket C), Kataloğu keşfet, Yeni çıkanlar, Bu hafta çıkacaklar, Haftanın seçkisi, En çok beklenenler, Eleştirmenlerin seçimi, Gizli cevherler, Oyuncuların favorileri, Dönem seçkisi, Etkinlikler. Rastgele karıştırma yok: haftalık ve dönem seçkisi ISO hafta numarasıyla döner, hafta içinde sabittir.
+
+İki parti: ilk istek gündem, yeni çıkanlar, bu hafta ve beklenenleri getirir; ikinci istek ardından gelir (`/api/discover?shelves=…`, en çok 12 raf). Başarısız ya da en az sayının altındaki raf gizlenir; bayat raf varsa sayfa bunu söyler. "Arşivindekiler gösterilmez" diyen raflarda (gizli cevherler, kaçırdıkların) arşivdeki oyunlar istemcide düşer; arşiv sunucuya gitmez.
+
+Tarihli kartlar kaydın hassasiyetini gösterir: gün, ay ("Mart 2027"), çeyrek ("2027 · 3. çeyrek"), yıl ya da "Tarih belirsiz". IGDB'nin yeni `date_format` alanı ve eski `category` alanı ikisi de okunur. Port ve sürümler ilk çıkış sayılmaz (`version_parent = null`, ana rafta port yok).

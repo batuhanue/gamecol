@@ -209,7 +209,7 @@ Puan düzenleme kapakta kaldı. Favori başlık yanında. Hareket tercihi hover 
 Before (ölçüldü, kod üzerinden): 3 canlı raf (gündem ≤24, yeni ≤20, yakında ≤20), sabit 45/90 günlük pencereler, vitrin 5, Devam Et 5, `hasMore: false`, boş arama = gündem, kişiselleştirme yok, tür/tema gezintisi yok, tekrar ayıklama yok.
 
 - [x] Package A — Catalog Foundation. Taksonomi (IGDB'den, Türkçe etiketler), kimlik tabanlı katalog sorgusu ve daraltma, 39 raflık kayıt, orkestratör (multiquery, raf durumları, bellek + isteğe bağlı Neon önbelleği, migration 006), kalite (kanonik tekrar, seri çeşitliliği, tekrar sınırı), `/api/discover`, `/api/catalog`, `/api/games?browse=1`. Arayüz: rafların "Tümünü gör" sayfası (sayfalama, geri, kaydırma konumu), "Kataloğu keşfet" girişleri ve filtrelenebilir katalog. Unit 64/64, e2e 56/56. Bilinen: IGDB bu ortamdan erişilemiyor; alan adları resmi belgelere göre, sahte sağlayıcıyla doğrulandı. `events`, `language_supports`, `game_time_to_beats` alanları Preview'da gerçek veriyle kontrol edilmeli. Migration 006 uygulanmadı (isteğe bağlı).
-- [ ] Package B — Live shelves on the v2 feed
+- [x] Package B — Live shelves on the v2 feed. Ana sayfa `/api/discover?shelves=` ile iki partide yükleniyor; 11 raf + katalog girişi, haftalık deterministik seçki ve dönem rotasyonu, puan raflarında sıra numarası, tarih hassasiyeti etiketleri (`date_format` desteği), arşivdeki oyunları gizleyen raflar, sayfa genelinde tekrar sınırı. Eski v1 akışı yalnız geriye uyumluluk için duruyor. Unit 67/67, e2e 56/56. Bilinen: "Yeniden gündemde" geçmiş veri olmadığı için kapalı; gerçek raf doluluğu Preview'da ölçülecek.
 - [ ] Package C — Personal discovery
 - [ ] Package D/E — Editorial and events
 - [ ] Package F/G — Composition, QA, metrics

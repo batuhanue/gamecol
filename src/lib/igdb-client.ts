@@ -638,7 +638,8 @@ export function createIgdbClient(config: {
     profiles: {
       light,
       release,
-      showcase: showcase + light.slice(fields.length),
+      // Showcase cards also carry release precision for dated shelves.
+      showcase: showcase + release.slice(fields.length),
     },
     search(query: string, page = 0) {
       const safe = query.replace(/[^\p{L}\p{N}\s:.'’\-]/gu, " ").slice(0, 80);

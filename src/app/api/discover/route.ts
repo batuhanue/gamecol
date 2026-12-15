@@ -9,15 +9,19 @@ export const runtime = "nodejs";
 
 // Feed contract v2 (docs/discovery/ARCHITECTURE.md):
 //   ?tier=1|2|3            shelves of one loading tier
+//   ?shelves=a,b,c         up to 12 registry shelves (home composition)
 //   ?shelf=<id>&page=<n>   one shelf page, for "Tümünü gör"
 // Catalogue data only: no personal data is read or written here.
 export async function GET(request: Request) {
   const p = new URL(request.url).searchParams;
   const tier = Number(p.get("tier") || 0),
     shelf = p.get("shelf") || "",
+    ids = (p.get("shelves") || "").split(",").filter(Boolean),
     page = Number(p.get("page") || 0);
   if (
-    (!shelf && ![1, 2, 3].includes(tier)) ||
+    (!shelf && !ids.length && ![1, 2, 3].includes(tier)) ||
+    ids.length > 12 ||
+    ids.some((id) => !/^[a-z0-9-]{2,40}$/.test(id)) ||
     (shelf && !/^[a-z0-9-]{2,40}$/.test(shelf)) ||
     !Number.isSafeInteger(page) ||
     page < 0 ||
@@ -42,7 +46,10 @@ export async function GET(request: Request) {
         { headers: { "Cache-Control": "private, no-store" } },
       );
     }
-    const feed = await engine.feed(tier as 1 | 2 | 3);
+    const feed = await engine.feed(
+      (tier || 1) as 1 | 2 | 3,
+      ids.length ? ids : undefined,
+    );
     assertAvailable(feed.shelves);
     await recordCatalogSuccess("igdb");
     return NextResponse.json(feed, {

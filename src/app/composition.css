@@ -450,6 +450,13 @@ dialog.sheet.ceremony-dialog {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+/* Ranked shelves number their cards; the numeral leads the title. */
+.card-rank {
+  margin-right: var(--s-2xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
 .card-caption p {
   margin: 2px 0 0;
   font-size: var(--meta);
