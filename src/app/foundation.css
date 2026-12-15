@@ -477,3 +477,8 @@ p {
 .reduce-motion button:active:not(:disabled, [aria-disabled="true"]) {
   opacity: 0.8;
 }
+/* Micro Craft Lab: a matrix of controls in their states (dev only). */
+.sample-matrix {
+  display: grid;
+  gap: var(--s-md);
+}
