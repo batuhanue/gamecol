@@ -151,19 +151,21 @@ p {
   line-height: 1.35;
   gap: var(--s-xs);
   padding: var(--s-xs) var(--s-md);
-  transition:
-    transform var(--press),
-    background-color var(--micro),
-    border-color var(--micro);
+  --press-scale: 0.975;
 }
 .icon-button,
 .vault-tool {
   padding: var(--s-xs);
+  --press-scale: 0.95;
 }
 .button.primary,
 .vault-add {
   background: var(--ink);
   color: var(--canvas);
+}
+/* A settled state in an action slot: readable, not dimmed, not pressable. */
+.button[aria-disabled="true"] {
+  cursor: default;
 }
 .button.tertiary {
   background: transparent;
@@ -177,17 +179,46 @@ p {
   background: var(--gold);
   color: #20160d;
 }
-.button:active:not(:disabled),
-.icon-button:active:not(:disabled),
-.vault-add:active,
-.vault-tool:active {
-  transform: scale(0.97);
+/* Press: the surface gives under the finger at once and springs back on
+   release with the lens's own spring. Small targets give more and wide ones
+   less, so every press moves the edge by a similar few pixels. Components
+   set --press-scale; activation stays on the click. */
+:is(
+  .button,
+  .icon-button,
+  .vault-add,
+  .vault-tool,
+  .cover-button,
+  .continue-card
+) {
+  transition:
+    transform var(--spring) var(--ease-spring),
+    background-color var(--micro),
+    border-color var(--micro);
+}
+:is(
+    .button,
+    .icon-button,
+    .vault-add,
+    .vault-tool,
+    .cover-button,
+    .continue-card
+  ):active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(var(--press-scale));
+  transition-duration: var(--press);
+  transition-timing-function: ease-out;
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.button, .icon-button, .vault-tool):hover:not(:disabled) {
+  :is(.button, .icon-button, .vault-tool):hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     border-color: #ffffff70;
   }
-  :is(.button.primary, .vault-add):hover:not(:disabled) {
+  :is(.button.primary, .vault-add):hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     background: #fff;
   }
 }
@@ -217,7 +248,7 @@ p {
 /* The field draws the one focus ring; its input never adds a second. */
 .field:focus-within {
   outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 .field input:focus-visible {
   outline: none;
@@ -235,20 +266,23 @@ p {
   border-radius: calc(var(--r-control) - var(--s-2xs));
   color: var(--muted);
   font-size: var(--callout);
+  transition:
+    background-color var(--micro),
+    color var(--micro);
 }
 .segments [aria-pressed="true"] {
   background: var(--raised);
   color: var(--ink);
   font-weight: 600;
 }
-/* The press shows under the finger before the selection moves there. */
-.segments button {
-  transition:
-    background-color var(--micro),
-    color var(--micro);
-}
+/* A segment does not shrink: the press shows as a tint under the finger
+   before the selection moves there. */
 .segments button:active:not([aria-pressed="true"]) {
   background: #ffffff10;
+}
+/* The track scrolls and clips: its rings sit inside the segment. */
+.segments button:focus-visible {
+  outline-offset: -2px;
 }
 .sample {
   display: grid;
@@ -425,14 +459,21 @@ p {
   background: var(--surface);
   backdrop-filter: none;
 }
+/* Without motion a press still answers: it dims instead of giving. */
 @media (prefers-reduced-motion: reduce) {
   .app .continue-card:hover,
   .app .cover-button:hover,
   .app button:active {
     transform: none;
   }
+  .app button:active:not(:disabled, [aria-disabled="true"]) {
+    opacity: 0.8;
+  }
 }
 .reduce-motion :is(.continue-card, .cover-button):hover,
 .reduce-motion button:active {
   transform: none;
+}
+.reduce-motion button:active:not(:disabled, [aria-disabled="true"]) {
+  opacity: 0.8;
 }

@@ -17,17 +17,23 @@ test("collection edits persist, ranking moves, awards are custom", async ({
   await page.getByRole("tab", { name: "Kopyam" }).click();
   await page.getByRole("button", { name: "Kopya ekle", exact: true }).click();
   await page.getByLabel("Sahiplik türü").selectOption("physical");
-  await page
-    .getByRole("button", { name: "Çıkış platformu", exact: true })
-    .click();
-  await page.getByRole("button", { name: "PC", exact: true }).click();
+  // The trigger is named by its label and its value: "Çıkış platformu Seç".
+  await page.getByRole("button", { name: "Çıkış platformu" }).click();
+  await page.getByRole("option", { name: "PC", exact: true }).click();
   await page.getByText("Kutu içeriği ve kondisyon").click();
   await page
     .getByRole("combobox", { name: "Orijinal kutu", exact: true })
     .selectOption("present");
   await page.getByRole("button", { name: "Kopyayı kaydet" }).click();
   await expect(page.locator(".inventory-row")).toContainText("PC · Fiziksel");
-  await page.getByRole("button", { name: "Değişiklikleri kaydet" }).click();
+  // The copy saved the whole draft: the slot reports it instead of offering
+  // a second, empty save.
+  const slot = page.locator(".detail-collection-button");
+  await expect(slot).toHaveAccessibleName("Kaydedildi");
+  await expect(slot).toHaveAttribute("aria-disabled", "true");
+  await expect(
+    page.getByRole("button", { name: "Değişiklikleri kaydet" }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Kapat", exact: true }).click();
   await page.reload();
   await page
@@ -54,7 +60,7 @@ test("collection edits persist, ranking moves, awards are custom", async ({
     .click();
   await page.getByLabel("Aday oyun").selectOption("demo-ori");
   await page.getByRole("button", { name: "Aday ekle", exact: true }).click();
-  await page.getByRole("tab", { name: "Karar", exact: true }).click();
+  await page.getByRole("button", { name: "Karar", exact: true }).click();
   await page.getByLabel("Kazanan oyun").selectOption("demo-ori");
   await page.getByRole("button", { name: "Kararı mühürle ve açıkla" }).click();
   await expect(

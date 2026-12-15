@@ -1,7 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { fixtures } from "../catalog-fixtures";
 import { mapGame } from "../../src/lib/igdb-client";
-import { newEntry, emptyLibrary } from "../../src/lib/model";
+import {
+  newEntry,
+  emptyLibrary,
+  withCopies,
+  copySchema,
+} from "../../src/lib/model";
 test("18 normalized records display their own release platforms and no implied ownership", async ({
   page,
 }) => {
@@ -50,12 +55,15 @@ test("edition is bound to one release, removal preserves review and rating", asy
   await expect(sheet.getByText("Kutu içeriği ve kondisyon")).toHaveCount(0);
   const trigger = sheet.getByRole("button", { name: "Çıkış platformu" });
   await trigger.click();
-  await sheet.getByRole("button", { name: "PC", exact: true }).click();
+  await sheet.getByRole("option", { name: "PC", exact: true }).click();
   await sheet
     .getByRole("combobox", { name: "Baskı", exact: true })
     .selectOption("90");
   await trigger.click();
-  await sheet.getByRole("button", { name: "Xbox One" }).click();
+  await expect(
+    sheet.getByRole("option", { name: "PC", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await sheet.getByRole("option", { name: "Xbox One" }).click();
   await expect(sheet.getByText("Collector")).toHaveCount(0);
   await sheet.getByRole("button", { name: "Kopyayı kaydet" }).click();
   await page.locator(".inventory-row").click();
@@ -72,6 +80,45 @@ test("edition is bound to one release, removal preserves review and rating", asy
     rating: 0,
     review: "Archived review",
   });
+});
+test("the platform picker chooses by catalog ID, not by spelling, and Escape closes only the picker", async ({
+  page,
+}) => {
+  const lib = emptyLibrary(),
+    game = mapGame(fixtures[0]);
+  // Saved under the provider's long name; the catalog now calls it "PC".
+  const e = withCopies(newEntry(game), [
+    copySchema.parse({
+      id: "c1",
+      platform: "PC (Microsoft Windows)",
+      platformId: 6,
+      ownership: "digital",
+    }),
+  ]);
+  lib.entries = [e];
+  lib.ranking = [game.id];
+  await page.addInitScript((d) => {
+    if (!localStorage.getItem("gamecol.library.v1"))
+      localStorage.setItem("gamecol.library.v1", JSON.stringify(d));
+  }, lib);
+  await page.goto("/?view=collection");
+  await page.locator(".vault-copy").click();
+  await page.locator(".inventory-row").click();
+  const sheet = page.locator(".micro-sheet");
+  const trigger = sheet.getByRole("button", { name: "Çıkış platformu" });
+  await expect(trigger).toHaveAccessibleName("Çıkış platformu PC");
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  const list = sheet.getByRole("listbox", { name: "Çıkış platformu" });
+  await expect(list.getByRole("option", { selected: true })).toHaveText(/^PC/);
+  await sheet.getByLabel("Platform ara").fill("zz");
+  await expect(sheet.getByRole("status")).toHaveText(
+    "Eşleşen çıkış platformu yok.",
+  );
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(sheet).toBeVisible();
 });
 test("account refresh previews changes without saving, keeps personal fields on apply", async ({
   page,

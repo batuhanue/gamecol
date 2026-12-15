@@ -134,7 +134,7 @@ export default function OwnedCopies({
               dahil değil
             </small>
           </span>
-          <ChevronRight />
+          <ChevronRight size={18} />
         </button>
       )}
       {!entry.copies.length && !prior && (

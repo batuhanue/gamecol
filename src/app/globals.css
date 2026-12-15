@@ -34,13 +34,17 @@ img {
   display: block;
   max-width: 100%;
 }
+/* One ring: focus colour, 2 px, a 2 px gap. Controls inside a clipping
+   track draw it inset instead. */
 button:focus-visible,
 a:focus-visible,
 select:focus-visible,
 input:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+[role="tabpanel"]:focus-visible,
+[role="option"]:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 5px;
+  outline-offset: 2px;
 }
 h1,
 h2,
@@ -287,16 +291,47 @@ svg {
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: #678288 transparent;
-
-  animation: sheet-in var(--sheet) ease-out;
 }
 .sheet.wide {
   max-width: 1000px;
 }
-/* Dimmed, not blacked out: the scene stays legible as a place to return to. */
-.sheet::backdrop {
+/* Dimmed, not blacked out: the scene stays legible as a place to return to.
+   The sheet's motion is played by sheet-motion.ts from its real geometry;
+   the dimming fades with it, in and out. */
+:is(.sheet, .sheet-exit)::backdrop {
   background: rgb(6 11 18 / 0.56);
   backdrop-filter: blur(10px) saturate(1.1);
+}
+.sheet::backdrop {
+  animation: fade-in var(--lift) ease-out;
+}
+/* A closed sheet on its way out: a transparent, pointer-taking layer whose
+   closed shadow root holds the frozen copy. */
+.sheet-exit {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+.sheet-exit::backdrop {
+  animation: fade-out var(--exit) ease-in forwards;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
 }
 .close-button {
   position: absolute;
@@ -304,8 +339,8 @@ svg {
   top: 17px;
   z-index: 5;
   background-color: #10202a66;
-  width: 36px;
-  height: 36px;
+  width: var(--hit);
+  height: var(--hit);
 }
 .settings-content {
   padding: 40px;
@@ -314,30 +349,31 @@ svg {
   font-size: 29px;
   margin: 10px 0;
 }
-.settings-content > p {
+/* The intro and the open panel share the rhythm; panel rows belong to the
+   panel that holds them. */
+:is(.settings-content, .settings-panel) > p {
   font-size: 13px;
 }
-.settings-content > h3 {
+.settings-panel > h3 {
   margin: 24px 0 16px;
 }
 /* A later section sits closer to its own rows than to the one before. */
-.settings-content > p + h3 {
+.settings-panel > p + h3 {
   margin-top: 40px;
 }
-.settings-content > h3 + .setting-row {
+.settings-panel > h3 + .setting-row {
   padding-top: 4px;
 }
-.settings-content form,
-.settings-content > form {
+.settings-content form {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
-.settings-content > label {
+.settings-panel > label {
   margin: 23px 0;
   display: flex;
 }
-.settings-content > .button {
+.settings-panel > .button {
   margin-top: 18px;
 }
 .tab-line {
@@ -355,10 +391,12 @@ svg {
   white-space: nowrap;
   min-height: 44px;
 }
-.tab-line > button[aria-selected="true"] {
+/* One look for the chosen place in a local strip: the selected tab of a
+   view switcher, or the current step of a workflow. */
+.tab-line > button:is([aria-selected="true"], [aria-current="step"]) {
   color: #e2f2e8;
 }
-.tab-line > button[aria-selected="true"]:after {
+.tab-line > button:is([aria-selected="true"], [aria-current="step"]):after {
   content: "";
   position: absolute;
   bottom: -1px;
@@ -440,8 +478,9 @@ svg {
 .setting-row p,
 .setting-row label > span {
   font-size: var(--caption);
-  color: #9fb6be;
+  color: var(--muted);
   margin-top: 6px;
+  font-variant-numeric: tabular-nums;
 }
 .setting-row label {
   display: grid;
@@ -449,31 +488,60 @@ svg {
 .setting-row input[type="range"] {
   width: min(200px, 48%);
 }
+/* Switch: the track is drawn at 46×28, the press area reaches --hit and the
+   thumb travels on the shared spring. A press stretches the thumb towards
+   the far edge; a release, or a second tap mid-flight, springs on from
+   wherever the thumb is. */
 .switch {
+  position: relative;
   width: 46px;
   height: 28px;
   padding: 3px;
-  border-radius: 20px;
-  background: #68838c44;
-  box-shadow: inset 0 1px 3px #0005;
+  border-radius: var(--pill);
+  background: #ffffff1f;
+  box-shadow: inset 0 1px 2px #0004;
   flex-shrink: 0;
-  border: 1px solid #ffffff25;
+  border: 1px solid #ffffff29;
+  transition: background-color var(--micro) ease-out;
+}
+/* Measured from the padding box (26px tall inside the border), so the
+   press area is exactly --hit tall. */
+.switch::after {
+  content: "";
+  position: absolute;
+  inset: calc((26px - var(--hit)) / 2) -5px;
 }
 .switch > span {
   width: 20px;
   height: 20px;
   display: block;
-  border-radius: 50%;
-  background: linear-gradient(#e1e9e8, #c2d2d4);
-  box-shadow: 0 1px 5px #0003;
-  transition: transform var(--lift);
+  border-radius: var(--pill);
+  background: linear-gradient(#e6ecec, #c9d5d7);
+  box-shadow:
+    0 1px 3px #0004,
+    0 0 0 0.5px #0002;
+  transition:
+    translate var(--spring) var(--ease-spring),
+    width var(--spring) var(--ease-spring),
+    background-color var(--micro);
 }
 .switch.on {
   background: #96bca9;
+  border-color: #ffffff3d;
 }
 .switch.on > span {
-  transform: translateX(17px);
+  translate: 18px 0;
   background: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app:not(.reduce-motion) .switch:active > span {
+    width: 26px;
+    transition-duration: var(--press);
+    transition-timing-function: ease-out;
+  }
+  .app:not(.reduce-motion) .switch.on:active > span {
+    translate: 12px 0;
+  }
 }
 .setting-row + .small {
   margin-top: 18px;
@@ -625,7 +693,7 @@ textarea {
   border-radius: var(--r-control);
   background: var(--canvas);
   color: #edf3f0;
-  outline-offset: 3px;
+  outline-offset: 2px;
   min-height: 44px;
 }
 input::placeholder,
@@ -662,12 +730,108 @@ input[type="range"] {
   min-height: 32px;
   cursor: pointer;
 }
+/* Product slider: one geometry for rating and volume. A 4px track, a 22px
+   thumb, a press area of --hit. --p is the value's share (0–1), handed in
+   because Blink and WebKit do not paint progress; the fill ends at the
+   thumb's centre, not at the raw percentage. */
+.slider {
+  --thumb: 22px;
+  --fill: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--p, 0));
+  appearance: none;
+  height: var(--hit);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--pill);
+  background: linear-gradient(
+    to right,
+    #c6e9d5 var(--fill),
+    #ffffff2e var(--fill)
+  );
+}
+.slider::-moz-range-track {
+  height: 4px;
+  border-radius: var(--pill);
+  background: #ffffff2e;
+}
+.slider::-moz-range-progress {
+  height: 4px;
+  border-radius: var(--pill);
+  background: #c6e9d5;
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((4px - var(--thumb)) / 2);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow:
+    0 1px 3px #0006,
+    0 0 0 0.5px #0003;
+  transition: box-shadow var(--micro) ease-out;
+}
+.slider::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow:
+    0 1px 3px #0006,
+    0 0 0 0.5px #0003;
+  transition: box-shadow var(--micro) ease-out;
+}
+/* Focus is drawn on the thumb, where the value is. */
+.slider:focus-visible {
+  outline: none;
+}
+.slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.slider:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.slider:active::-webkit-slider-thumb {
+  box-shadow:
+    0 1px 3px #0006,
+    0 0 0 6px #ffffff1f;
+}
+.slider:active::-moz-range-thumb {
+  box-shadow:
+    0 1px 3px #0006,
+    0 0 0 6px #ffffff1f;
+}
+.slider[data-unset]::-webkit-slider-runnable-track {
+  background: #ffffff2e;
+}
+.slider[data-unset]::-moz-range-progress {
+  background: transparent;
+}
+.slider[data-unset]::-webkit-slider-thumb {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+.slider[data-unset]::-moz-range-thumb {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+.slider:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
 .rating-field label {
   flex-direction: row;
   justify-content: space-between;
 }
 .rating-field strong {
-  color: #d2eacb;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 .rating-field .text-button {
   font-size: var(--caption);
@@ -925,16 +1089,6 @@ input[type="range"] {
 .spin {
   animation: spin 1s linear infinite;
 }
-@keyframes sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
 
 @keyframes spin {
   to {
@@ -1043,7 +1197,7 @@ input[type="range"] {
     border-radius: 25px;
     margin: auto auto 8px;
   }
-  .sheet::backdrop {
+  :is(.sheet, .sheet-exit)::backdrop {
     backdrop-filter: blur(8px);
   }
   .sheet.wide {
@@ -1060,12 +1214,10 @@ input[type="range"] {
   .settings-content > .eyebrow {
     font-size: var(--caption);
   }
-  .settings-content > p {
+  :is(.settings-content, .settings-panel) > p {
     font-size: var(--caption);
   }
   .close-button {
-    width: 33px;
-    height: 33px;
     right: 13px;
     top: 13px;
   }
@@ -1871,10 +2023,6 @@ input[type="range"] {
 
 /* Fluid UI integration. Layout and visual material remain independent of the user's data. */
 
-.reduce-motion .button:active,
-.reduce-motion .icon-button:active {
-  transform: none;
-}
 .play-history {
   display: grid;
   gap: 14px;

@@ -342,7 +342,7 @@ dialog.sheet.ceremony-dialog {
   overflow: hidden;
   border-radius: var(--r-media);
   background: var(--surface);
-  transition: transform var(--lift);
+  --press-scale: 0.985;
   isolation: isolate;
 }
 .continue-card,

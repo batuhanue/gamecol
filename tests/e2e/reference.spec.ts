@@ -43,14 +43,14 @@ test("ceremony restores its active category and decision step after reload", asy
     .click();
   await page.getByLabel("Aday oyun").selectOption("demo-ori");
   await page.getByRole("button", { name: "Aday ekle", exact: true }).click();
-  await page.getByRole("tab", { name: "Karar", exact: true }).click();
+  await page.getByRole("button", { name: "Karar", exact: true }).click();
   await page.reload();
   await page
     .getByRole("button", { name: "Törene devam et", exact: true })
     .click();
   await expect(
-    page.getByRole("tab", { name: "Karar", exact: true }),
-  ).toHaveAttribute("aria-selected", "true");
+    page.getByRole("button", { name: "Karar", exact: true }),
+  ).toHaveAttribute("aria-current", "step");
   await expect(page.getByLabel("Kazanan oyun")).toContainText(
     "Ori and the Will of the Wisps",
   );
@@ -64,7 +64,7 @@ test("empty evaluation directs the user to nominees and the full grid stays acce
   await page.getByRole("button", { name: /^Tümü \(/ }).click();
   expect(await tiles.count()).toBeGreaterThan(5);
   await tiles.first().click();
-  await page.getByRole("tab", { name: "Değerlendir", exact: true }).click();
+  await page.getByRole("button", { name: "Değerlendir", exact: true }).click();
   await expect(page.getByText("Önce bir aday seç")).toBeVisible();
   await expect(page.getByText("Kriter ekle")).toHaveCount(0);
   await page.getByText("Adaylara dön").click();

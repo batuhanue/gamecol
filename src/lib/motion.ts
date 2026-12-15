@@ -36,6 +36,35 @@ export function advance(
     return { value: target, velocity: 0 };
   return { value, velocity };
 }
+// The same spring as a CSS easing, for motion CSS owns (press release,
+// switch thumb, sheets). Sampled from the integrator the frame loop runs,
+// from rest until it settles within 0.1 %, so a transition and the lens
+// share one physical character. CSS restarts an interrupted transition
+// from where it is, not at its velocity: fine for short travel.
+export function springCurve(
+  preset: { stiffness: number; damping: number },
+  points = 32,
+) {
+  const step = 1 / 240,
+    trace = [0];
+  let a: Axis = { value: 0, velocity: 0 },
+    t = 0;
+  while (t < 1.5) {
+    a = advance(a, 100, step, preset);
+    t += step;
+    trace.push(a.value / 100);
+    if (a.value === 100 && a.velocity === 0) break;
+  }
+  const last = trace.length - 1,
+    stops = Array.from({ length: points + 1 }, (_, i) => {
+      const v = trace[Math.round((i / points) * last)];
+      return +v.toFixed(4);
+    });
+  return {
+    easing: `linear(${stops.join(", ")})`,
+    duration: Math.round(t * 1000),
+  };
+}
 // When a moving edge visibly lands: the moment it has covered `share` of
 // its remaining way, read from the same spring the frame loop runs. Sound
 // and haptics use this to meet the motion instead of the press.
