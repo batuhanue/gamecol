@@ -15,6 +15,7 @@ import SystemHealth from "./system-health";
 import CatalogRefresh from "./catalog-refresh";
 import { useLibrary } from "./use-library";
 import { emptyLibrary, librarySchema, Library } from "@/lib/model";
+import { SoundPreference, volumeRange } from "@/lib/ui-sound";
 export type Appearance = {
   background: "dynamic" | "aurora" | "night";
   motion: boolean;
@@ -23,11 +24,15 @@ export type Appearance = {
 export default function Settings({
   appearance,
   onAppearance,
+  sound,
+  onSound,
   onClose,
   store,
 }: {
   appearance: Appearance;
   onAppearance: (a: Appearance) => void;
+  sound: SoundPreference;
+  onSound: (s: SoundPreference) => void;
   onClose: () => void;
   store: ReturnType<typeof useLibrary>;
 }) {
@@ -136,6 +141,42 @@ export default function Settings({
             <p className="muted small">
               Cihazının hareket azaltma tercihi de uygulanır.
             </p>
+            <h3>Ses</h3>
+            <div className="setting-row">
+              <div>
+                <strong>Arayüz sesleri</strong>
+                <p>Gezinirken ve seçim yaparken kısa, yumuşak dokunuşlar.</p>
+              </div>
+              <button
+                className={`switch ${sound.enabled ? "on" : ""}`}
+                role="switch"
+                aria-checked={sound.enabled}
+                aria-label="Arayüz sesleri"
+                onClick={() => onSound({ ...sound, enabled: !sound.enabled })}
+              >
+                <span />
+              </button>
+            </div>
+            {sound.enabled && (
+              <div className="setting-row">
+                <label htmlFor="sound-level">
+                  <strong>Ses düzeyi</strong>
+                  <span>%{Math.round(sound.volume * 100)}</span>
+                </label>
+                <input
+                  id="sound-level"
+                  type="range"
+                  min={volumeRange.min}
+                  max={volumeRange.max}
+                  step={volumeRange.step}
+                  value={sound.volume}
+                  aria-valuetext={`%${Math.round(sound.volume * 100)}`}
+                  onChange={(e) =>
+                    onSound({ ...sound, volume: Number(e.target.value) })
+                  }
+                />
+              </div>
+            )}
           </>
         )}
         {tab === "data" && (
