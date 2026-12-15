@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import {
   Check,
   Cloud,
@@ -161,11 +161,21 @@ export default function Settings({
               <div className="setting-row">
                 <label htmlFor="sound-level">
                   <strong>Ses düzeyi</strong>
-                  <span>%{Math.round(sound.volume * 100)}</span>
+                  <span aria-hidden="true">
+                    %{Math.round(sound.volume * 100)}
+                  </span>
                 </label>
                 <input
                   id="sound-level"
+                  className="slider"
                   type="range"
+                  style={
+                    {
+                      "--p":
+                        (sound.volume - volumeRange.min) /
+                        (volumeRange.max - volumeRange.min),
+                    } as CSSProperties
+                  }
                   min={volumeRange.min}
                   max={volumeRange.max}
                   step={volumeRange.step}

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useId } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Search, Plus } from "lucide-react";
 import Dialog from "./dialog";
 import { useCatalog } from "./use-catalog";
@@ -22,6 +22,24 @@ export function blankCopy() {
     ownership: "none",
   });
 }
+type PlatformOption = {
+  name: string;
+  id?: number;
+  aliases: string[];
+  retired: boolean;
+};
+// Identity before spelling: a catalog platform is the chosen one by its ID;
+// a copy saved before IDs existed still matches by name.
+export function isChosen(p: PlatformOption, copy: OwnedCopy) {
+  return copy.platformId != null && p.id != null
+    ? p.id === copy.platformId
+    : p.name === copy.platform;
+}
+// A searchable listbox in a popover anchored to its trigger. It floats over
+// the fields below instead of pushing them, so nothing moves when it opens;
+// it opens upward when the sheet has no room below. Arrow keys travel the
+// rows, Enter or a click chooses, Escape closes only the picker and returns
+// focus to the trigger, leaving the sheet open.
 export function PlatformPicker({
   game,
   copy,
@@ -33,9 +51,15 @@ export function PlatformPicker({
 }) {
   const [open, set] = useState(false),
     [q, search] = useState(""),
+    [above, setAbove] = useState(false),
     trigger = useRef<HTMLButtonElement>(null),
-    id = useId();
-  const options = game.platformInfo?.length
+    popover = useRef<HTMLDivElement>(null),
+    field = useRef<HTMLInputElement>(null),
+    id = useId(),
+    listId = id + "list",
+    labelId = id + "label",
+    valueId = id + "value";
+  const options: PlatformOption[] = game.platformInfo?.length
     ? game.platformInfo
     : game.platforms.map((name) => ({
         name: platformName(name),
@@ -55,93 +79,164 @@ export function PlatformPicker({
         Number(a.retired) - Number(b.retired) ||
         a.name.localeCompare(b.name, "tr"),
     );
-  function close() {
+  const chosen = rows.findIndex((p) => isChosen(p, copy)),
+    current = options.find((p) => isChosen(p, copy));
+  // Measure before paint: open on the side with room, then make sure the
+  // whole list is in view without moving the trigger more than needed.
+  useLayoutEffect(() => {
+    const el = popover.current,
+      anchor = trigger.current;
+    if (!open || !el || !anchor) return;
+    const sheet = anchor.closest("dialog") ?? document.documentElement,
+      bounds = sheet.getBoundingClientRect(),
+      box = anchor.getBoundingClientRect(),
+      below = Math.min(bounds.bottom, innerHeight) - box.bottom,
+      over = box.top - Math.max(bounds.top, 0);
+    setAbove(below < el.offsetHeight + 8 && over > below);
+  }, [open]);
+  useEffect(() => {
+    if (open) popover.current?.scrollIntoView({ block: "nearest" });
+  }, [open, above]);
+  function close(refocus = true) {
     set(false);
     search("");
-    trigger.current?.focus({ preventScroll: true });
+    if (refocus) trigger.current?.focus({ preventScroll: true });
+  }
+  function pick(p: PlatformOption) {
+    if (p.name !== copy.platform || copy.platformId !== p.id)
+      onChange({
+        ...copy,
+        platform: p.name,
+        platformId: p.id,
+        edition: "",
+        editionId: undefined,
+      });
+    close();
+  }
+  function row(i: number) {
+    const list =
+      popover.current?.querySelectorAll<HTMLElement>('[role="option"]');
+    if (!list?.length) return;
+    list[(i + list.length) % list.length].focus();
   }
   return (
     <div
       className="choose"
+      onBlur={(e) => {
+        if (open && !e.currentTarget.contains(e.relatedTarget as Node))
+          close(false);
+      }}
       onKeyDown={(e) => {
-        if (!open) return;
-        if (e.key === "Escape") {
+        if (open && e.key === "Escape") {
           e.preventDefault();
           e.stopPropagation();
           close();
         }
-        if (["ArrowUp", "ArrowDown"].includes(e.key)) {
-          e.preventDefault();
-          const a = Array.from(
-            e.currentTarget.querySelectorAll<HTMLElement>(
-              "input,button[data-option]",
-            ),
-          );
-          a[
-            (a.indexOf(document.activeElement as HTMLElement) +
-              (e.key === "ArrowDown" ? 1 : a.length - 1)) %
-              a.length
-          ]?.focus();
-        }
       }}
     >
-      <button
-        type="button"
-        className="button picker-trigger"
-        aria-label="Çıkış platformu"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        ref={trigger}
-        onClick={() => (open ? close() : set(true))}
-      >
-        <span>{copy.platform || "Çıkış platformu seç"}</span>
-        <ChevronDown size={16} />
-      </button>
-      {open && (
-        <div
-          id={id}
-          className="picker-list"
-          role="group"
-          aria-label="Çıkış platformları"
+      <span className="picker-label" id={labelId}>
+        Çıkış platformu
+      </span>
+      <div className="picker-anchor">
+        <button
+          type="button"
+          className="button picker-trigger"
+          aria-labelledby={`${labelId} ${valueId}`}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          ref={trigger}
+          onClick={() => (open ? close() : set(true))}
         >
-          <label className="field">
-            <Search size={16} />
-            <input
-              autoFocus
-              type="search"
-              aria-label="Platform ara"
-              value={q}
-              onChange={(e) => search(e.target.value)}
-            />
-          </label>
-          {rows.map((p) => (
-            <button
-              key={p.id ?? p.name}
-              type="button"
-              data-option=""
-              aria-pressed={copy.platform === p.name}
-              onClick={() => {
-                if (p.name !== copy.platform || copy.platformId !== p.id)
-                  onChange({
-                    ...copy,
-                    platform: p.name,
-                    platformId: p.id,
-                    edition: "",
-                    editionId: undefined,
-                  });
-                close();
-              }}
+          <span id={valueId} data-empty={!current && !copy.platform}>
+            {current?.name || copy.platform || "Seç"}
+            {current?.retired && <small> · Tarihsel</small>}
+          </span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+        {open && (
+          <div
+            ref={popover}
+            className="picker-popover"
+            data-side={above ? "above" : "below"}
+            // Presses on the panel's own padding keep focus where it is.
+            onMouseDown={(e) => {
+              if (!(e.target as Element).closest("input, [role=option]"))
+                e.preventDefault();
+            }}
+            onKeyDown={(e) => {
+              const target = e.target as HTMLElement,
+                onRow = target.getAttribute("role") === "option",
+                at = onRow ? Number(target.dataset.index) : -1;
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                row(onRow ? at + 1 : Math.max(0, chosen));
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                if (onRow && at === 0) field.current?.focus();
+                else row(onRow ? at - 1 : -1);
+              } else if (onRow && (e.key === "Home" || e.key === "End")) {
+                e.preventDefault();
+                row(e.key === "Home" ? 0 : -1);
+              } else if (onRow && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                // A real click, so the press sounds like a pointer press.
+                target.click();
+              } else if (
+                onRow &&
+                e.key.length === 1 &&
+                !e.metaKey &&
+                !e.ctrlKey &&
+                !e.altKey
+              )
+                // Typing on a row goes on searching.
+                field.current?.focus();
+            }}
+          >
+            <label className="field">
+              <Search size={16} aria-hidden="true" />
+              <input
+                ref={field}
+                autoFocus
+                type="search"
+                aria-label="Platform ara"
+                aria-controls={listId}
+                value={q}
+                onChange={(e) => search(e.target.value)}
+              />
+            </label>
+            <div
+              className="picker-options"
+              role="listbox"
+              id={listId}
+              aria-labelledby={labelId}
             >
-              {p.name}
-              {p.retired ? " · Tarihsel" : ""}
-              {copy.platform === p.name && <Check size={16} />}
-            </button>
-          ))}
-          {!rows.length && (
-            <small role="status">Eşleşen çıkış platformu yok.</small>
-          )}
-        </div>
-      )}
+              {rows.map((p, i) => (
+                <div
+                  key={p.id ?? p.name}
+                  role="option"
+                  className="picker-option"
+                  aria-selected={i === chosen}
+                  tabIndex={i === Math.max(0, chosen) ? 0 : -1}
+                  data-index={i}
+                  onClick={() => pick(p)}
+                >
+                  <span>{p.name}</span>
+                  {p.retired ? <small>Tarihsel</small> : <span />}
+                  {i === chosen ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <span />
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="picker-status" role="status">
+              {rows.length ? "" : "Eşleşen çıkış platformu yok."}
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

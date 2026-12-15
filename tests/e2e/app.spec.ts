@@ -17,10 +17,9 @@ test("collection edits persist, ranking moves, awards are custom", async ({
   await page.getByRole("tab", { name: "Kopyam" }).click();
   await page.getByRole("button", { name: "Kopya ekle", exact: true }).click();
   await page.getByLabel("Sahiplik türü").selectOption("physical");
-  await page
-    .getByRole("button", { name: "Çıkış platformu", exact: true })
-    .click();
-  await page.getByRole("button", { name: "PC", exact: true }).click();
+  // The trigger is named by its label and its value: "Çıkış platformu Seç".
+  await page.getByRole("button", { name: "Çıkış platformu" }).click();
+  await page.getByRole("option", { name: "PC", exact: true }).click();
   await page.getByText("Kutu içeriği ve kondisyon").click();
   await page
     .getByRole("combobox", { name: "Orijinal kutu", exact: true })

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   Plus,
   BookmarkPlus,
@@ -563,19 +563,30 @@ export default function GameDetail({
             <div className="rating-field full">
               <label htmlFor="rating">
                 Benim puanım{" "}
-                <strong>
+                {/* The slider speaks its own value; the name stays put. */}
+                <strong aria-hidden="true">
                   {draft.rating === null
                     ? "Henüz puanlanmadı"
                     : draft.rating.toFixed(1).replace(".", ",")}
                 </strong>
               </label>
+              {/* No rating is not a zero: the thumb stays hollow and the
+                  value is spoken as unrated until the first move. */}
               <input
                 id="rating"
+                className="slider"
                 type="range"
                 min="0"
                 max="10"
                 step="0.1"
                 value={draft.rating ?? 0}
+                data-unset={draft.rating === null || undefined}
+                aria-valuetext={
+                  draft.rating === null
+                    ? "Puanlanmadı"
+                    : draft.rating.toFixed(1).replace(".", ",")
+                }
+                style={{ "--p": (draft.rating ?? 0) / 10 } as CSSProperties}
                 onChange={(e) => patch({ rating: Number(e.target.value) })}
               />
               <input

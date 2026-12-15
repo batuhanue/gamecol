@@ -266,18 +266,17 @@ p {
   border-radius: calc(var(--r-control) - var(--s-2xs));
   color: var(--muted);
   font-size: var(--callout);
+  transition:
+    background-color var(--micro),
+    color var(--micro);
 }
 .segments [aria-pressed="true"] {
   background: var(--raised);
   color: var(--ink);
   font-weight: 600;
 }
-/* The press shows under the finger before the selection moves there. */
-.segments button {
-  transition:
-    background-color var(--micro),
-    color var(--micro);
-}
+/* A segment does not shrink: the press shows as a tint under the finger
+   before the selection moves there. */
 .segments button:active:not([aria-pressed="true"]) {
   background: #ffffff10;
 }
