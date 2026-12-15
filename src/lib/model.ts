@@ -186,6 +186,12 @@ export const entrySchema = z.object({
   status: z.enum(statuses),
   format: z.enum(["digital", "physical", "subscription"]).nullable(),
   ownershipReviewed: z.boolean().optional(),
+  unverifiedOwnership: z
+    .object({
+      platform: z.string().max(100),
+      ownership: copySchema.shape.ownership,
+    })
+    .optional(),
   platform: z.string().max(100),
   rating: z.number().min(0).max(10).nullable(),
   hours: z.number().min(0).max(100000),
@@ -554,6 +560,7 @@ export function ownershipAudit(entry: Entry) {
   if (entry.ownershipReviewed) return null;
   const legacy = entry.copies.find((c) => c.id.startsWith("legacy-"));
   if (legacy) return legacy;
+  if (entry.unverifiedOwnership) return entry.unverifiedOwnership;
   if (!entry.copies.length && entry.format)
     return { platform: entry.platform, ownership: entry.format };
   return null;

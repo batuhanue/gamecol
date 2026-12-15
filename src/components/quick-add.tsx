@@ -11,6 +11,7 @@ import {
   OwnedCopy,
   statusLabels,
   statuses,
+  ownershipAudit,
   withCopies,
 } from "@/lib/model";
 import { platformName } from "@/lib/catalog-data";
@@ -330,6 +331,14 @@ export default function QuickAdd({
               updatedAt: new Date().toISOString(),
             };
             const next = tracking ? e : withCopies(e, [...e.copies, copy]);
+            const prior = ownershipAudit(e);
+            if (prior && !tracking) {
+              next.unverifiedOwnership = {
+                platform: prior.platform,
+                ownership: prior.ownership,
+              };
+              next.ownershipReviewed = false;
+            }
             if (onConfirm(next)) onClose();
             else fail(true);
           }}

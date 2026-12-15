@@ -1172,9 +1172,9 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             );
             return true;
           }}
-          onRemove={() => {
-            if (!store.update(removeEntry(library, detail.id))) return;
-            closeGame();
+          onRemove={(id) => {
+            if (!store.update(removeEntry(library, id))) return;
+            if (id === detail.id) closeGame();
             setToast("Oyun koleksiyonundan kaldırıldı.");
           }}
         />

@@ -1,4 +1,5 @@
 "use client";
+import { ownershipAudit } from "@/lib/model";
 import {
   memo,
   useDeferredValue,
@@ -135,6 +136,7 @@ const GameTile = memo(function GameTile({
       >
         <span>
           {selected?.platform ||
+            (ownershipAudit(entry) ? "Eski kaydı incele" : null) ||
             (entry.status === "wishlist" ? "İstek listemde" : "Kopya ekle")}
           {selected?.edition && " · " + selected.edition}
         </span>

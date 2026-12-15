@@ -1,0 +1,231 @@
+"use client";
+import { useState } from "react";
+import { ArrowUpRight, Plus } from "lucide-react";
+import { Entry, Game, effectiveCopies } from "@/lib/model";
+import { timeLabel } from "@/lib/catalog-data";
+import { lookup } from "./use-catalog";
+const labels = {
+  similar: "Benzer",
+  dlc: "DLC",
+  expansion: "Genişleme",
+  remake: "Yeniden yapım",
+  remaster: "Yenilenmiş",
+  standalone: "Bağımsız",
+  port: "Uyarlama",
+  parent: "Ana oyun",
+  edition: "Ana sürüm",
+};
+export function Related({
+  game,
+  open,
+  has,
+}: {
+  game: Game;
+  open: (g: Game, add: boolean) => void;
+  has: (id: number) => boolean;
+}) {
+  const [busy, set] = useState(0),
+    [failed, error] = useState(false);
+  async function choose(id: number, add: boolean) {
+    set(id);
+    error(false);
+    try {
+      const g = await lookup(id);
+      if (!g) throw Error();
+      open(g, add);
+    } catch {
+      error(true);
+    } finally {
+      set(0);
+    }
+  }
+  if (!game.relations?.length) return null;
+  return (
+    <details>
+      <summary>İlişkili oyunlar · {game.relations.length}</summary>
+      {game.relations.map((r) => (
+        <div key={r.type + r.id} className="search-line">
+          <button
+            className="related-link"
+            onClick={() => choose(r.id, false)}
+            disabled={!!busy}
+          >
+            {r.title}
+            <small>{busy === r.id ? "Açılıyor…" : labels[r.type]}</small>
+          </button>
+          {!has(r.id) && (
+            <button
+              className="icon-button"
+              disabled={!!busy}
+              aria-label={r.title + " ekle"}
+              onClick={() => choose(r.id, true)}
+            >
+              <Plus size={17} />
+            </button>
+          )}
+        </div>
+      ))}
+      {failed && <p role="alert">Oyun şu an açılamadı. Tekrar dene.</p>}
+    </details>
+  );
+}
+export function Durations({ game: g }: { game: Game }) {
+  const t = g.playTime;
+  return (
+    <div className="duration-block">
+      <h3>Tahmini oynama süresi</h3>
+      {t && (t.hastily || t.normally || t.completely) ? (
+        <>
+          <div className="duration-grid">
+            {(
+              [
+                ["Ana hikâye", t.hastily],
+                ["Dengeli", t.normally],
+                ["Tamamlama", t.completely],
+              ] as const
+            ).map(([label, v]) => (
+              <div key={label}>
+                <small>{label}</small>
+                <b>{timeLabel(v)}</b>
+              </div>
+            ))}
+          </div>
+          <small>
+            Topluluk tahmini
+            {t.count != null ? " · " + t.count + " gönderim" : ""}
+            {g.missingServices?.includes("playTime") ? " · Önceki veri" : ""}
+          </small>
+        </>
+      ) : (
+        <small>
+          {g.missingServices?.includes("playTime")
+            ? "Süre servisine ulaşılamadı."
+            : "Henüz süre verisi yok."}
+        </small>
+      )}
+    </div>
+  );
+}
+export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
+  const copies = effectiveCopies(entry);
+  const lang =
+    g.languages
+      ?.filter((l) => /turkish|türkçe/i.test(l.language))
+      .map((l) => l.type.toLowerCase()) ?? [];
+  const turkish = [
+    ["interface", "Arayüz"],
+    ["subtitles", "Altyazı"],
+    ["audio", "Seslendirme"],
+  ]
+    .map(
+      ([type, label]) => label + " " + (lang.includes(type) ? "✓" : "belirsiz"),
+    )
+    .join(" · ");
+  const unique = (s: (string | undefined)[]) =>
+    Array.from(new Set(s.filter(Boolean))).join(" · ");
+  const score = (n?: number | null, count?: number) =>
+    n == null
+      ? null
+      : n.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) +
+        " / 100" +
+        (count != null ? " · " + count + " oy" : "");
+  const fields = [
+    ["Çıkış", g.releaseLabel ?? g.releaseDate ?? g.year],
+    ["Geliştirici", g.developer],
+    ["Yayıncı", g.publisher],
+    ["Sürüm", g.versionTitle],
+    ["Türler", g.genres?.join(" · ") || g.genre],
+    ["Temalar", g.themes?.join(" · ")],
+    ["Oyun modları", g.modes?.join(" · ")],
+    ["Bakış açısı", g.perspectives?.join(" · ")],
+    ["Oyun motoru", g.engines?.join(" · ")],
+    ["Seriler", unique([...(g.collections ?? []), ...(g.franchises ?? [])])],
+    ["Türkçe", turkish],
+    [
+      "Yaş sınıfları",
+      g.ages?.map((a) => a.organization + " " + a.rating).join(" · "),
+    ],
+    ["Toplam puan", score(g.totalRating, g.totalCount)],
+    ["Oyuncu oyu", g.ratingCount],
+    ["Eleştirmen oyu", g.criticCount],
+    ["Diğer adlar", g.alternativeNames?.join(" · ")],
+  ];
+  return (
+    <div className="catalog-facts">
+      <dl>
+        {[
+          ["Çıkış platformları", unique(g.platforms) || "Belirtilmedi"],
+          [
+            "Sahip olduklarım",
+            unique(
+              copies
+                .filter((c) => ["digital", "physical"].includes(c.ownership))
+                .map((c) => c.platform),
+            ) || "Kayıt yok",
+          ],
+          [
+            "Oynadığım cihazlar",
+            unique(entry.playSessions.map((p) => p.platform)) || "Kayıt yok",
+          ],
+          ["Uyumlu cihazlarım", unique(copies.map((c) => c.compatibleDevice))],
+        ].map(
+          ([k, v]) =>
+            v && (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ),
+        )}
+      </dl>
+      <details>
+        <summary>Oyun künyesi</summary>
+        <dl>
+          {fields.map(([k, v]) =>
+            v != null && v !== "" ? (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ) : null,
+          )}
+        </dl>
+        {g.storyline && (
+          <details>
+            <summary>Hikâye · Spoiler içerebilir</summary>
+            <p>{g.storyline}</p>
+          </details>
+        )}
+        {g.releases?.length ? (
+          <details>
+            <summary>Çıkış takvimi</summary>
+            {g.releases.map((r, i) => (
+              <p key={i}>
+                {[r.platform, r.territory, r.label ?? r.date, r.status]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            ))}
+          </details>
+        ) : null}
+        {g.igdbId && (
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href={
+              "https://www.igdb.com/search?type=1&q=" +
+              encodeURIComponent(g.title)
+            }
+          >
+            Katalog kaynağı <ArrowUpRight size={14} />
+          </a>
+        )}
+        {g.websites?.map((url, i) => (
+          <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+            {new URL(url).hostname} <ArrowUpRight size={14} />
+          </a>
+        ))}
+      </details>
+    </div>
+  );
+}

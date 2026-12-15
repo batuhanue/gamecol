@@ -394,7 +394,7 @@ dialog.detail-sheet {
   scroll-padding-top: calc(var(--bar) + var(--hit));
   overscroll-behavior: contain;
 }
-.detail-sheet .close-button {
+.detail-sheet > .close-button {
   display: grid;
   position: sticky;
   left: var(--s-md);

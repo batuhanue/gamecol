@@ -23,6 +23,7 @@ import { awardAssets } from "@/lib/award-assets";
 import CrossfadeScene from "./optical/crossfade-scene";
 import { Wordmark } from "./spotlight";
 import { useCatalog } from "./use-catalog";
+import { CatalogFacts, Durations, Related } from "./catalog-facts";
 import QuickAdd from "./quick-add";
 import Dialog from "./dialog";
 import ArtworkPicker from "./artwork-picker";
@@ -37,8 +38,7 @@ import {
   statuses,
   statusLabels,
   displayGame,
-  effectiveCopies,
-  withCopies,
+  allEntries,
   linkCatalogGame,
 } from "@/lib/model";
 export default function GameDetail({
@@ -70,13 +70,16 @@ export default function GameDetail({
   footerNav?: React.ReactNode;
   onClose: () => void;
   onSave: (e: Entry) => boolean;
-  onRemove: () => void;
+  onRemove: (id: string) => void;
 }) {
   const [draft, setDraft] = useState<Entry>(() =>
       entry ? { ...structuredClone(entry), game: seed } : newEntry(seed),
     ),
     [tab, setTab] = useState<string>(initialTab),
+    [related, setRelated] = useState<Game | null>(null),
+    [relatedAdd, setRelatedAdd] = useState<Game | null>(null),
     [quick, setQuick] = useState(false),
+    [changed, setChanged] = useState(false),
     [saved, setSaved] = useState(false),
     [remove, setRemove] = useState(false),
     [saveError, setSaveError] = useState(false);
@@ -100,25 +103,35 @@ export default function GameDetail({
   const replaceTab = (next: string) => {
     setTab(next);
     requestAnimationFrame(() =>
-      document
-        .querySelector(".detail-sheet")
+      Array.from(document.querySelectorAll(".detail-sheet"))
+        .at(-1)
         ?.scrollTo({ top: 0, behavior: "instant" }),
     );
   };
-  const listedPlatforms = [
-    ...new Set(
-      effectiveCopies(draft)
-        .filter((c) => c.ownership === "physical" || c.ownership === "digital")
-        .map((c) => c.platform)
-        .filter(Boolean),
-    ),
-  ];
+  const match = (id?: number) =>
+    library && id
+      ? allEntries(library).find((e) => e.game.igdbId === id)
+      : undefined;
+  const relatedEntry = match(related?.igdbId);
+  const relatedControl = (
+    <Related
+      game={game}
+      has={(id) => !!library?.entries.some((e) => e.game.igdbId === id)}
+      open={(g, adding) => {
+        const old = match(g.igdbId);
+        const target = old ? { ...g, id: old.game.id } : g;
+        if (adding) setRelatedAdd(target);
+        else setRelated(target);
+      }}
+    />
+  );
   const trailer = game.videoId
     ? `https://www.youtube.com/watch?v=${game.videoId}`
     : `https://www.youtube.com/results?search_query=${encodeURIComponent(game.title + " official trailer")}`;
 
   const patch = (part: Partial<Entry>) => {
     setDraft({ ...draft, ...part });
+    setChanged(true);
     setSaved(false);
   };
   const save = () => {
@@ -127,6 +140,7 @@ export default function GameDetail({
       game,
       updatedAt: new Date().toISOString(),
     });
+    if (accepted) setChanged(false);
     setSaved(accepted);
     setSaveError(!accepted);
   };
@@ -193,12 +207,15 @@ export default function GameDetail({
           title={game.title}
         />
         <div className="detail-meta">
-          {game.developer} {game.year && <> · {game.year}</>}
+          {[game.developer, game.releaseLabel ?? game.releaseDate ?? game.year]
+            .filter(Boolean)
+            .join(" · ")}
         </div>
         <div className="detail-genre">
           {game.genre
             .split(" • ")
             .filter(Boolean)
+            .slice(0, 3)
             .map((genre) => (
               <span className="tag" key={genre}>
                 {genre}
@@ -235,7 +252,7 @@ export default function GameDetail({
               : archived
                 ? "Koleksiyona geri ekle"
                 : entry
-                  ? tab === "overview"
+                  ? tab === "overview" && !changed
                     ? "Koleksiyonumda"
                     : "Değişiklikleri kaydet"
                   : "Koleksiyonuma ekle"}
@@ -273,16 +290,6 @@ export default function GameDetail({
         )}
         {tab === "overview" && (
           <>
-            <div
-              className="detail-platforms"
-              aria-label="Sahip olduğum platformlar"
-            >
-              {listedPlatforms.map((platform) => (
-                <span className="tag" key={platform}>
-                  {platform}
-                </span>
-              ))}
-            </div>
             <div className="detail-score-strip panel">
               <div>
                 <Star size={19} fill="currentColor" />
@@ -303,8 +310,12 @@ export default function GameDetail({
               </div>
               <div>
                 <span>
-                  <b>{draft.hours}</b>
-                  <small>Oynama saati</small>
+                  <b>
+                    {game.criticRating == null
+                      ? "—"
+                      : (game.criticRating / 10).toFixed(1).replace(".", ",")}
+                  </b>
+                  <small>Eleştirmen</small>
                 </span>
               </div>
             </div>
@@ -335,48 +346,9 @@ export default function GameDetail({
             <div>
               <h3>Kısa Bilgi</h3>
               <p className="summary">{game.summary}</p>
-              {game.rating != null && (
-                <div className="info-card glass">
-                  <span>Oyuncu puanı</span>
-                  <h3>
-                    {(game.rating / 10).toFixed(1).replace(".", ",")} / 10
-                  </h3>
-                  <small>{game.ratingCount ?? 0} oy</small>
-                </div>
-              )}
-              {game.publisher && (
-                <p className="muted">Yayıncı: {game.publisher}</p>
-              )}
-              {game.releaseDate && (
-                <p className="muted">Çıkış: {game.releaseDate}</p>
-              )}
-              {game.modes?.length ? (
-                <p className="muted">{game.modes.join(" · ")}</p>
-              ) : null}
-              {game.relations?.length ? (
-                <div className="info-card glass">
-                  <h3>İlişkili oyunlar</h3>
-                  {game.relations.slice(0, 10).map((r) => (
-                    <p key={`${r.type}-${r.id}`}>
-                      <a
-                        href={`https://www.igdb.com/search?type=1&q=${encodeURIComponent(r.title)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {r.title} ↗
-                      </a>
-                    </p>
-                  ))}
-                </div>
-              ) : null}
-              <h3>Çıkış platformları</h3>
-              <div className="tags">
-                {game.platforms.map((p) => (
-                  <span className="tag" key={p}>
-                    {p}
-                  </span>
-                ))}
-              </div>
+              <Durations game={game} />
+              <CatalogFacts game={game} entry={draft} />
+              {relatedControl}
               {game.screenshots.length > 0 && (
                 <>
                   <h3>Oyundan kareler</h3>
@@ -416,18 +388,28 @@ export default function GameDetail({
                   ))}
                 </select>
               </label>
-              <div className="personal-score">
-                <Star size={20} />
-                <strong>{draft.rating ?? "—"}</strong>
-                <span>
-                  / 10
-                  <br />
-                  benim puanım
-                </span>
-              </div>
-              <p className="muted small">
-                Kendi değerlendirmelerin, kendi koleksiyonun.
-              </p>
+              <label>
+                Oynama sürem (saat)
+                <input
+                  type="number"
+                  min="0"
+                  max="100000"
+                  step="0.1"
+                  value={draft.hours}
+                  onChange={(e) =>
+                    patch({
+                      hours: Math.max(
+                        0,
+                        Math.min(100000, Number(e.target.value)),
+                      ),
+                    })
+                  }
+                />
+              </label>
+              <button className="button" onClick={() => replaceTab("journal")}>
+                <Star size={15} />
+                Puanı düzenle
+              </button>
             </div>
           </div>
         )}
@@ -459,10 +441,27 @@ export default function GameDetail({
                 ))}
               </div>
             )}
+            {!!game.artworks?.length && (
+              <div className="screenshot-row">
+                {game.artworks.map((url, i) => (
+                  <a href={url} target="_blank" rel="noreferrer" key={i}>
+                    <img
+                      loading="lazy"
+                      src={url}
+                      alt={"Tanıtım görseli " + (i + 1)}
+                    />
+                  </a>
+                ))}
+              </div>
+            )}
             <h3>Hakkında</h3>
             <div className="detail-facts glass">
               {[
-                [CalendarDays, "Çıkış tarihi", game.releaseDate ?? game.year],
+                [
+                  CalendarDays,
+                  "Çıkış tarihi",
+                  game.releaseLabel ?? game.releaseDate ?? game.year,
+                ],
                 [Gamepad2, "Geliştirici", game.developer],
                 [BookOpen, "Yayıncı", game.publisher],
                 [Gamepad2, "Oyun modları", game.modes?.join(" · ")],
@@ -549,26 +548,7 @@ export default function GameDetail({
                 Notları düzenle
               </button>
             </div>
-            {!!game.relations?.length && (
-              <>
-                <h3>Benzer Oyunlar</h3>
-                <div className="tags">
-                  {game.relations
-                    .filter((r) => r.type === "similar")
-                    .map((r) => (
-                      <a
-                        className="tag"
-                        key={r.id}
-                        href={`https://www.igdb.com/search?type=1&q=${encodeURIComponent(r.title)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {r.title}
-                      </a>
-                    ))}
-                </div>
-              </>
-            )}
+            {relatedControl}
           </div>
         )}
         {tab === "journal" && (
@@ -591,6 +571,27 @@ export default function GameDetail({
                 step="0.1"
                 value={draft.rating ?? 0}
                 onChange={(e) => patch({ rating: Number(e.target.value) })}
+              />
+              <input
+                className="exact-score"
+                type="number"
+                aria-label="Hassas puan"
+                min={0}
+                max={10}
+                step={0.1}
+                placeholder="—"
+                value={draft.rating ?? ""}
+                onChange={(e) =>
+                  patch({
+                    rating:
+                      e.target.value === ""
+                        ? null
+                        : Math.round(
+                            Math.min(10, Math.max(0, Number(e.target.value))) *
+                              10,
+                          ) / 10,
+                  })
+                }
               />
               <button
                 className="text-button"
@@ -685,9 +686,17 @@ export default function GameDetail({
           <OwnedCopies
             entry={draft}
             game={game}
-            onChange={(copies) => {
-              setDraft(withCopies(draft, copies));
-              setSaved(false);
+            onCommit={(next) => {
+              const updated = {
+                ...next,
+                game,
+                updatedAt: new Date().toISOString(),
+              };
+              if (!onSave(updated)) return false;
+              setDraft(updated);
+              setChanged(false);
+              setSaved(true);
+              return true;
             }}
           />
         )}
@@ -698,6 +707,7 @@ export default function GameDetail({
                 game={game}
                 onSelect={(g) => {
                   setDraft(linkCatalogGame(draft, g));
+                  setChanged(true);
                   setSaved(false);
                 }}
               />
@@ -718,7 +728,10 @@ export default function GameDetail({
                 <span>
                   Oyun raftan kaldırılsın mı? İnceleme ve ödül geçmişi korunur.
                 </span>
-                <button className="text-button danger" onClick={onRemove}>
+                <button
+                  className="text-button danger"
+                  onClick={() => onRemove(game.id)}
+                >
                   Evet, kaldır
                 </button>
                 <button
@@ -738,6 +751,36 @@ export default function GameDetail({
             ))}
         </div>
       </div>
+      {related && (
+        <GameDetail
+          key={related.id}
+          game={related}
+          entry={relatedEntry}
+          library={library}
+          onClose={() => setRelated(null)}
+          onSave={onSave}
+          cloud={cloud}
+          syncState={syncState}
+          archived={
+            !!library?.archivedEntries.some((e) => e.game.id === related.id)
+          }
+          onRemove={(id) => {
+            onRemove(id);
+            if (id === related.id) setRelated(null);
+          }}
+        />
+      )}
+      {relatedAdd && (
+        <QuickAdd
+          entry={{
+            ...(match(relatedAdd.igdbId) ?? newEntry(relatedAdd)),
+            game: relatedAdd,
+          }}
+          cloud={cloud}
+          onConfirm={onSave}
+          onClose={() => setRelatedAdd(null)}
+        />
+      )}
       {footerNav}
       {quick && (
         <QuickAdd
@@ -747,6 +790,7 @@ export default function GameDetail({
           onConfirm={(next) => {
             if (!onSave(next)) return false;
             setDraft(next);
+            setChanged(false);
             setSaved(true);
             return true;
           }}

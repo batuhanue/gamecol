@@ -727,6 +727,7 @@ input[type="range"] {
   margin-right: 45px;
 }
 .search-field > input {
+  min-width: 0;
   border: 0 !important;
   background: none !important;
   font-size: 22px !important;
@@ -1146,7 +1147,7 @@ input[type="range"] {
   }
   .search-field {
     gap: 10px;
-    margin-right: 30px;
+    margin-right: 48px;
   }
   .search-field > input {
     font-size: 16px !important;
@@ -1457,25 +1458,6 @@ input[type="range"] {
 .artwork-options small {
   font-size: 10px;
   color: #ccc;
-}
-.copy-editor {
-  display: grid;
-  gap: 20px;
-}
-.copy-tabs {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 4px;
-}
-.copy-editor .physical label {
-  margin-top: 10px;
-}
-.copy-editor .physical-checks label {
-  margin-top: 0;
-}
-.copy-editor .form-grid {
-  margin-top: 0;
 }
 /* Optical Engine: independently composited backdrop layer. No blend or isolation on optical parents. */
 .optical-surface {

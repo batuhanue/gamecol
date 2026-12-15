@@ -168,3 +168,7 @@ feature/ludex-revision-1-1 • Önceki f1f4a85. Neon ana dal anlık yedeği lude
 ### B2 Cross-check editions using direct version parent links · 15 Aralık 2026
 
 Önceki d0dc278. Preview örnekleminde 16 tam künye ve 12 süre sayacı, ilk sürüm ilişkisinde sıfır baskı. Aynı multiquery içine doğrudan üst oyun kimliğiyle ikinci doğrulama eklendi. Sağlayıcı ve katalog testleri geçti. Başlık benzerliği üzerinden otomatik birleştirme yok.
+
+### D Present game identity, personal experience and copy inventory separately · 15 Aralık 2026
+
+Önceki c5a8f8e. Canlı örneklem 16 tam künye, 12 süre sayacı ve 8 oyunda 27 baskı. Örneklem betiği derlemeden çıkarıldı. Oyun detayı, katalog künyesi, hassas puan, ilişkili oyunlar ve ayrı envanter editörü eklendi. Eski kayıt kullanıcı onayına kadar ayrı. 320 px kontrolünde üst üste binen kapatma düğmesi düzeltildi. Typecheck, build, Node 31/31 ve Chromium 15/15. Sırada uçtan uca denetim ve karşılaştırma.
