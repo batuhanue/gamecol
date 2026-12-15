@@ -397,7 +397,7 @@ dialog.sheet.ceremony-dialog {
 .cover-button {
   aspect-ratio: 2/3;
 }
-.game-shelf .cover-button {
+:is(.game-shelf, .discover-grid) .cover-button {
   aspect-ratio: 3/4;
   background: transparent;
 }
@@ -405,14 +405,14 @@ dialog.sheet.ceremony-dialog {
   object-fit: contain;
   border-radius: inherit;
 }
-.game-shelf .cover-button > img {
+:is(.game-shelf, .discover-grid) .cover-button > img {
   width: auto;
   height: auto;
   max-width: 100%;
   max-height: 100%;
   margin: auto;
 }
-.game-shelf .game-card {
+:is(.game-shelf, .discover-grid) .game-card {
   position: relative;
 }
 .card-caption .quick-add {
@@ -473,12 +473,104 @@ dialog.sheet.ceremony-dialog {
   white-space: nowrap;
   min-height: var(--hit);
 }
+/* Keşfet's second layer: a shelf continued, or the filterable catalogue.
+   It replaces the hero, so it clears the bar like an inner page. */
+.subview-body {
+  padding-top: calc(var(--bar) + env(safe-area-inset-top) + var(--s-md));
+}
+.subview {
+  display: grid;
+  gap: var(--s-lg);
+  min-width: 0;
+}
+.subview-heading {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-md);
+}
+.subview-heading h1 {
+  font-size: var(--title);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.subview-heading p {
+  margin-top: var(--s-2xs);
+  color: var(--muted);
+  max-width: 62ch;
+  line-height: 1.55;
+}
+.discover-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--gap);
+}
+.subview-status {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-sm);
+  color: var(--muted);
+  font-size: var(--callout);
+}
+.subview-more {
+  justify-self: center;
+}
+/* Entry chips are wayfinding, not a mood filter: a visible surface and a
+   full touch target. */
+.catalog-entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-xs);
+}
+.catalog-entries .chip {
+  min-height: var(--hit);
+  background: var(--surface);
+  border-color: var(--divider);
+  color: var(--ink);
+}
+.catalog-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-xs);
+}
+.catalog-count {
+  min-width: 20px;
+  padding: 0 var(--s-2xs);
+  border-radius: var(--pill);
+  background: var(--ink);
+  color: var(--canvas);
+  font-size: var(--meta);
+  font-weight: 600;
+  text-align: center;
+}
+.catalog-sort {
+  min-height: var(--hit);
+  font-size: var(--callout);
+  padding: 0 var(--s-sm);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: var(--r-control);
+}
+@media (max-width: 767px) {
+  .catalog-entries {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+  }
+  .discover-grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: var(--s-sm) var(--s-xs);
+  }
+}
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .app:not(.reduce-motion) .game-shelf .quick-add svg {
+  .app:not(.reduce-motion) :is(.game-shelf, .discover-grid) .quick-add svg {
     transition: opacity var(--micro);
   }
   .app:not(.reduce-motion)
-    .game-shelf
+    :is(.game-shelf, .discover-grid)
     .game-card:not(:hover, :focus-within)
     .quick-add
     svg {

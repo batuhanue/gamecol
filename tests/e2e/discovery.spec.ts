@@ -89,3 +89,146 @@ test("tablet media stays inside its dialog, including the facts column", async (
       .toBe(0);
   }
 });
+test("a shelf continues on its own page and the catalogue browses without typing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const at = (i: number) => ({
+    ...catalog[i % catalog.length],
+    id: "igdb-" + (1000 + i),
+    igdbId: 1000 + i,
+    title: "Oyun " + i,
+  });
+  const many = Array.from({ length: 40 }, (_, i) => at(i));
+  await page.route("**/api/auth", (r) =>
+    r.fulfill({ json: { authenticated: true, identity: "owner", igdb: true } }),
+  );
+  await page.route("**/api/library", (r) =>
+    r.fulfill({
+      json: {
+        version: 1,
+        data: { ...demoLibrary(), entries: [], ranking: [], awards: [] },
+      },
+    }),
+  );
+  await page.route("**/api/games?*", (r) =>
+    r.fulfill({
+      json: {
+        games: many.slice(0, 7),
+        trending: many.slice(0, 7),
+        recent: many.slice(7, 12),
+        upcoming: many.slice(12, 16),
+        source: "igdb",
+      },
+    }),
+  );
+  const shelfPages: number[] = [];
+  await page.route("**/api/discover?*", (r) => {
+    const u = new URL(r.request().url());
+    const p = Number(u.searchParams.get("page"));
+    shelfPages.push(p);
+    r.fulfill({
+      json: {
+        version: 2,
+        shelf: {
+          id: "recent",
+          title: "Yeni çıkanlar",
+          description: "Son 60 günde ilk kez çıkan ana oyunlar.",
+          family: "live",
+          variant: "rail",
+          state: "fresh",
+          games: many.slice(p * 20, p * 20 + 20),
+          page: p,
+          hasMore: p === 0,
+        },
+      },
+    });
+  });
+  const catalogQueries: string[] = [];
+  await page.route("**/api/catalog?*", (r) => {
+    const u = new URL(r.request().url());
+    if (u.searchParams.get("taxonomy") === "1")
+      return r.fulfill({
+        json: {
+          version: 2,
+          taxonomy: {
+            genres: [
+              { id: 31, slug: "adventure", name: "Adventure", label: "Macera" },
+            ],
+            themes: [],
+            modes: [],
+            perspectives: [],
+            types: [],
+            statuses: [],
+            supportTypes: [],
+            popularity: [],
+            asOf: "2026-12-15",
+          },
+        },
+      });
+    catalogQueries.push(u.search);
+    r.fulfill({
+      json: {
+        version: 2,
+        games: many.slice(0, 24),
+        page: 0,
+        hasMore: false,
+        asOf: "2026-12-15",
+        ...(u.searchParams.get("length")
+          ? {
+              scope:
+                "Süre filtresi IGDB'de oyuncu süresi kaydı olan ilk 500 oyuna uygulanır.",
+            }
+          : {}),
+      },
+    });
+  });
+  await page.goto("/");
+  const more = page
+    .getByRole("region", { name: "Yakında" })
+    .getByRole("button", { name: "Tümünü gör" });
+  await page.evaluate(() => window.scrollTo(0, 99999));
+  await more.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  await more.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Yeni çıkanlar" }),
+  ).toBeVisible();
+  await expect(page.locator(".discover-grid .game-card")).toHaveCount(20);
+  await page.getByRole("button", { name: "Daha fazla göster" }).click();
+  await expect(page.locator(".discover-grid .game-card")).toHaveCount(40);
+  await expect(
+    page.getByRole("button", { name: "Daha fazla göster" }),
+  ).toHaveCount(0);
+  expect(shelfPages).toEqual([0, 1]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await page.goBack();
+  await expect(page.locator(".live-rail h2").first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
+
+  await page.getByRole("button", { name: "5 saatten kısa" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "5 saatten kısa oyunlar" }),
+  ).toBeVisible();
+  await expect(page.getByRole("note")).toContainText("ilk 500 oyuna");
+  await page.getByRole("button", { name: "Macera" }).click();
+  await expect.poll(() => catalogQueries.at(-1)).toContain("genres=31");
+  const toggle = page.getByRole("button", { name: /Filtreler/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await page.getByLabel("Dönem").selectOption("1990");
+  await expect.poll(() => catalogQueries.at(-1)).toContain("from=1990");
+  await expect(toggle).toContainText("2");
+  await page.getByLabel("Sıralama").selectOption("critics");
+  await expect.poll(() => catalogQueries.at(-1)).toContain("sort=critics");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await page.getByRole("button", { name: "Keşfet'e dön" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Kataloğu keşfet" }),
+  ).toBeVisible();
+});

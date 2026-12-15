@@ -4,6 +4,8 @@ import { searchGames } from "@/lib/model";
 import { authenticated } from "@/lib/auth";
 import { takeLimit, recordCatalogSuccess } from "@/lib/db";
 import { fetchDiscovery, fetchGames, fetchGame } from "@/lib/igdb";
+import { engine } from "@/lib/discover/server";
+import { filterSchema } from "@/lib/discover/query";
 import { apiError } from "@/lib/api-errors";
 import { databaseError, ServiceError } from "@/lib/service-errors";
 export const runtime = "nodejs";
@@ -62,6 +64,16 @@ export async function GET(request: Request) {
     return apiError(databaseError(e));
   }
   try {
+    // An empty search browses the catalogue by popularity, page by page.
+    // Without browse=1 the legacy v1 feed stays for older clients.
+    if (!id && !q.trim() && params.get("browse") === "1") {
+      const result = await engine.catalog(filterSchema.parse({}), page);
+      await recordCatalogSuccess("igdb");
+      return NextResponse.json(
+        { games: result.games, source: "igdb", page, hasMore: result.hasMore },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
     if (!id && !q.trim()) {
       const feed = await fetchDiscovery();
       await recordCatalogSuccess("igdb");

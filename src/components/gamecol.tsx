@@ -43,6 +43,12 @@ import { useLibrary } from "./use-library";
 import { useUiSound } from "./use-ui-sound";
 import { playUiSound } from "@/lib/ui-sound";
 import QuickAdd from "./quick-add";
+import {
+  useSubview,
+  ShelfPage,
+  CatalogBrowser,
+  type Subview,
+} from "./discovery-view";
 import GameDetail from "./game-detail";
 import Collection from "./collection";
 import Settings, { Appearance } from "./settings";
@@ -184,10 +190,12 @@ function Rail({
   title,
   children,
   motion,
+  onMore,
 }: {
   title: string;
   children: React.ReactNode;
   motion: boolean;
+  onMore?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const slide = (direction: number) => {
@@ -203,6 +211,12 @@ function Rail({
       <div className="section-heading">
         <h2>{title}</h2>
         <div className="rail-controls">
+          {onMore && (
+            <button className="text-button" onClick={onMore}>
+              Tümünü gör
+              <ArrowRight size={16} />
+            </button>
+          )}
           <button
             className="icon-button glass"
             aria-label={title + " önceki"}
@@ -221,6 +235,90 @@ function Rail({
       </div>
       <div className="game-shelf" ref={ref}>
         {children}
+      </div>
+    </section>
+  );
+}
+// Ways into the full catalogue without typing. Filters are IGDB IDs.
+const catalogEntries: [string, Subview & { kind: "catalog" }][] = [
+  ["Tüm katalog", { kind: "catalog" }],
+  ["PC", { kind: "catalog", filter: { platforms: [6] }, title: "PC oyunları" }],
+  [
+    "PlayStation 5",
+    {
+      kind: "catalog",
+      filter: { platforms: [167] },
+      title: "PlayStation 5 oyunları",
+    },
+  ],
+  [
+    "Xbox Series X|S",
+    {
+      kind: "catalog",
+      filter: { platforms: [169] },
+      title: "Xbox Series X|S oyunları",
+    },
+  ],
+  [
+    "Nintendo Switch",
+    {
+      kind: "catalog",
+      filter: { platforms: [130] },
+      title: "Nintendo Switch oyunları",
+    },
+  ],
+  [
+    "2000'ler",
+    {
+      kind: "catalog",
+      filter: { from: 2000, to: 2009 },
+      title: "2000'lerin oyunları",
+    },
+  ],
+  [
+    "1990'lar",
+    {
+      kind: "catalog",
+      filter: { from: 1990, to: 1999 },
+      title: "1990'ların oyunları",
+    },
+  ],
+  [
+    "5 saatten kısa",
+    {
+      kind: "catalog",
+      filter: { length: "short" },
+      title: "5 saatten kısa oyunlar",
+    },
+  ],
+  [
+    "Türkçe altyazılı",
+    {
+      kind: "catalog",
+      filter: { turkish: "subtitles" },
+      title: "Türkçe altyazılı oyunlar",
+    },
+  ],
+];
+function CatalogEntry({ open }: { open: (s: Subview) => void }) {
+  return (
+    <section className="catalog-entry" aria-labelledby="catalog-entry-title">
+      <div className="section-heading">
+        <h2 id="catalog-entry-title">Kataloğu keşfet</h2>
+        <button
+          className="text-button"
+          onClick={() => open({ kind: "catalog" })}
+        >
+          Tüm filtreler
+          <ArrowRight size={16} />
+        </button>
+      </div>
+      <div className="catalog-entries">
+        {catalogEntries.map(([label, view]) => (
+          <button key={label} className="chip" onClick={() => open(view)}>
+            {label}
+          </button>
+        ))}
       </div>
     </section>
   );
@@ -345,7 +443,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       setSearchError("");
       try {
         const r = await fetch(
-          `/api/games?q=${encodeURIComponent(query)}&mode=${searchMode}&page=${searchPage}`,
+          `/api/games?q=${encodeURIComponent(query)}&mode=${searchMode}&page=${searchPage}${query.trim() ? "" : "&browse=1"}`,
           {
             signal: ctrl.signal,
           },
@@ -420,10 +518,21 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   }, [live, refresh]);
   const discoveryGames = catalog;
   const shelves = [
-    { label: "Gündemde", games: feed?.trending ?? [] },
-    { label: "Yeni çıkanlar", games: feed?.recent ?? [] },
-    { label: "Yakında", games: feed?.upcoming ?? [] },
+    { id: "trending", label: "Gündemde", games: feed?.trending ?? [] },
+    { id: "recent", label: "Yeni çıkanlar", games: feed?.recent ?? [] },
+    { id: "anticipated", label: "Yakında", games: feed?.upcoming ?? [] },
   ].filter((s) => s.games.length);
+  const subview = useSubview();
+  const card = (g: Game, dated?: boolean) => (
+    <Cover
+      key={g.id}
+      game={g}
+      entry={entries.get(g.id)}
+      onOpen={openGame}
+      onAdd={add}
+      date={dated}
+    />
+  );
   const features = useMemo(() => {
     if (!live)
       return [previewHero, catalog[1], catalog[0], catalog[2], catalog[8]];
@@ -474,6 +583,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   }
   function navigate(next: Page) {
     setPage(next);
+    subview.reset();
     setFilter("all");
     setSearchOpen(false);
     if (next !== page) history.pushState({}, "", `?view=${next}`);
@@ -491,13 +601,13 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       setDetail(game);
 
       setSearchOpen(false);
-      history.replaceState({}, "", `?view=${page}&game=${game.id}`);
+      history.replaceState(history.state, "", `?view=${page}&game=${game.id}`);
     },
     [library, page],
   );
   function closeGame() {
     setDetail(null);
-    history.replaceState({}, "", `?view=${page}`);
+    history.replaceState(history.state, "", `?view=${page}`);
   }
   function add(game: Game) {
     const previous = allEntries(library).find(
@@ -749,7 +859,28 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         id="main"
         className={`main-content ${page !== "discover" ? "inner-page" : ""}`}
       >
-        {page === "discover" && (
+        {page === "discover" && subview.sub && (
+          <div className="discovery-body subview-body">
+            {subview.sub.kind === "shelf" ? (
+              <ShelfPage
+                id={subview.sub.id}
+                title={subview.sub.title}
+                card={card}
+                onBack={subview.back}
+                hide={(g) => entries.has(g.id)}
+              />
+            ) : (
+              <CatalogBrowser
+                key={JSON.stringify(subview.sub.filter ?? {})}
+                initial={subview.sub.filter}
+                title={subview.sub.title}
+                card={card}
+                onBack={subview.back}
+              />
+            )}
+          </div>
+        )}
+        {page === "discover" && !subview.sub && (
           <>
             {features.length > 0 ? (
               <section
@@ -957,8 +1088,15 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                   {feed && !feed.trending.length && (
                     <p role="status">Gündem verisi şu an alınamıyor.</p>
                   )}
-                  {shelves.map(({ label, games }) => (
-                    <Rail title={label} key={label} motion={appearance.motion}>
+                  {shelves.map(({ id, label, games }) => (
+                    <Rail
+                      title={label}
+                      key={label}
+                      motion={appearance.motion}
+                      onMore={() =>
+                        subview.open({ kind: "shelf", id, title: label })
+                      }
+                    >
                       {games.map((g) => (
                         <Cover
                           key={g.id}
@@ -971,6 +1109,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                       ))}
                     </Rail>
                   ))}
+                  <CatalogEntry open={subview.open} />
                 </>
               )}
               {!live && (

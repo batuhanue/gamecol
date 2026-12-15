@@ -203,3 +203,13 @@ Puan düzenleme kapakta kaldı. Favori başlık yanında. Hareket tercihi hover 
 - [x] Follow-up (owner verified all logos, 2026-12-15) — stores marked `verified`; mono Simple Icons marks for all ten stores; neutral plate removed so logos sit directly on the surface. Unit 49/49, e2e 55/55.
 - [x] Follow-up 2 (owner request, 2026-12-15) — a shown logo replaces the name (kept as sr-only label and tooltip); larger, metadata-sized logos; per-model platform marks only (Xbox/old Nintendo/SEGA use IGDB per-model logos); IGDB rasters back on a light tile for contrast; stores as brand-colour app tiles above the credits. Unit 50/50, e2e 55/55.
 - [x] Follow-up 3 (owner request, 2026-12-15) — many-platform games: release platforms move to their own equal-cell grid sorted by family and generation; several companies stack one per line. Unit 50/50, e2e 55/55.
+
+## Discovery Engine 2.0 (2026-12-15)
+
+Before (ölçüldü, kod üzerinden): 3 canlı raf (gündem ≤24, yeni ≤20, yakında ≤20), sabit 45/90 günlük pencereler, vitrin 5, Devam Et 5, `hasMore: false`, boş arama = gündem, kişiselleştirme yok, tür/tema gezintisi yok, tekrar ayıklama yok.
+
+- [x] Package A — Catalog Foundation. Taksonomi (IGDB'den, Türkçe etiketler), kimlik tabanlı katalog sorgusu ve daraltma, 39 raflık kayıt, orkestratör (multiquery, raf durumları, bellek + isteğe bağlı Neon önbelleği, migration 006), kalite (kanonik tekrar, seri çeşitliliği, tekrar sınırı), `/api/discover`, `/api/catalog`, `/api/games?browse=1`. Arayüz: rafların "Tümünü gör" sayfası (sayfalama, geri, kaydırma konumu), "Kataloğu keşfet" girişleri ve filtrelenebilir katalog. Unit 64/64, e2e 56/56. Bilinen: IGDB bu ortamdan erişilemiyor; alan adları resmi belgelere göre, sahte sağlayıcıyla doğrulandı. `events`, `language_supports`, `game_time_to_beats` alanları Preview'da gerçek veriyle kontrol edilmeli. Migration 006 uygulanmadı (isteğe bağlı).
+- [ ] Package B — Live shelves on the v2 feed
+- [ ] Package C — Personal discovery
+- [ ] Package D/E — Editorial and events
+- [ ] Package F/G — Composition, QA, metrics
