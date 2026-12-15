@@ -113,9 +113,15 @@
   bottom: calc(100% + var(--s-2xs));
   transform-origin: bottom center;
 }
+/* Inside the surface the search is a filled well, not a second outline
+   4px within the first; its ring sits inside so it never meets the edge. */
 .picker-popover .field {
   background: var(--surface);
+  border-color: transparent;
   border-radius: calc(var(--r-control) - var(--s-2xs));
+}
+.picker-popover .field:focus-within {
+  outline-offset: -2px;
 }
 .picker-options {
   overflow: auto;

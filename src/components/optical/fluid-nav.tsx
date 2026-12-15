@@ -46,16 +46,18 @@ export function FluidNav({
       el = indicator.current;
     if (!root || !el) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    let last = 0,
-      baseWidth = 1;
-    // The two edges still follow independent springs. Resize the optical
-    // texture once per destination, never once per animation frame.
-    el.style.transformOrigin = "left center";
+    let last = 0;
+    // The two edges follow independent springs and the lens takes their
+    // real width, so its ends stay round and its rim stays even while it
+    // stretches (a scaleX turned the ends into ellipses and thickened the
+    // rim at 1.87x). The optical map is still made once per destination:
+    // data-rest names the resting width and the surface stretches only the
+    // map's middle between its true-size ends.
     const paint = () => {
       const a = axis.current;
       if (!a) return;
-      const scale = Math.max(8, a.right.value - a.left.value) / baseWidth;
-      el.style.transform = `translate3d(${a.left.value}px,${a.top}px,0) scaleX(${scale})`;
+      el.style.width = `${Math.max(8, a.right.value - a.left.value)}px`;
+      el.style.transform = `translate3d(${a.left.value}px,${a.top}px,0)`;
       el.style.opacity = "1";
     };
     const elastic = Math.max(0.2, Math.min(1.5, elasticity));
@@ -98,8 +100,7 @@ export function FluidNav({
         top: button.offsetTop,
         height: button.offsetHeight,
       };
-      baseWidth = Math.max(1, button.offsetWidth);
-      el.style.width = `${baseWidth}px`;
+      el.dataset.rest = String(Math.max(1, button.offsetWidth));
       el.style.height = `${t.height}px`;
       target.current = t;
       paint();
@@ -182,6 +183,7 @@ export function FluidNav({
           material={indicatorMaterial}
           renderer={opaque ? "css" : "auto"}
           adaptive
+          stretch
         />
       </span>
       {children}
