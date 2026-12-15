@@ -184,3 +184,7 @@ Keşfet rafı 3/4 çerçeve içinde kırpmasız kapak, başlık ve tek hızlı i
 ### B Confine atmosphere to the feature and remove hover repaint · 15 Aralık 2026
 
 Raf gezinmesi arka plan indirmiyor. Galeri nötr, ilerleme çizgisi ince. Typecheck geçti.
+
+### C Adapt detail to available artwork and shorten the path to the summary · 15 Aralık 2026
+
+Dar veya düşük çözünürlüklü sahnede kapak düzeni, tek sıra süreler ve sade sekmeler. Build ve 42 Node testi geçti. 390 genişlikte ilk özet 658 → 556.

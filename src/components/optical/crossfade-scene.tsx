@@ -19,22 +19,37 @@ export default function CrossfadeScene({
     current: { url: src, shape: "" },
   });
   useEffect(() => {
-    const candidates = [...new Set([src, fallback, cover].filter(Boolean))];
+    const candidates = [
+      ...new Set([src, fallback, cover, className].filter(Boolean)),
+    ];
     const img = new Image();
     let cancelled = false;
     function next() {
       if (cancelled) return;
       const url = candidates.shift();
       if (!url) {
-        setLayers({ current: { url: "", shape: "" } });
+        setLayers({ current: { url: "", shape: "unavailable" } });
         return;
       }
       img.onload = () => {
         if (cancelled) return;
         const ratio = img.naturalWidth / img.naturalHeight;
+        const compact =
+          className === "detail-scene" &&
+          (ratio < 1.32 || img.naturalWidth < 720);
+        if (compact && url !== cover && candidates.length) {
+          next();
+          return;
+        }
         const current = {
           url,
-          shape: ratio > 2.28 ? "panorama" : ratio < 1 ? "portrait" : "",
+          shape: compact
+            ? "portrait"
+            : ratio > 2.28
+              ? "panorama"
+              : ratio < 1
+                ? "portrait"
+                : "",
         };
         setLayers((old) =>
           old.current.url === url
@@ -50,7 +65,7 @@ export default function CrossfadeScene({
       cancelled = true;
       img.onerror = img.onload = null;
     };
-  }, [src, fallback, cover]);
+  }, [src, fallback, cover, className]);
   useEffect(() => {
     if (!layers.previous) return;
     const timer = setTimeout(
