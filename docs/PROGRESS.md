@@ -188,3 +188,7 @@ Raf gezinmesi arka plan indirmiyor. Galeri nötr, ilerleme çizgisi ince. Typech
 ### C Adapt detail to available artwork and shorten the path to the summary · 15 Aralık 2026
 
 Dar veya düşük çözünürlüklü sahnede kapak düzeni, tek sıra süreler ve sade sekmeler. Build ve 42 Node testi geçti. 390 genişlikte ilk özet 658 → 556.
+
+### D Quiet hover feedback and move favorites beside titles · 15 Aralık 2026
+
+Puan düzenleme kapakta kaldı. Favori başlık yanında. Hareket tercihi hover üzerinde geçerli. Mevcut ses motoru korundu. Typecheck geçti.

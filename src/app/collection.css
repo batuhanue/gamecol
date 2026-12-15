@@ -160,8 +160,7 @@
   min-width: 0;
   flex-direction: column;
 }
-.vault-rating,
-.vault-heart {
+.vault-rating {
   position: absolute;
   right: var(--s-xs);
   top: var(--s-xs);
@@ -182,8 +181,9 @@
   inset: -7px 0;
 }
 .vault-heart {
-  left: var(--s-xs);
-  right: auto;
+  display: inline;
+  vertical-align: baseline;
+  margin-right: 4px;
   color: #ff9da8;
 }
 .vault-progress {
@@ -263,11 +263,6 @@
 }
 .vault-list .vault-title {
   margin: 0;
-}
-.vault-list .vault-heart {
-  top: 2px;
-  left: 2px;
-  scale: 0.7;
 }
 .vault-more {
   margin: auto;
