@@ -46,6 +46,7 @@ import {
 } from "@/lib/ceremonies";
 import { awardAssets, AwardType } from "@/lib/award-assets";
 import Dialog from "./dialog";
+import { playUiSound } from "@/lib/ui-sound";
 export function TrophyArt({ type = "category" }: { type?: AwardType }) {
   const a = awardAssets[type];
   return (
@@ -1015,6 +1016,7 @@ export default function Podium({
                         : "reveal",
                     });
                     setStep("reveal");
+                    playUiSound("trophy");
                   }}
                 >
                   <label>
@@ -1101,6 +1103,7 @@ export default function Podium({
               e.preventDefault();
               try {
                 onChange(chooseBest(library, bestGame, bestReason));
+                playUiSound("trophy");
                 setBestOpen(false);
                 setBestReason("");
                 setMessage("");

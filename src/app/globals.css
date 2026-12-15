@@ -319,6 +319,13 @@ svg {
 .settings-content > h3 {
   margin: 24px 0 16px;
 }
+/* A later section sits closer to its own rows than to the one before. */
+.settings-content > p + h3 {
+  margin-top: 40px;
+}
+.settings-content > h3 + .setting-row {
+  padding-top: 4px;
+}
 .settings-content form,
 .settings-content > form {
   display: flex;
@@ -426,10 +433,17 @@ svg {
   font-size: 13px;
   font-weight: 550;
 }
-.setting-row p {
+.setting-row p,
+.setting-row label > span {
   font-size: var(--caption);
   color: #9fb6be;
   margin-top: 6px;
+}
+.setting-row label {
+  display: grid;
+}
+.setting-row input[type="range"] {
+  width: min(200px, 48%);
 }
 .switch {
   width: 46px;
@@ -1080,7 +1094,8 @@ input[type="range"] {
   .setting-row strong {
     font-size: var(--caption);
   }
-  .setting-row p {
+  .setting-row p,
+  .setting-row label > span {
     font-size: var(--caption);
   }
   .detail-meta {

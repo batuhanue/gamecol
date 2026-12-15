@@ -24,6 +24,7 @@ Open http://localhost:3000. No credentials are required for the clearly labeled 
 - Persistence: local storage, validated JSON export/import, optional authenticated Neon cloud persistence with optimistic concurrency.
 - Server-only IGDB OAuth and search with caching, timeouts and database-backed request limits.
 - Install manifest, keyboard navigation, focus-trapping native dialogs and responsive phone/tablet/desktop layouts.
+- Interface sounds: short synthesized cues for focus travel, selection, tab changes, sheets, switches, success, errors and awards. Quiet by default, adjustable or off in Settings → Görünüm → Ses, stored only on this device.
 
 ## Production setup
 

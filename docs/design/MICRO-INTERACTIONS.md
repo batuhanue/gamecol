@@ -15,6 +15,7 @@ Foundation 1.0 geçerli. 16 px gruplar, 8 px satır içi boşluk, 12 px kontrol 
 | Aç/kapa | İşaret kutusu ve görünür metin birlikte hedef oluşturur. |
 | Sahiplik | Kopya türü ve çıkış platformu seçilmeden ekleme kapalıdır. Platform değişince baskı sıfırlanır. |
 | Kayıt | Hata paneli açık tutar. Kayıt beklerken taslak bilgisi gösterilir. Bulut onayı yalnız sunucu yanıtından sonra gelir. |
+| Ses | Kısa sentez tonu görünür geri bildirime eşlik eder, onun yerine geçmez. Klavye odağı ve kaydırıcı tıklar, basış seçer, ana sekme geçer, sayfa açılır ve kapanır, anahtar yön belirtir. Başarı bildirimi, hata ve ödül ayrı tondur. Aynı anda en güçlü ton çalar. Hover ve yazma sessizdir. Görünüm → Ses içinde kapatılır ve düzeyi ayarlanır. Tercih cihazda kalır, arşive yazılmaz. |
 
 Klavye odağı açık renkli dış halka, seçim işaret ve metinle görünür. Hover ince işaretçide zemin vurgusudur. Basış geri bildirimi ortak düğme geçişini kullanır. Hareket azaltıldığında dönüşüm kalkar. Yüklenme ve hata metinleri seçimleri sıfırlamaz. Kaydetme animasyona bağlı değildir. Dar ekranda kısa işlem alttan açılır. Uzun detayda mevcut dialog korunur. Yeni rota geri dönüş, odak iadesi ve açık taslakların taşınmasını gerektireceği için kapsam dışında tutuldu.
 

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { ChevronLeft, X } from "lucide-react";
+import { playUiSound } from "@/lib/ui-sound";
 let dialogs = 0;
 let previousOverflow = "";
 export default function Dialog({
@@ -26,11 +27,13 @@ export default function Dialog({
         ? document.activeElement
         : null;
     d?.showModal();
+    playUiSound("open");
     if (dialogs++ === 0) previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       if (--dialogs === 0) document.body.style.overflow = previousOverflow;
       d?.close();
+      playUiSound("close");
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, []);

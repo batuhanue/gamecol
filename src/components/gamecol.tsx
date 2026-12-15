@@ -43,6 +43,8 @@ import {
 import type { Discovery } from "@/lib/discovery";
 import { useSpotlight, Wordmark } from "./spotlight";
 import { useLibrary } from "./use-library";
+import { useUiSound } from "./use-ui-sound";
+import { playUiSound } from "@/lib/ui-sound";
 import QuickAdd from "./quick-add";
 import GameDetail from "./game-detail";
 import Collection from "./collection";
@@ -234,6 +236,7 @@ function Rail({
 }
 export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   const store = useLibrary(liveOnly);
+  const [sound, setSound] = useUiSound();
   const { library, mode } = store;
   const live = mode === "cloud" || (liveOnly && !!store.identity);
   const [page, setPage] = useState<Page>("discover"),
@@ -311,9 +314,13 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   }, []);
   useEffect(() => {
     if (!toast) return;
+    playUiSound("confirm");
     const t = setTimeout(() => setToast(""), 3500);
     return () => clearTimeout(t);
   }, [toast]);
+  useEffect(() => {
+    if (store.error) playUiSound("error");
+  }, [store.error]);
   useEffect(() => {
     setSearchMode(live ? "live" : "demo");
     setSearchPage(0);
@@ -773,7 +780,8 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                   const t = e.changedTouches[0],
                     dx = t.clientX - start[0],
                     dy = t.clientY - start[1];
-                  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.6)
+                  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+                    playUiSound("move", { pan: dx < 0 ? 0.12 : -0.12 });
                     selectHero(
                       features[
                         (features.indexOf(hero) +
@@ -782,6 +790,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                           features.length
                       ],
                     );
+                  }
                 }}
               >
                 <CrossfadeScene
@@ -1204,6 +1213,8 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         <Settings
           appearance={appearance}
           onAppearance={changeAppearance}
+          sound={sound}
+          onSound={setSound}
           onClose={() => setSettings(false)}
           store={store}
         />
