@@ -164,3 +164,7 @@ feature/ludex-revision-1-1 • Önceki f1f4a85. Neon ana dal anlık yedeği lude
 ### C Confirm quick adds with a searchable release picker · 15 Aralık 2026
 
 Önceki 9fb79f7. Canlı Preview tam künye, iki çıkış ve dokuz süre gönderimiyle doğrulandı. Eskiden doğrudan kayıt açan kart, arama ve detay ortak onay ekranına bağlandı. Takip, durum, platform ve baskı ayrı. micro.css, quick-add, MICRO-INTERACTIONS.md, geriye uyumlu kopya alanları. Node 31/31, TypeScript, build ve iki Chromium hızlı ekleme testi geçti. Sırada envanter, detay ve Preview örneklem sonuçları.
+
+### B2 Cross-check editions using direct version parent links · 15 Aralık 2026
+
+Önceki d0dc278. Preview örnekleminde 16 tam künye ve 12 süre sayacı, ilk sürüm ilişkisinde sıfır baskı. Aynı multiquery içine doğrudan üst oyun kimliğiyle ikinci doğrulama eklendi. Sağlayıcı ve katalog testleri geçti. Başlık benzerliği üzerinden otomatik birleştirme yok.

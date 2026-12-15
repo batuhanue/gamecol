@@ -479,7 +479,8 @@ export function createIgdbClient(config: {
     const groups: unknown[] = await post(
       "multiquery",
       `query game_time_to_beats "time" { fields game_id,hastily,normally,completely,count,updated_at; where game_id = ${id}; limit 1; };
- query game_versions "versions" { fields game,games.name,games.version_title,games.version_parent,games.game_type.type,games.platforms,games.cover.image_id; where game = ${base}; limit 10; };`,
+ query game_versions "versions" { fields game,games.name,games.version_title,games.version_parent,games.game_type.type,games.platforms,games.cover.image_id; where game = ${base}; limit 10; };
+ query games "children" { fields name,version_parent,version_title,game_type.type,platforms,cover.image_id; where version_parent = ${base}; limit 100; };`,
     ).catch(() => []);
     const group = (key: string) =>
       groups.find(
@@ -499,7 +500,11 @@ export function createIgdbClient(config: {
       missing.push("playTime");
     const editions = new Map<number, NonNullable<Game["editions"]>[number]>();
     if (!versions) missing.push("editions");
-    for (const raw of versions ?? []) {
+    const children = group("children");
+    for (const raw of [
+      ...(versions ?? []),
+      { game: base, games: children ?? [] },
+    ]) {
       const v = raw as { game: number; games?: Version[] };
       if (v?.game !== base || !Array.isArray(v.games)) continue;
       for (const e of v.games) {
@@ -507,7 +512,7 @@ export function createIgdbClient(config: {
           !e ||
           e.version_parent !== base ||
           e.id === base ||
-          !e.version_title ||
+          !(e.version_title || e.name) ||
           !Array.isArray(e.platforms) ||
           !e.platforms.length ||
           /remake|remaster|expansion|standalone|port|dlc/i.test(
@@ -517,7 +522,7 @@ export function createIgdbClient(config: {
           continue;
         const candidate = gameSchema.shape.editions.unwrap().element.safeParse({
           id: e.id,
-          title: e.version_title,
+          title: e.version_title || e.name,
           platforms: e.platforms,
           cover: image(e.cover?.image_id, "t_cover_big") || undefined,
         });
