@@ -60,7 +60,7 @@ test("collection edits persist, ranking moves, awards are custom", async ({
     .click();
   await page.getByLabel("Aday oyun").selectOption("demo-ori");
   await page.getByRole("button", { name: "Aday ekle", exact: true }).click();
-  await page.getByRole("tab", { name: "Karar", exact: true }).click();
+  await page.getByRole("button", { name: "Karar", exact: true }).click();
   await page.getByLabel("Kazanan oyun").selectOption("demo-ori");
   await page.getByRole("button", { name: "Kararı mühürle ve açıkla" }).click();
   await expect(

@@ -179,11 +179,6 @@
     animation-name: fade-in;
   }
 }
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
 .search-line {
   min-width: 0;
   gap: var(--s-2xs);

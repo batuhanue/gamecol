@@ -291,16 +291,47 @@ svg {
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: #678288 transparent;
-
-  animation: sheet-in var(--sheet) ease-out;
 }
 .sheet.wide {
   max-width: 1000px;
 }
-/* Dimmed, not blacked out: the scene stays legible as a place to return to. */
-.sheet::backdrop {
+/* Dimmed, not blacked out: the scene stays legible as a place to return to.
+   The sheet's motion is played by sheet-motion.ts from its real geometry;
+   the dimming fades with it, in and out. */
+:is(.sheet, .sheet-exit)::backdrop {
   background: rgb(6 11 18 / 0.56);
   backdrop-filter: blur(10px) saturate(1.1);
+}
+.sheet::backdrop {
+  animation: fade-in var(--lift) ease-out;
+}
+/* A closed sheet on its way out: a transparent, pointer-taking layer whose
+   closed shadow root holds the frozen copy. */
+.sheet-exit {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+.sheet-exit::backdrop {
+  animation: fade-out var(--exit) ease-in forwards;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
 }
 .close-button {
   position: absolute;
@@ -318,30 +349,31 @@ svg {
   font-size: 29px;
   margin: 10px 0;
 }
-.settings-content > p {
+/* The intro and the open panel share the rhythm; panel rows belong to the
+   panel that holds them. */
+:is(.settings-content, .settings-panel) > p {
   font-size: 13px;
 }
-.settings-content > h3 {
+.settings-panel > h3 {
   margin: 24px 0 16px;
 }
 /* A later section sits closer to its own rows than to the one before. */
-.settings-content > p + h3 {
+.settings-panel > p + h3 {
   margin-top: 40px;
 }
-.settings-content > h3 + .setting-row {
+.settings-panel > h3 + .setting-row {
   padding-top: 4px;
 }
-.settings-content form,
-.settings-content > form {
+.settings-content form {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
-.settings-content > label {
+.settings-panel > label {
   margin: 23px 0;
   display: flex;
 }
-.settings-content > .button {
+.settings-panel > .button {
   margin-top: 18px;
 }
 .tab-line {
@@ -359,10 +391,12 @@ svg {
   white-space: nowrap;
   min-height: 44px;
 }
-.tab-line > button[aria-selected="true"] {
+/* One look for the chosen place in a local strip: the selected tab of a
+   view switcher, or the current step of a workflow. */
+.tab-line > button:is([aria-selected="true"], [aria-current="step"]) {
   color: #e2f2e8;
 }
-.tab-line > button[aria-selected="true"]:after {
+.tab-line > button:is([aria-selected="true"], [aria-current="step"]):after {
   content: "";
   position: absolute;
   bottom: -1px;
@@ -1055,16 +1089,6 @@ input[type="range"] {
 .spin {
   animation: spin 1s linear infinite;
 }
-@keyframes sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
 
 @keyframes spin {
   to {
@@ -1173,7 +1197,7 @@ input[type="range"] {
     border-radius: 25px;
     margin: auto auto 8px;
   }
-  .sheet::backdrop {
+  :is(.sheet, .sheet-exit)::backdrop {
     backdrop-filter: blur(8px);
   }
   .sheet.wide {
@@ -1190,7 +1214,7 @@ input[type="range"] {
   .settings-content > .eyebrow {
     font-size: var(--caption);
   }
-  .settings-content > p {
+  :is(.settings-content, .settings-panel) > p {
     font-size: var(--caption);
   }
   .close-button {

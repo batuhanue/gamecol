@@ -24,6 +24,7 @@ import { Wordmark } from "./spotlight";
 import { useCatalog } from "./use-catalog";
 import { CatalogFacts, Durations, Related } from "./catalog-facts";
 import QuickAdd from "./quick-add";
+import { useTabs } from "./use-tabs";
 import Dialog from "./dialog";
 import ArtworkPicker from "./artwork-picker";
 import OwnedCopies from "./owned-copies";
@@ -107,6 +108,7 @@ export default function GameDetail({
         ?.scrollTo({ top: 0, behavior: "instant" }),
     );
   };
+  const tabs = useTabs(tab, replaceTab);
   const match = (id?: number) =>
     library && id
       ? allEntries(library).find((e) => e.game.igdbId === id)
@@ -327,7 +329,7 @@ export default function GameDetail({
             </div>
           </>
         )}
-        <div className="tab-line" role="tablist" aria-label="Oyun ayrıntıları">
+        <div className="tab-line" {...tabs.list} aria-label="Oyun ayrıntıları">
           {[
             ["overview", "Genel Bakış"],
             ["media", "İçerikler"],
@@ -336,49 +338,333 @@ export default function GameDetail({
             ["ownership", "Kopyam"],
             ["artwork", "Görseller"],
           ].map(([id, label]) => (
-            <button
-              key={id}
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => replaceTab(id)}
-              aria-label={label}
-            >
+            <button key={id} {...tabs.tab(id)}>
               {label}
             </button>
           ))}
         </div>
-        {tab === "overview" && (
-          <div className="overview-grid">
-            <div>
-              <h3>Kısa Bilgi</h3>
-              <p className="summary">{game.summary}</p>
-              <Durations game={game} />
-              <CatalogFacts game={game} entry={draft} />
-              {relatedControl}
-              {game.screenshots.length > 0 && (
-                <>
-                  <h3>Oyundan kareler</h3>
-                  <div className="screenshot-row">
-                    {game.screenshots.map((src, i) => (
-                      <a
-                        key={src}
-                        href={src}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Ekran görüntüsü ${i + 1}`}
-                      >
-                        <img
-                          src={src}
-                          alt={`${game.title} ekran görüntüsü ${i + 1}`}
-                          loading="lazy"
-                        />
-                      </a>
+        <div className="detail-panel" {...tabs.panel}>
+          {tab === "overview" && (
+            <div className="overview-grid">
+              <div>
+                <h3>Kısa Bilgi</h3>
+                <p className="summary">{game.summary}</p>
+                <Durations game={game} />
+                <CatalogFacts game={game} entry={draft} />
+                {relatedControl}
+                {game.screenshots.length > 0 && (
+                  <>
+                    <h3>Oyundan kareler</h3>
+                    <div className="screenshot-row">
+                      {game.screenshots.map((src, i) => (
+                        <a
+                          key={src}
+                          href={src}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Ekran görüntüsü ${i + 1}`}
+                        >
+                          <img
+                            src={src}
+                            alt={`${game.title} ekran görüntüsü ${i + 1}`}
+                            loading="lazy"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+              <div className="glass info-card">
+                <label>
+                  Oyun durumum
+                  <select
+                    value={draft.status}
+                    onChange={(e) =>
+                      patch({ status: e.target.value as Entry["status"] })
+                    }
+                  >
+                    {statuses.map((s) => (
+                      <option key={s} value={s}>
+                        {statusLabels[s]}
+                      </option>
                     ))}
-                  </div>
-                </>
-              )}
+                  </select>
+                </label>
+                <label>
+                  Oynama sürem (saat)
+                  <input
+                    type="number"
+                    min="0"
+                    max="100000"
+                    step="0.1"
+                    value={draft.hours}
+                    onChange={(e) =>
+                      patch({
+                        hours: Math.max(
+                          0,
+                          Math.min(100000, Number(e.target.value)),
+                        ),
+                      })
+                    }
+                  />
+                </label>
+                <button
+                  className="button"
+                  onClick={() => replaceTab("journal")}
+                >
+                  <Star size={15} />
+                  Puanı düzenle
+                </button>
+              </div>
             </div>
-            <div className="glass info-card">
+          )}
+          {tab === "media" && (
+            <div className="detail-media">
+              <h3>Medya</h3>
+              <a
+                className="media-feature"
+                href={trailer}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={
+                  game.videoId ? "Fragmanı izle" : "Resmî fragmanı bul"
+                }
+              >
+                <img
+                  src={game.screenshots[0] || art.hero || art.cover}
+                  alt=""
+                />
+                <span className="glass">
+                  <Play size={25} fill="currentColor" />
+                </span>
+              </a>
+              {game.screenshots.length > 0 && (
+                <div className="screenshot-row">
+                  {game.screenshots.map((url, i) => (
+                    <a href={url} key={url} target="_blank" rel="noreferrer">
+                      <img
+                        src={url}
+                        loading="lazy"
+                        alt={`${game.title} · ekran görüntüsü ${i + 1}`}
+                      />
+                    </a>
+                  ))}
+                </div>
+              )}
+              {!!game.artworks?.length && (
+                <div className="screenshot-row">
+                  {game.artworks.map((url, i) => (
+                    <a href={url} target="_blank" rel="noreferrer" key={i}>
+                      <img
+                        loading="lazy"
+                        src={url}
+                        alt={"Tanıtım görseli " + (i + 1)}
+                      />
+                    </a>
+                  ))}
+                </div>
+              )}
+              <h3>Hakkında</h3>
+              <div className="detail-facts glass">
+                {[
+                  [
+                    CalendarDays,
+                    "Çıkış tarihi",
+                    game.releaseLabel ?? game.releaseDate ?? game.year,
+                  ],
+                  [Gamepad2, "Geliştirici", game.developer],
+                  [BookOpen, "Yayıncı", game.publisher],
+                  [Gamepad2, "Oyun modları", game.modes?.join(" · ")],
+                ].map(([Icon, label, value]) => {
+                  const FactIcon = Icon as typeof CalendarDays;
+                  return (
+                    <div key={String(label)}>
+                      <FactIcon size={17} />
+                      <span>{String(label)}</span>
+                      <b>{value ? String(value) : "—"}</b>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {tab === "stats" && (
+            <div className="detail-stats">
+              <div className="info-card glass">
+                <h3>Oyun İstatistiklerim</h3>
+                <div className="detail-score-strip">
+                  <div>
+                    <b>{draft.hours} sa</b>
+                    <small>Oynama süresi</small>
+                  </div>
+                  <div>
+                    <b>
+                      {draft.progress === null ? "—" : `%${draft.progress}`}
+                    </b>
+                    <small>Tamamlama</small>
+                  </div>
+                  <div>
+                    <b>{draft.rating?.toFixed(1).replace(".", ",") ?? "—"}</b>
+                    <small>Benim puanım</small>
+                  </div>
+                </div>
+                {draft.progress !== null && (
+                  <progress
+                    value={draft.progress}
+                    max={100}
+                    aria-label="Oyun ilerlemesi"
+                  />
+                )}
+              </div>
+              <h3>Ödüllerim</h3>
+              {[
+                ...awards,
+                ...best.map((b) => ({
+                  title: "Best for Me",
+                  type: "best-for-me" as const,
+                  year: new Date(b.selectedAt).getFullYear(),
+                })),
+              ].map((a, i) => (
+                <div className="detail-award glass" key={i}>
+                  <Trophy size={26} />
+                  <img
+                    className={`award-mini ${a.type}`}
+                    alt=""
+                    src={awardAssets[a.type].poster}
+                    loading="lazy"
+                  />
+                  <span>
+                    <small>
+                      {a.type === "best-for-me"
+                        ? "Tüm zamanlar"
+                        : "Podyum " + a.year}
+                    </small>
+                    <b>{a.title}</b>
+                  </span>
+                </div>
+              ))}
+              {!awards.length && !best.length && (
+                <p className="muted">Bu oyun için henüz ödül yok.</p>
+              )}
+              <h3>Kişisel Notlarım</h3>
+              <div className="info-card glass">
+                <p>
+                  {draft.notes ||
+                    (draft.spoiler ? "" : draft.review) ||
+                    "Henüz not eklemedin."}
+                </p>
+                <button
+                  className="text-button"
+                  onClick={() => replaceTab("journal")}
+                >
+                  Notları düzenle
+                </button>
+              </div>
+              {relatedControl}
+            </div>
+          )}
+          {tab === "journal" && (
+            <div className="form-grid">
+              {writing && reviewFields}
+              <div className="rating-field full">
+                <label htmlFor="rating">
+                  Benim puanım{" "}
+                  {/* The slider speaks its own value; the name stays put. */}
+                  <strong aria-hidden="true">
+                    {draft.rating === null
+                      ? "Henüz puanlanmadı"
+                      : draft.rating.toFixed(1).replace(".", ",")}
+                  </strong>
+                </label>
+                {/* No rating is not a zero: the thumb stays hollow and the
+                  value is spoken as unrated until the first move. */}
+                <input
+                  id="rating"
+                  className="slider"
+                  type="range"
+                  min="0"
+                  max="10"
+                  step="0.1"
+                  value={draft.rating ?? 0}
+                  data-unset={draft.rating === null || undefined}
+                  aria-valuetext={
+                    draft.rating === null
+                      ? "Puanlanmadı"
+                      : draft.rating.toFixed(1).replace(".", ",")
+                  }
+                  style={{ "--p": (draft.rating ?? 0) / 10 } as CSSProperties}
+                  onChange={(e) => patch({ rating: Number(e.target.value) })}
+                />
+                <input
+                  className="exact-score"
+                  type="number"
+                  aria-label="Hassas puan"
+                  min={0}
+                  max={10}
+                  step={0.1}
+                  placeholder="—"
+                  value={draft.rating ?? ""}
+                  onChange={(e) =>
+                    patch({
+                      rating:
+                        e.target.value === ""
+                          ? null
+                          : Math.round(
+                              Math.min(
+                                10,
+                                Math.max(0, Number(e.target.value)),
+                              ) * 10,
+                            ) / 10,
+                    })
+                  }
+                />
+                <button
+                  className="text-button"
+                  onClick={() => patch({ rating: null })}
+                >
+                  Puanı kaldır
+                </button>
+              </div>
+              <label>
+                İlerleme (%)
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={draft.progress ?? ""}
+                  onChange={(e) =>
+                    patch({
+                      progress:
+                        e.target.value === "" ? null : Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Başlama tarihi
+                <input
+                  type="date"
+                  value={draft.startedAt}
+                  onChange={(e) => patch({ startedAt: e.target.value })}
+                />
+              </label>
+              <label>
+                Bitirme tarihi
+                <input
+                  type="date"
+                  value={draft.finishedAt}
+                  onChange={(e) => patch({ finishedAt: e.target.value })}
+                />
+              </label>
+              <label className="full">
+                Kişisel notlar
+                <textarea
+                  maxLength={10000}
+                  value={draft.notes}
+                  onChange={(e) => patch({ notes: e.target.value })}
+                />
+              </label>
               <label>
                 Oyun durumum
                 <select
@@ -395,12 +681,14 @@ export default function GameDetail({
                 </select>
               </label>
               <label>
-                Oynama sürem (saat)
+                <span>
+                  <Clock3 size={15} /> Oynama sürem (saat)
+                </span>
                 <input
                   type="number"
                   min="0"
                   max="100000"
-                  step="0.1"
+                  step="0.5"
                   value={draft.hours}
                   onChange={(e) =>
                     patch({
@@ -412,330 +700,52 @@ export default function GameDetail({
                   }
                 />
               </label>
-              <button className="button" onClick={() => replaceTab("journal")}>
-                <Star size={15} />
-                Puanı düzenle
-              </button>
+              <PlaySessions
+                sessions={draft.playSessions}
+                platforms={game.platforms}
+                onChange={(playSessions) => patch({ playSessions })}
+              />
+              {!writing && reviewFields}
             </div>
-          </div>
-        )}
-        {tab === "media" && (
-          <div className="detail-media">
-            <h3>Medya</h3>
-            <a
-              className="media-feature"
-              href={trailer}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={game.videoId ? "Fragmanı izle" : "Resmî fragmanı bul"}
-            >
-              <img src={game.screenshots[0] || art.hero || art.cover} alt="" />
-              <span className="glass">
-                <Play size={25} fill="currentColor" />
-              </span>
-            </a>
-            {game.screenshots.length > 0 && (
-              <div className="screenshot-row">
-                {game.screenshots.map((url, i) => (
-                  <a href={url} key={url} target="_blank" rel="noreferrer">
-                    <img
-                      src={url}
-                      loading="lazy"
-                      alt={`${game.title} · ekran görüntüsü ${i + 1}`}
-                    />
-                  </a>
-                ))}
-              </div>
-            )}
-            {!!game.artworks?.length && (
-              <div className="screenshot-row">
-                {game.artworks.map((url, i) => (
-                  <a href={url} target="_blank" rel="noreferrer" key={i}>
-                    <img
-                      loading="lazy"
-                      src={url}
-                      alt={"Tanıtım görseli " + (i + 1)}
-                    />
-                  </a>
-                ))}
-              </div>
-            )}
-            <h3>Hakkında</h3>
-            <div className="detail-facts glass">
-              {[
-                [
-                  CalendarDays,
-                  "Çıkış tarihi",
-                  game.releaseLabel ?? game.releaseDate ?? game.year,
-                ],
-                [Gamepad2, "Geliştirici", game.developer],
-                [BookOpen, "Yayıncı", game.publisher],
-                [Gamepad2, "Oyun modları", game.modes?.join(" · ")],
-              ].map(([Icon, label, value]) => {
-                const FactIcon = Icon as typeof CalendarDays;
-                return (
-                  <div key={String(label)}>
-                    <FactIcon size={17} />
-                    <span>{String(label)}</span>
-                    <b>{value ? String(value) : "—"}</b>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        {tab === "stats" && (
-          <div className="detail-stats">
-            <div className="info-card glass">
-              <h3>Oyun İstatistiklerim</h3>
-              <div className="detail-score-strip">
-                <div>
-                  <b>{draft.hours} sa</b>
-                  <small>Oynama süresi</small>
-                </div>
-                <div>
-                  <b>{draft.progress === null ? "—" : `%${draft.progress}`}</b>
-                  <small>Tamamlama</small>
-                </div>
-                <div>
-                  <b>{draft.rating?.toFixed(1).replace(".", ",") ?? "—"}</b>
-                  <small>Benim puanım</small>
-                </div>
-              </div>
-              {draft.progress !== null && (
-                <progress
-                  value={draft.progress}
-                  max={100}
-                  aria-label="Oyun ilerlemesi"
+          )}
+          {tab === "ownership" && (
+            <OwnedCopies
+              entry={draft}
+              game={game}
+              onCommit={(next) => {
+                const updated = {
+                  ...next,
+                  game,
+                  updatedAt: new Date().toISOString(),
+                };
+                if (!onSave(updated)) return false;
+                setDraft(updated);
+                setChanged(false);
+                setSaved(true);
+                return true;
+              }}
+            />
+          )}
+          {tab === "artwork" && (
+            <>
+              {!game.igdbId && (
+                <CatalogLink
+                  game={game}
+                  onSelect={(g) => {
+                    setDraft(linkCatalogGame(draft, g));
+                    setChanged(true);
+                    setSaved(false);
+                  }}
                 />
               )}
-            </div>
-            <h3>Ödüllerim</h3>
-            {[
-              ...awards,
-              ...best.map((b) => ({
-                title: "Best for Me",
-                type: "best-for-me" as const,
-                year: new Date(b.selectedAt).getFullYear(),
-              })),
-            ].map((a, i) => (
-              <div className="detail-award glass" key={i}>
-                <Trophy size={26} />
-                <img
-                  className={`award-mini ${a.type}`}
-                  alt=""
-                  src={awardAssets[a.type].poster}
-                  loading="lazy"
-                />
-                <span>
-                  <small>
-                    {a.type === "best-for-me"
-                      ? "Tüm zamanlar"
-                      : "Podyum " + a.year}
-                  </small>
-                  <b>{a.title}</b>
-                </span>
-              </div>
-            ))}
-            {!awards.length && !best.length && (
-              <p className="muted">Bu oyun için henüz ödül yok.</p>
-            )}
-            <h3>Kişisel Notlarım</h3>
-            <div className="info-card glass">
-              <p>
-                {draft.notes ||
-                  (draft.spoiler ? "" : draft.review) ||
-                  "Henüz not eklemedin."}
-              </p>
-              <button
-                className="text-button"
-                onClick={() => replaceTab("journal")}
-              >
-                Notları düzenle
-              </button>
-            </div>
-            {relatedControl}
-          </div>
-        )}
-        {tab === "journal" && (
-          <div className="form-grid">
-            {writing && reviewFields}
-            <div className="rating-field full">
-              <label htmlFor="rating">
-                Benim puanım{" "}
-                {/* The slider speaks its own value; the name stays put. */}
-                <strong aria-hidden="true">
-                  {draft.rating === null
-                    ? "Henüz puanlanmadı"
-                    : draft.rating.toFixed(1).replace(".", ",")}
-                </strong>
-              </label>
-              {/* No rating is not a zero: the thumb stays hollow and the
-                  value is spoken as unrated until the first move. */}
-              <input
-                id="rating"
-                className="slider"
-                type="range"
-                min="0"
-                max="10"
-                step="0.1"
-                value={draft.rating ?? 0}
-                data-unset={draft.rating === null || undefined}
-                aria-valuetext={
-                  draft.rating === null
-                    ? "Puanlanmadı"
-                    : draft.rating.toFixed(1).replace(".", ",")
-                }
-                style={{ "--p": (draft.rating ?? 0) / 10 } as CSSProperties}
-                onChange={(e) => patch({ rating: Number(e.target.value) })}
-              />
-              <input
-                className="exact-score"
-                type="number"
-                aria-label="Hassas puan"
-                min={0}
-                max={10}
-                step={0.1}
-                placeholder="—"
-                value={draft.rating ?? ""}
-                onChange={(e) =>
-                  patch({
-                    rating:
-                      e.target.value === ""
-                        ? null
-                        : Math.round(
-                            Math.min(10, Math.max(0, Number(e.target.value))) *
-                              10,
-                          ) / 10,
-                  })
-                }
-              />
-              <button
-                className="text-button"
-                onClick={() => patch({ rating: null })}
-              >
-                Puanı kaldır
-              </button>
-            </div>
-            <label>
-              İlerleme (%)
-              <input
-                type="number"
-                min={0}
-                max={100}
-                value={draft.progress ?? ""}
-                onChange={(e) =>
-                  patch({
-                    progress:
-                      e.target.value === "" ? null : Number(e.target.value),
-                  })
-                }
-              />
-            </label>
-            <label>
-              Başlama tarihi
-              <input
-                type="date"
-                value={draft.startedAt}
-                onChange={(e) => patch({ startedAt: e.target.value })}
-              />
-            </label>
-            <label>
-              Bitirme tarihi
-              <input
-                type="date"
-                value={draft.finishedAt}
-                onChange={(e) => patch({ finishedAt: e.target.value })}
-              />
-            </label>
-            <label className="full">
-              Kişisel notlar
-              <textarea
-                maxLength={10000}
-                value={draft.notes}
-                onChange={(e) => patch({ notes: e.target.value })}
-              />
-            </label>
-            <label>
-              Oyun durumum
-              <select
-                value={draft.status}
-                onChange={(e) =>
-                  patch({ status: e.target.value as Entry["status"] })
-                }
-              >
-                {statuses.map((s) => (
-                  <option key={s} value={s}>
-                    {statusLabels[s]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>
-                <Clock3 size={15} /> Oynama sürem (saat)
-              </span>
-              <input
-                type="number"
-                min="0"
-                max="100000"
-                step="0.5"
-                value={draft.hours}
-                onChange={(e) =>
-                  patch({
-                    hours: Math.max(
-                      0,
-                      Math.min(100000, Number(e.target.value)),
-                    ),
-                  })
-                }
-              />
-            </label>
-            <PlaySessions
-              sessions={draft.playSessions}
-              platforms={game.platforms}
-              onChange={(playSessions) => patch({ playSessions })}
-            />
-            {!writing && reviewFields}
-          </div>
-        )}
-        {tab === "ownership" && (
-          <OwnedCopies
-            entry={draft}
-            game={game}
-            onCommit={(next) => {
-              const updated = {
-                ...next,
-                game,
-                updatedAt: new Date().toISOString(),
-              };
-              if (!onSave(updated)) return false;
-              setDraft(updated);
-              setChanged(false);
-              setSaved(true);
-              return true;
-            }}
-          />
-        )}
-        {tab === "artwork" && (
-          <>
-            {!game.igdbId && (
-              <CatalogLink
+              <ArtworkPicker
                 game={game}
-                onSelect={(g) => {
-                  setDraft(linkCatalogGame(draft, g));
-                  setChanged(true);
-                  setSaved(false);
-                }}
+                value={draft.artwork}
+                onChange={(artwork) => patch({ artwork })}
               />
-            )}
-            <ArtworkPicker
-              game={game}
-              value={draft.artwork}
-              onChange={(artwork) => patch({ artwork })}
-            />
-          </>
-        )}
+            </>
+          )}
+        </div>
         <div className="detail-footer">
           {!game.igdbId && <span className="muted small">Örnek katalog</span>}
           {entry &&

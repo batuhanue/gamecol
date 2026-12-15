@@ -299,7 +299,6 @@
     backdrop-filter: none;
     filter: none;
     transform: none;
-    animation: none;
     position: fixed;
     inset: 0;
     height: 100dvh;
@@ -689,7 +688,14 @@ dialog.detail-sheet {
   min-height: var(--hit);
   outline-offset: -2px;
 }
-.podium-world > .section-heading {
+/* The open view keeps the stage's flow: same column, same gap. */
+.podium-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-md);
+  min-width: 0;
+}
+.podium-panel > .section-heading {
   margin: 0;
 }
 .category-grid {
