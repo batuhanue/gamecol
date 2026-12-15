@@ -12,7 +12,11 @@ const titles: Record<string, string> = {
 };
 // Answers the v2 home feed: each requested shelf gets the games given for
 // it, or an empty shelf.
-export async function mockFeed(page: Page, games: Record<string, unknown[]>) {
+export async function mockFeed(
+  page: Page,
+  games: Record<string, unknown[]>,
+  extra: Record<string, Record<string, unknown>> = {},
+) {
   await page.route("**/api/discover?*", (r) => {
     const ids = (new URL(r.request().url()).searchParams.get("shelves") ?? "")
       .split(",")
@@ -28,12 +32,14 @@ export async function mockFeed(page: Page, games: Record<string, unknown[]>) {
           title: titles[id] ?? id,
           description: "Açıklama",
           family: "live",
-          variant: id === "critics" ? "ranked" : "rail",
+          variant:
+            id === "critics" ? "ranked" : id === "events" ? "event" : "rail",
           dated: id === "recent" || id === "anticipated" || undefined,
           state: games[id]?.length ? "fresh" : "empty",
           games: games[id] ?? [],
           page: 0,
           hasMore: false,
+          ...extra[id],
         })),
       },
     });

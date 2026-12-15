@@ -534,6 +534,69 @@ dialog.sheet.ceremony-dialog {
   border-color: var(--divider);
   color: var(--ink);
 }
+/* An IGDB event: identity, dates and official links, then its games. */
+.event-feature {
+  display: grid;
+  gap: var(--s-md);
+  min-width: 0;
+}
+.event-feature > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-md);
+}
+.event-feature h3 {
+  font-size: var(--headline);
+}
+.event-feature header p {
+  color: var(--muted);
+  font-size: var(--meta);
+}
+.event-logo {
+  height: 40px;
+  max-width: 120px;
+  object-fit: contain;
+}
+.event-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-xs);
+  margin-left: auto;
+}
+/* The shelf library: every registry shelf, as a readable list. */
+.shelf-library {
+  display: grid;
+  gap: var(--s-sm);
+}
+.shelf-library h2 {
+  font-size: var(--section);
+}
+.shelf-library ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--s-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf-library button {
+  display: grid;
+  gap: var(--s-2xs);
+  width: 100%;
+  min-height: var(--hit);
+  padding: var(--s-sm) var(--s-md);
+  text-align: left;
+  border-radius: var(--r-field);
+  background: var(--surface);
+  border: 1px solid var(--divider);
+}
+.shelf-library span {
+  color: var(--muted);
+  font-size: var(--meta);
+  line-height: 1.45;
+}
 .catalog-toolbar {
   display: flex;
   flex-wrap: wrap;

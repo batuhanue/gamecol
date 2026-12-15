@@ -69,6 +69,8 @@ import {
   ShelfPage,
   CatalogBrowser,
   PersonalPage,
+  ShelfLibrary,
+  EventFeature,
   type Subview,
 } from "./discovery-view";
 import GameDetail from "./game-detail";
@@ -402,6 +404,9 @@ function CatalogEntry({ open }: { open: (s: Subview) => void }) {
         </button>
       </div>
       <div className="catalog-entries">
+        <button className="chip" onClick={() => open({ kind: "library" })}>
+          Tüm raflar
+        </button>
         {catalogEntries.map(([label, view]) => (
           <button key={label} className="chip" onClick={() => open(view)}>
             {label}
@@ -1039,6 +1044,8 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                 onBack={subview.back}
                 hide={(g) => entries.has(g.id)}
               />
+            ) : subview.sub.kind === "library" ? (
+              <ShelfLibrary open={subview.open} onBack={subview.back} />
             ) : (
               <CatalogBrowser
                 key={JSON.stringify(subview.sub.filter ?? {})}
@@ -1269,30 +1276,52 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                   )}
                   {shelves.map((v) => (
                     <Fragment key={v.id}>
-                      <Rail
-                        title={v.title}
-                        eyebrow={v.eyebrow}
-                        motion={appearance.motion}
-                        onMore={() =>
-                          subview.open({
-                            kind: "shelf",
-                            id: v.id,
-                            title: v.title,
-                          })
-                        }
-                      >
-                        {v.games.slice(0, 16).map((g, i) => (
-                          <Cover
-                            key={g.id}
-                            game={g}
-                            entry={entries.get(g.id)}
-                            onOpen={openGame}
-                            onAdd={add}
-                            date={v.dated}
-                            rank={v.variant === "ranked" ? i + 1 : undefined}
-                          />
-                        ))}
-                      </Rail>
+                      {v.variant === "event" && v.events?.length ? (
+                        <section className="live-rail" aria-label={v.title}>
+                          <div className="section-heading">
+                            <h2>{v.title}</h2>
+                            <button
+                              className="text-button"
+                              onClick={() =>
+                                subview.open({
+                                  kind: "shelf",
+                                  id: v.id,
+                                  title: v.title,
+                                })
+                              }
+                            >
+                              Tümünü gör
+                              <ArrowRight size={16} />
+                            </button>
+                          </div>
+                          <EventFeature event={v.events[0]} card={card} />
+                        </section>
+                      ) : (
+                        <Rail
+                          title={v.title}
+                          eyebrow={v.eyebrow}
+                          motion={appearance.motion}
+                          onMore={() =>
+                            subview.open({
+                              kind: "shelf",
+                              id: v.id,
+                              title: v.title,
+                            })
+                          }
+                        >
+                          {v.games.slice(0, 16).map((g, i) => (
+                            <Cover
+                              key={g.id}
+                              game={g}
+                              entry={entries.get(g.id)}
+                              onOpen={openGame}
+                              onAdd={add}
+                              date={v.dated}
+                              rank={v.variant === "ranked" ? i + 1 : undefined}
+                            />
+                          ))}
+                        </Rail>
+                      )}
                       {v.id === "trending" && (
                         <>
                           <PersonalShelves

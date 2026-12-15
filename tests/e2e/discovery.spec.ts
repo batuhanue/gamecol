@@ -309,3 +309,80 @@ test("personal shelves come from the archive in the browser and explain themselv
   ).toBeVisible();
   await expect(page.getByText("İnceleme metinlerin kullanılmaz")).toBeVisible();
 });
+test("events show IGDB dates and official links, and every shelf is one tap away", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/api/auth", (r) =>
+    r.fulfill({ json: { authenticated: true, identity: "owner", igdb: true } }),
+  );
+  await page.route("**/api/library", (r) =>
+    r.fulfill({
+      json: {
+        version: 1,
+        data: { ...demoLibrary(), entries: [], ranking: [], awards: [] },
+      },
+    }),
+  );
+  const shown = catalog.slice(0, 5);
+  await mockFeed(
+    page,
+    { trending: catalog.slice(5, 11), events: shown },
+    {
+      events: {
+        events: [
+          {
+            id: 7,
+            name: "Örnek Vitrin",
+            start: "2026-12-11T00:00:00.000Z",
+            links: ["https://example.org/vitrin"],
+            games: shown,
+          },
+        ],
+      },
+    },
+  );
+  await page.route("**/api/artwork?*", (r) => r.fulfill({ json: { art: {} } }));
+  await page.goto("/");
+  const ev = page.getByRole("article", { name: "Örnek Vitrin" });
+  await expect(ev).toContainText("11 Aralık 2026");
+  await expect(ev.getByRole("link", { name: "example.org" })).toHaveAttribute(
+    "href",
+    "https://example.org/vitrin",
+  );
+  await expect(ev).not.toContainText(/ödül|aday|sponsor/i);
+  await expect(ev.locator(".game-card")).toHaveCount(5);
+  await page.getByRole("button", { name: "Tüm raflar" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Tüm raflar" }),
+  ).toBeVisible();
+  const count = await page.locator(".shelf-library li").count();
+  expect(count).toBeGreaterThanOrEqual(30);
+  expect(count).toBeLessThanOrEqual(50);
+  await page.route("**/api/discover?shelf=*", (r) =>
+    r.fulfill({
+      json: {
+        version: 2,
+        shelf: {
+          id: "decade-1990",
+          title: "1990'ların klasikleri",
+          description: "1990'larda çıkmış, bugün de yüksek puanlı oyunlar.",
+          family: "history",
+          variant: "ranked",
+          state: "fresh",
+          games: catalog,
+          page: 0,
+          hasMore: false,
+        },
+      },
+    }),
+  );
+  await page.getByRole("button", { name: /1990'ların klasikleri/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "1990'ların klasikleri" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Tüm raflar" }),
+  ).toBeVisible();
+});

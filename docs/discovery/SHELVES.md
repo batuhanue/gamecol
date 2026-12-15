@@ -15,3 +15,9 @@ Kaynak: `src/lib/discover/home.ts`. Sıra: vitrin, Devam Et, Gündemde, (Sana ö
 İki parti: ilk istek gündem, yeni çıkanlar, bu hafta ve beklenenleri getirir; ikinci istek ardından gelir (`/api/discover?shelves=…`, en çok 12 raf). Başarısız ya da en az sayının altındaki raf gizlenir; bayat raf varsa sayfa bunu söyler. "Arşivindekiler gösterilmez" diyen raflarda (gizli cevherler, kaçırdıkların) arşivdeki oyunlar istemcide düşer; arşiv sunucuya gitmez.
 
 Tarihli kartlar kaydın hassasiyetini gösterir: gün, ay ("Mart 2027"), çeyrek ("2027 · 3. çeyrek"), yıl ya da "Tarih belirsiz". IGDB'nin yeni `date_format` alanı ve eski `category` alanı ikisi de okunur. Port ve sürümler ilk çıkış sayılmaz (`version_parent = null`, ana rafta port yok).
+
+## Kütüphane ve etkinlikler
+
+"Kataloğu keşfet" altındaki **Tüm raflar** ekranı kayıttaki doldurulabilir her rafı (şu an 38) aileye göre listeler; kişisel raflarla birlikte 45 kategori. Veri eksikliği nedeniyle kapalı raflar ("Yeniden gündemde") listelenmez.
+
+Etkinlik rafı IGDB `events` kaydından gelir: ad, tarih aralığı, logo, gösterilen oyunlar, https resmî bağlantılar, varsa video ve canlı yayın. Ödül, aday ya da sponsorluk çıkarımı yapılmaz; Podyum ayrı kalır. Ana sayfada etkinlik varsa dönem seçkisinin yerini alır; yoksa dönem seçkisi görünür.

@@ -5,7 +5,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { Game } from "@/lib/model";
-import type { ShelfView, CatalogPage } from "@/lib/discover/engine";
+import type { ShelfView, CatalogPage, EventView } from "@/lib/discover/engine";
+import { shelves as registry, type Shelf } from "@/lib/discover/shelves";
 import type { Taxonomy } from "@/lib/discover/taxonomy";
 import type { PersonalShelf } from "@/lib/discover/recommend";
 import { writeFilter, type Filter } from "@/lib/discover/query";
@@ -13,6 +14,7 @@ import { writeFilter, type Filter } from "@/lib/discover/query";
 export type Subview =
   | { kind: "shelf"; id: string; title: string }
   | { kind: "personal"; id: string; title: string }
+  | { kind: "library" }
   | { kind: "catalog"; filter?: Partial<Filter>; title?: string };
 
 // Browser history owns the sub-screen, so Back works and the home feed
@@ -224,9 +226,12 @@ export function ShelfPage({
           Güncellenemedi. Son kaydedilen liste gösteriliyor.
         </p>
       )}
+      {info?.events?.map((e) => (
+        <EventFeature key={e.id} event={e} card={card} />
+      ))}
       <Results
         {...p}
-        games={games}
+        games={info?.events ? [] : games}
         card={card}
         dated={info?.dated}
         empty="Bu rafta şu an gösterilecek oyun yok."
@@ -510,6 +515,126 @@ export function PersonalPage({
           Daha fazla göster
         </button>
       )}
+    </section>
+  );
+}
+
+const dateRange = (start?: string, end?: string) => {
+  const f = (s: string) =>
+    new Date(s).toLocaleDateString("tr-TR", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  if (!start) return "";
+  if (!end || end.slice(0, 10) === start.slice(0, 10)) return f(start);
+  return `${f(start)} – ${f(end)}`;
+};
+const host = (u: string) => new URL(u).hostname.replace(/^www\./, "");
+
+// An IGDB event: its dates, the games it showed and its official links.
+// Nothing is inferred: no awards, nominations or sponsors.
+export function EventFeature({
+  event,
+  card,
+}: {
+  event: EventView;
+  card: Card;
+}) {
+  return (
+    <article className="event-feature" aria-label={event.name}>
+      <header>
+        {event.logo && (
+          <img src={event.logo} alt="" className="event-logo" loading="lazy" />
+        )}
+        <div>
+          <h3>{event.name}</h3>
+          <p>{dateRange(event.start, event.end)}</p>
+        </div>
+        <div className="event-links">
+          {event.videoId && (
+            <a
+              className="button glass"
+              href={`https://www.youtube.com/watch?v=${event.videoId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Videoyu izle
+            </a>
+          )}
+          {event.live && (
+            <a
+              className="button glass"
+              href={event.live}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Yayın
+            </a>
+          )}
+          {event.links.map((u) => (
+            <a
+              key={u}
+              className="text-button"
+              href={u}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {host(u)}
+            </a>
+          ))}
+        </div>
+      </header>
+      <div className="game-shelf">{event.games.map((g) => card(g))}</div>
+    </article>
+  );
+}
+
+const families: [Shelf["family"], string][] = [
+  ["live", "Canlı"],
+  ["editorial", "Seçkiler"],
+  ["history", "Oyun tarihi"],
+  ["event", "Etkinlikler"],
+];
+// Every public shelf in the registry, grouped. Shelves that cannot be
+// filled today (missing data) are not offered.
+export function ShelfLibrary({
+  open,
+  onBack,
+}: {
+  open: (s: Subview) => void;
+  onBack: () => void;
+}) {
+  const list = registry.filter((s) => s.id !== "resurging");
+  return (
+    <section className="subview" aria-labelledby="subview-title">
+      <Header
+        title="Tüm raflar"
+        description={`${list.length} raf: canlı listeler, veri destekli seçkiler, dönemler ve platform klasikleri.`}
+        onBack={onBack}
+      />
+      {families.map(([family, label]) => (
+        <section key={family} className="shelf-library">
+          <h2>{label}</h2>
+          <ul>
+            {list
+              .filter((s) => s.family === family)
+              .map((s) => (
+                <li key={s.id}>
+                  <button
+                    onClick={() =>
+                      open({ kind: "shelf", id: s.id, title: s.title })
+                    }
+                  >
+                    <strong>{s.title}</strong>
+                    <span>{s.description}</span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
     </section>
   );
 }
