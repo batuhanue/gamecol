@@ -298,7 +298,7 @@ export default function GameDetail({
         )}
         {tab === "overview" && (
           <>
-            <div className="detail-score-strip panel">
+            <div className="detail-score-strip">
               <div>
                 <Star size={19} fill="currentColor" />
                 <span>

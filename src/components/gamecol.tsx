@@ -10,7 +10,6 @@ import {
   Cloud,
   Gamepad2,
   Grid2X2,
-  Heart,
   Layers3,
   LoaderCircle,
   Palette,
@@ -18,7 +17,6 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
-  Star,
   Trophy,
   X,
   ArrowUpRight,
@@ -37,7 +35,6 @@ import {
   displayGame,
   newEntry,
   removeEntry,
-  statusLabels,
   upsertEntry,
 } from "@/lib/model";
 import type { Discovery } from "@/lib/discovery";
@@ -85,12 +82,25 @@ function Art({
   ) : (
     <img
       src={src}
+      srcSet={
+        src.includes("images.igdb.com/igdb/image/upload/t_cover_big/")
+          ? src +
+            " 1x, " +
+            src.replace("/t_cover_big/", "/t_cover_big_2x/") +
+            " 2x"
+          : undefined
+      }
       alt={alt}
       className={className}
       decoding="async"
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
-      onError={() => setFailed(true)}
+      onError={({ currentTarget: img }) => {
+        if (img.srcset) {
+          img.removeAttribute("srcset");
+          img.src = src;
+        } else setFailed(true);
+      }}
     />
   );
 }
@@ -98,7 +108,6 @@ function Cover({
   game,
   entry,
   onOpen,
-  onFocus,
   onAdd,
   date = false,
 }: {
@@ -106,49 +115,31 @@ function Cover({
   game: Game;
   entry?: Entry;
   onOpen: (g: Game) => void;
-  onFocus: (g: Game) => void;
+
   onAdd: (g: Game) => void;
 }) {
   return (
-    <article className="game-card" onMouseEnter={() => onFocus(game)}>
+    <article className="game-card">
       <button
         className="cover-button"
-        onFocus={() => onFocus(game)}
         onClick={() => onOpen(game)}
         aria-label={`${game.title} ayrıntıları`}
       >
         <Art src={displayGame(game, entry).cover} alt={game.title} />
-
-        {entry?.rating !== null && entry?.rating !== undefined && (
-          <span className="score-badge">
-            <Star size={11} fill="currentColor" />
-            {entry.rating.toFixed(1)}
-          </span>
-        )}
-        {entry?.favorite && (
-          <span className="favorite-badge">
-            <Heart size={13} fill="currentColor" />
-          </span>
-        )}
-        <span className="cover-open">
-          <ArrowUpRight size={22} />
-        </span>
       </button>
       <div className="card-caption">
         <div>
           <h3>{game.title}</h3>
-          <p>
-            {entry
-              ? statusLabels[entry.status]
-              : date && game.releaseDate
-                ? new Date(game.releaseDate).toLocaleDateString("tr-TR", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  })
-                : game.genre.split(" • ")[0]}
-          </p>
+          {date && game.releaseDate && (
+            <p>
+              {new Date(game.releaseDate).toLocaleDateString("tr-TR", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              })}
+            </p>
+          )}
         </div>
         <button
           className={`quick-add ${entry ? "added" : ""}`}
@@ -241,7 +232,6 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   const live = mode === "cloud" || (liveOnly && !!store.identity);
   const [page, setPage] = useState<Page>("discover"),
     [selectedHero, setHero] = useState(previewHero),
-    [ambient, setAmbient] = useState(previewHero),
     [detail, setDetail] = useState<Game | null>(null),
     [settings, setSettings] = useState(false),
     [appearance, setAppearance] = useState<Appearance>({
@@ -482,24 +472,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     ];
     playing.sort((a, b) => order.indexOf(a.game.id) - order.indexOf(b.game.id));
   }
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-  useEffect(
-    () => () => clearTimeout(hoverTimer.current),
-    [page, detail, selectedHero],
-  );
-  function previewArt(game: Game) {
-    if (
-      appearance.background !== "dynamic" ||
-      !matchMedia("(hover: hover) and (pointer: fine)").matches
-    )
-      return;
-    clearTimeout(hoverTimer.current);
-    hoverTimer.current = setTimeout(() => setAmbient(game), 110);
-  }
   function navigate(next: Page) {
-    clearTimeout(hoverTimer.current);
     setPage(next);
     setFilter("all");
     setSearchOpen(false);
@@ -516,7 +489,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       if (same) game = preferCatalog(same.game, game);
       setDetailTab(tab);
       setDetail(game);
-      setAmbient(game);
+
       setSearchOpen(false);
       history.replaceState({}, "", `?view=${page}&game=${game.id}`);
     },
@@ -620,11 +593,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     };
   };
   const shownHero = sceneFor(hero);
-  const subject =
-    detail ??
-    (live && ambient.id.startsWith("demo-")
-      ? (features[0] ?? library.entries[0]?.game)
-      : ambient);
+  const subject = detail ?? hero;
   const shownAmbient = subject ? sceneFor(subject) : undefined;
   const headline = feed?.trending.some((g) => g.id === hero.id)
     ? "Gündemde"
@@ -632,9 +601,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       ? "Yakında"
       : "Yeni çıkanlar";
   function selectHero(game: Game) {
-    clearTimeout(hoverTimer.current);
     setHero(game);
-    setAmbient(game);
   }
   if (liveOnly && store.ready && !!store.identity && mode !== "cloud")
     return (
@@ -705,8 +672,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           "--scene-image": shownAmbient
             ? `url("${shownAmbient.hero || shownAmbient.cover}")`
             : "none",
-          "--accent": (live && ambient.id.startsWith("demo-") ? hero : ambient)
-            .color,
+          "--accent": subject?.color,
         } as React.CSSProperties
       }
     >
@@ -716,7 +682,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
 
       <div className="ambient-base" />
       {appearance.background === "dynamic" &&
-        (page === "discover" || detail) &&
+        page === "discover" &&
         shownAmbient && (
           <CrossfadeScene
             src={shownAmbient.hero || shownAmbient.cover}
@@ -939,8 +905,6 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                         className="continue-card"
                         key={e.game.id}
                         onClick={() => openGame(e.game)}
-                        onMouseEnter={() => previewArt(e.game)}
-                        onFocus={() => previewArt(e.game)}
                       >
                         <Art
                           src={e.artwork?.landscape ?? artworkFor(e.game).hero}
@@ -1001,7 +965,6 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                           game={g}
                           entry={entries.get(g.id)}
                           onOpen={openGame}
-                          onFocus={previewArt}
                           onAdd={add}
                           date={label !== "Gündemde"}
                         />
@@ -1085,7 +1048,6 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                             game={g}
                             entry={entries.get(g.id)}
                             onOpen={openGame}
-                            onFocus={previewArt}
                             onAdd={add}
                           />
                         ))}

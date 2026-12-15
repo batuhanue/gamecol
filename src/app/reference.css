@@ -436,9 +436,39 @@ dialog.detail-sheet {
   background: center 35% / cover no-repeat;
   z-index: -2;
 }
-.detail-scene.portrait {
+
+.detail-cover:has(.scene-current:is(.portrait, .unavailable)) {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.detail-cover:has(.scene-current.portrait) {
+  grid-template-columns: clamp(86px, 27%, 154px) minmax(0, 1fr);
+  column-gap: var(--s-md);
+}
+.detail-cover:has(.scene-current:is(.portrait, .unavailable))::after,
+.detail-cover:has(.scene-current.portrait) .scene-previous {
+  display: none;
+}
+.detail-cover:has(.scene-current.portrait) :is(h1, .detail-game-logo) {
+  max-width: 100%;
+  font-size: clamp(1.18rem, 3vw, 2rem);
+  line-height: 1.12;
+  margin: 0;
+}
+.detail-cover .detail-scene.scene-current.portrait {
+  position: static;
+  grid-row: 1/4;
+  grid-column: 1;
+  aspect-ratio: 2/3;
+  width: 100%;
   background-size: contain;
-  background-position: 82% center;
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: 0;
 }
 .detail-cover:after {
   content: "";
@@ -495,10 +525,8 @@ dialog.detail-sheet {
 .detail-score-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-block: var(--s-md);
-  padding: var(--s-md) var(--s-2xs);
-  border-radius: var(--r-panel);
-  background: var(--surface);
+  margin-block: var(--s-xs);
+  padding: var(--s-xs) 0;
 }
 .detail-score-strip > div {
   display: flex;
@@ -533,10 +561,8 @@ dialog.detail-sheet {
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  background: var(--surface);
-  padding: 4px;
-  border-radius: var(--r-control);
-  margin-bottom: var(--s-xl);
+  border-bottom: 1px solid var(--divider);
+  margin-bottom: var(--s-md);
 }
 .detail-sheet .tab-line button {
   flex: none;
@@ -549,7 +575,8 @@ dialog.detail-sheet {
 }
 .detail-sheet .tab-line button[aria-selected="true"] {
   color: var(--ink);
-  background: var(--raised);
+  box-shadow: inset 0 -2px currentColor;
+  border-radius: 0;
 }
 .detail-sheet .tab-line button {
   transition:
@@ -591,7 +618,7 @@ dialog.detail-sheet {
     padding: 0 var(--s-md) var(--s-xl);
   }
   .detail-cover {
-    min-height: clamp(300px, 45svh, 416px);
+    min-height: clamp(250px, 37svh, 360px);
     padding-inline: var(--s-md);
   }
   .detail-game-logo {

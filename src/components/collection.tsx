@@ -94,11 +94,6 @@ const GameTile = memo(function GameTile({
           <Gamepad2 size={28} />
         )}
 
-        {entry.favorite && (
-          <span className="vault-heart" aria-label="Favori">
-            <Heart size={15} fill="currentColor" />
-          </span>
-        )}
         {entry.progress !== null && (
           <span
             className="vault-progress"
@@ -121,6 +116,14 @@ const GameTile = memo(function GameTile({
         {rating === null ? "—" : decimal.format(rating)}
       </button>
       <button className="vault-title" onClick={() => open(game)}>
+        {entry.favorite && (
+          <Heart
+            className="vault-heart"
+            aria-label="Favori"
+            size={12}
+            fill="currentColor"
+          />
+        )}
         {withRank && rank ? <small>#{rank} </small> : null}
         {game.title}
       </button>
