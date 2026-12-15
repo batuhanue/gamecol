@@ -30,6 +30,9 @@ test("search quick add has explicit platform, cancellation and one confirmed cop
   await page.keyboard.press("Enter");
   await confirm.click();
   await expect(sheet).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => document.body.style.overflow))
+    .toBe("");
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("gamecol.library.v1")!).entries.filter(
       (e: { game: { title: string } }) => e.game.title === "Stray",

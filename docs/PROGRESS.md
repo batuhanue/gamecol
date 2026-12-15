@@ -172,3 +172,7 @@ feature/ludex-revision-1-1 • Önceki f1f4a85. Neon ana dal anlık yedeği lude
 ### D Present game identity, personal experience and copy inventory separately · 15 Aralık 2026
 
 Önceki c5a8f8e. Canlı örneklem 16 tam künye, 12 süre sayacı ve 8 oyunda 27 baskı. Örneklem betiği derlemeden çıkarıldı. Oyun detayı, katalog künyesi, hassas puan, ilişkili oyunlar ve ayrı envanter editörü eklendi. Eski kayıt kullanıcı onayına kadar ayrı. 320 px kontrolünde üst üste binen kapatma düğmesi düzeltildi. Typecheck, build, Node 31/31 ve Chromium 15/15. Sırada uçtan uca denetim ve karşılaştırma.
+
+### E Verify release integrity and add opt-in catalog comparison · 15 Aralık 2026
+
+Önceki güvenli commit ddfba04. Ayarlar, katalog karşılaştırması, seçiciler ve diyaloglar güncellendi. tests/catalog-roundtrip ve e2e/intelligence ile 18 kontrollü oyun doğrulandı. 32/32 Node, 35/35 Chromium, typecheck, build, Prettier ve dört genişlikte görsel denetim geçti. docs/design/CATALOG-QA.md geri dönüş ve birleştirme prosedürünü içeriyor. Yeni migration yok. Production f1f4a85 korundu. Sırada Preview değerlendirmesi ve kullanıcı onayı var.

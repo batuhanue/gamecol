@@ -251,7 +251,10 @@ export default function QuickAdd({
   onClose: () => void;
   onConfirm: (e: Entry) => boolean;
 }) {
-  const { game, state, refresh } = useCatalog(entry.game, cloud);
+  const { game, state, refresh } = useCatalog(
+    entry.game,
+    cloud && entry.game.profile !== "detail",
+  );
   const [copy, setCopy] = useState(blankCopy),
     [tracking, track] = useState(true),
     [status, change] = useState(entry.status),

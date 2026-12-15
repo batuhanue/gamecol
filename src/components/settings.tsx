@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Dialog from "./dialog";
 import SystemHealth from "./system-health";
+import CatalogRefresh from "./catalog-refresh";
 import { useLibrary } from "./use-library";
 import { emptyLibrary, librarySchema, Library } from "@/lib/model";
 export type Appearance = {
@@ -139,6 +140,7 @@ export default function Settings({
         )}
         {tab === "data" && (
           <>
+            <CatalogRefresh store={store} />
             <div className="info-card glass">
               <h3>Koleksiyonun seninle kalsın.</h3>
               <p className="muted">

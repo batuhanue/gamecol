@@ -1,3 +1,4 @@
+import { platformName } from "./catalog-data";
 import { effectiveCopies, type Entry, type OwnedCopy } from "./model";
 
 export const ownershipLabels: Record<OwnedCopy["ownership"], string> = {
@@ -40,7 +41,7 @@ export function indexCollection(entries: Entry[], ranking: string[]) {
     const copies = effectiveCopies(entry);
     for (const c of copies) counts[c.ownership]++;
     for (const p of new Set(
-      copies.map((c) => c.platform.trim()).filter(Boolean),
+      copies.map((c) => platformName(c.platform)).filter(Boolean),
     ))
       platforms.set(p, (platforms.get(p) ?? 0) + 1);
     if (entry.rating !== null) {
@@ -58,7 +59,7 @@ export function indexCollection(entries: Entry[], ranking: string[]) {
           c.edition,
           c.region,
           ownershipLabels[c.ownership],
-          c.steelbook ? "steelbook" : "",
+          c.ownership === "physical" && c.steelbook ? "steelbook" : "",
         ]),
       ].join(" "),
     );
@@ -89,7 +90,7 @@ export function selectCollection(rows: ShelfRow[], f: CollectionFilter) {
       ((!f.platform && !f.ownership) ||
         copies.some(
           (c) =>
-            (!f.platform || c.platform.trim() === f.platform) &&
+            (!f.platform || platformName(c.platform) === f.platform) &&
             (!f.ownership || c.ownership === f.ownership),
         )),
   );
