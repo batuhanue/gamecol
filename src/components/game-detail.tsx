@@ -21,6 +21,7 @@ import {
 import { awardAssets } from "@/lib/award-assets";
 import CrossfadeScene from "./optical/crossfade-scene";
 import { Wordmark } from "./spotlight";
+import { useCatalog } from "./use-catalog";
 import Dialog from "./dialog";
 import ArtworkPicker from "./artwork-picker";
 import OwnedCopies from "./owned-copies";
@@ -39,7 +40,7 @@ import {
   linkCatalogGame,
 } from "@/lib/model";
 export default function GameDetail({
-  game,
+  game: seed,
   suggestion,
   initialTab = "overview",
   writing = false,
@@ -70,13 +71,14 @@ export default function GameDetail({
   onRemove: () => void;
 }) {
   const [draft, setDraft] = useState<Entry>(() =>
-      entry ? structuredClone(entry) : newEntry(game),
+      entry ? { ...structuredClone(entry), game: seed } : newEntry(seed),
     ),
     [tab, setTab] = useState<string>(initialTab),
     [saved, setSaved] = useState(false),
     [remove, setRemove] = useState(false),
     [saveError, setSaveError] = useState(false);
-  const art = displayGame(draft.game, draft);
+  const { game, state, refresh } = useCatalog(draft.game, cloud);
+  const art = displayGame(game, draft);
   const awards = [
     ...(library?.awards ?? [])
       .filter((a) => a.gameId === game.id)
@@ -117,7 +119,11 @@ export default function GameDetail({
     setSaved(false);
   };
   const save = () => {
-    const accepted = onSave({ ...draft, updatedAt: new Date().toISOString() });
+    const accepted = onSave({
+      ...draft,
+      game,
+      updatedAt: new Date().toISOString(),
+    });
     setSaved(accepted);
     setSaveError(!accepted);
   };
@@ -173,7 +179,7 @@ export default function GameDetail({
       <div className="detail-cover">
         <CrossfadeScene
           src={draft.artwork?.hero || suggestion?.hero || art.hero || art.cover}
-          fallback={draft.game.hero}
+          fallback={game.hero}
           cover={art.cover}
           motion={motion}
           className="detail-scene"
@@ -237,6 +243,24 @@ export default function GameDetail({
             <ChevronDown size={18} />
           </button>
         </div>
+        {state !== "local" && state !== "ready" && (
+          <div role="status" className="muted small">
+            {
+              {
+                loading: "Künye güncelleniyor…",
+                missing: "Katalog kaydı bulunamadı.",
+                stale: "Son kayıtlı künye gösteriliyor.",
+                unavailable: "Künye şu an alınamadı.",
+                partial: "Bazı katalog bilgileri alınamadı.",
+              }[state]
+            }{" "}
+            {state !== "loading" && (
+              <button className="text-button" onClick={refresh}>
+                Yenile
+              </button>
+            )}
+          </div>
+        )}
         {saveError && (
           <p role="alert">
             Değişiklik kayda alınamadı. Alanları ve bulut durumunu kontrol et.
@@ -305,29 +329,29 @@ export default function GameDetail({
           <div className="overview-grid">
             <div>
               <h3>Kısa Bilgi</h3>
-              <p className="summary">{draft.game.summary}</p>
-              {draft.game.rating != null && (
+              <p className="summary">{game.summary}</p>
+              {game.rating != null && (
                 <div className="info-card glass">
                   <span>Oyuncu puanı</span>
                   <h3>
-                    {(draft.game.rating / 10).toFixed(1).replace(".", ",")} / 10
+                    {(game.rating / 10).toFixed(1).replace(".", ",")} / 10
                   </h3>
-                  <small>{draft.game.ratingCount ?? 0} oy</small>
+                  <small>{game.ratingCount ?? 0} oy</small>
                 </div>
               )}
-              {draft.game.publisher && (
-                <p className="muted">Yayıncı: {draft.game.publisher}</p>
+              {game.publisher && (
+                <p className="muted">Yayıncı: {game.publisher}</p>
               )}
-              {draft.game.releaseDate && (
-                <p className="muted">Çıkış: {draft.game.releaseDate}</p>
+              {game.releaseDate && (
+                <p className="muted">Çıkış: {game.releaseDate}</p>
               )}
-              {draft.game.modes?.length ? (
-                <p className="muted">{draft.game.modes.join(" · ")}</p>
+              {game.modes?.length ? (
+                <p className="muted">{game.modes.join(" · ")}</p>
               ) : null}
-              {draft.game.relations?.length ? (
+              {game.relations?.length ? (
                 <div className="info-card glass">
                   <h3>İlişkili oyunlar</h3>
-                  {draft.game.relations.slice(0, 10).map((r) => (
+                  {game.relations.slice(0, 10).map((r) => (
                     <p key={`${r.type}-${r.id}`}>
                       <a
                         href={`https://www.igdb.com/search?type=1&q=${encodeURIComponent(r.title)}`}
@@ -646,7 +670,7 @@ export default function GameDetail({
             </label>
             <PlaySessions
               sessions={draft.playSessions}
-              platforms={draft.game.platforms}
+              platforms={game.platforms}
               onChange={(playSessions) => patch({ playSessions })}
             />
             {!writing && reviewFields}
@@ -655,7 +679,7 @@ export default function GameDetail({
         {tab === "ownership" && (
           <OwnedCopies
             entry={draft}
-            game={draft.game}
+            game={game}
             onChange={(copies) => {
               setDraft(withCopies(draft, copies));
               setSaved(false);
@@ -664,9 +688,9 @@ export default function GameDetail({
         )}
         {tab === "artwork" && (
           <>
-            {!draft.game.igdbId && (
+            {!game.igdbId && (
               <CatalogLink
-                game={draft.game}
+                game={game}
                 onSelect={(g) => {
                   setDraft(linkCatalogGame(draft, g));
                   setSaved(false);
@@ -674,7 +698,7 @@ export default function GameDetail({
               />
             )}
             <ArtworkPicker
-              game={draft.game}
+              game={game}
               value={draft.artwork}
               onChange={(artwork) => patch({ artwork })}
             />

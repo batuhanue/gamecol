@@ -111,9 +111,12 @@ export function createDiscovery(
     const recent = map(groups.get("recent") ?? []),
       upcoming = map(groups.get("upcoming") ?? []);
     const score = (g: Game) => {
-      const age = g.releaseDate
-        ? (now - Date.parse(g.releaseDate) / 1000) / day
-        : Infinity;
+      const age =
+        g.releaseEpoch != null
+          ? (now - g.releaseEpoch) / day
+          : g.releaseDate
+            ? (now - Date.parse(g.releaseDate) / 1000) / day
+            : Infinity;
       return (
         (scores.get(g.igdbId!) ?? 0) *
         (age >= 0 && age < 35 ? 1 + 0.55 * (1 - age / 35) : 1)

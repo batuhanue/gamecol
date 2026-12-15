@@ -49,10 +49,27 @@ if (
 ) {
   try {
     const { createIgdbClient } = await import("../src/lib/igdb-client.ts");
-    const feed = await createIgdbClient({
+    const client = createIgdbClient({
       id: process.env.IGDB_CLIENT_ID,
       secret: process.env.IGDB_CLIENT_SECRET,
-    }).discover();
+    });
+    const feed = await client.discover();
+    const picked = feed.trending[0] ?? feed.recent[0];
+    if (picked?.igdbId) {
+      const game = await client.game(picked.igdbId);
+      console.log(
+        "[ludex-detail]",
+        JSON.stringify({
+          id: game?.igdbId,
+          profile: game?.profile,
+          releases: game?.releases?.length,
+          platforms: game?.platforms?.length,
+          times: game?.playTime?.count,
+          editions: game?.editions?.length,
+          missing: game?.missingServices,
+        }),
+      );
+    }
     console.log(
       "[ludex-discovery]",
       JSON.stringify({

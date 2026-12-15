@@ -152,3 +152,7 @@ Aktif dal feature/ludex-revision-1-1. Önceki güvenli kaynak cca125d ve aynı a
 ### A Separate tracking from verified copies · 15 Aralık 2026
 
 feature/ludex-revision-1-1 • Önceki f1f4a85. Neon ana dal anlık yedeği ludex-pre-catalog-main-20261215, alt dal için işlemcisiz archive-preview-20261215 hazır. Migration yok. Yeni kayıt ve son kopyanın kaldırılması artık dijital kopya üretmiyor. Eski alanları raporlayan salt okunur denetim eklendi. model, collection, game-detail, play-sessions. Typecheck ve Node 29/29. Önceki 27 testten iki eski örnek artık açık seçim içeriyor. Sonraki adım katalog profilleri.
+
+### B Load versioned catalog details and edition data on demand · 15 Aralık 2026
+
+Önceki 8131b89. Arama özeti, detay ve vitrin ayrıldı. Aynı sorgular birleşiyor. Süreler ve doğrulanmış baskılar multiquery ile alınıyor. Çıkış kesinliği, türler ve kimlikler korunuyor. Eski hesap snapshot'ı daha yeni detayın önüne geçemiyor. 005 zaten ortak metadata üzerine yazmayı durdurmuş. Hesap bazlı JSON alanlarında migration gerekmiyor. Typecheck ve 31/31 Node testi geçti. Sırada ortak hızlı ekleme ve Preview katalog kontrolü.

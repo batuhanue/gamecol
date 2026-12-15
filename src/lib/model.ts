@@ -1,3 +1,4 @@
+import { catalogFields } from "./catalog-data";
 import { z } from "zod";
 export const statuses = [
   "playing",
@@ -33,13 +34,14 @@ const asset = z
     "Desteklenmeyen görsel adresi",
   );
 export const gameSchema = z.object({
+  ...catalogFields,
   id: z.string().min(1).max(80),
   igdbId: z.number().int().positive().optional(),
   steamAppId: z.number().int().positive().optional(),
   title: z.string().min(1).max(200),
   year: z.number().int().min(1950).max(2100).nullable(),
-  genre: z.string().max(120),
-  platforms: z.array(z.string().max(100)).max(30),
+  genre: z.string().max(4000),
+  platforms: z.array(z.string().max(100)).max(200),
   cover: asset,
   hero: asset,
   logo: asset.optional(),
@@ -61,9 +63,14 @@ export const gameSchema = z.object({
         platform: z.string(),
         date: z.string().nullable(),
         region: z.number().optional(),
+        platformId: z.number().int().positive().optional(),
+        precision: z.number().optional(),
+        label: z.string().optional(),
+        status: z.string().optional(),
+        territory: z.string().optional(),
       }),
     )
-    .max(300)
+    .max(1000)
     .optional(),
   relations: z
     .array(
@@ -78,6 +85,8 @@ export const gameSchema = z.object({
           "remaster",
           "parent",
           "edition",
+          "port",
+          "standalone",
         ]),
       }),
     )

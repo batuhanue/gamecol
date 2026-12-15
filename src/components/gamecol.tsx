@@ -28,6 +28,7 @@ import {
   Play,
   House,
 } from "lucide-react";
+import { preferCatalog } from "@/lib/catalog-data";
 import { catalog } from "@/lib/catalog";
 import {
   Entry,
@@ -481,7 +482,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           e.game.id === game.id ||
           (game.igdbId && e.game.igdbId === game.igdbId),
       );
-      if (same) game = same.game;
+      if (same) game = preferCatalog(same.game, game);
       setDetailTab(tab);
       setDetail(game);
       setAmbient(game);

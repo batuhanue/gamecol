@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { preferCatalog } from "@/lib/catalog-data";
 import { currentUser, sameOrigin } from "@/lib/auth";
 import { apiError } from "@/lib/api-errors";
 import { databaseError, ServiceError } from "@/lib/service-errors";
 import { db, databaseUrl } from "@/lib/db";
 import {
+  allEntries,
   emptyLibrary,
   librarySchema,
   entrySchema,
@@ -75,6 +77,21 @@ export async function PUT(request: Request) {
         { status: 400 },
       );
     const sql = db();
+    const [prior] =
+      await sql`SELECT ludex.account_read_library(${uid}) data FROM ludex.users WHERE id=${uid}`;
+    if (prior?.data) {
+      const byId = new Map(
+        allEntries(librarySchema.parse(prior.data)).map((e) => [
+          e.game.id,
+          e.game,
+        ]),
+      );
+      for (const entry of allEntries(result.data)) {
+        const old = byId.get(entry.game.id);
+        if (old?.igdbId === entry.game.igdbId && old?.igdbId)
+          entry.game = preferCatalog(old, entry.game);
+      }
+    }
     const rows =
       await sql`SELECT ludex.account_save_library(${uid},${body.version},${JSON.stringify(result.data)}::jsonb) AS version`;
     if (!rows.length)
@@ -146,6 +163,11 @@ export async function PATCH(request: Request) {
         ),
       );
     const current = librarySchema.parse(rows[0]?.data ?? emptyLibrary());
+    const previous = allEntries(current).find(
+      (e) => e.game.id === parsed.data.game.id,
+    )?.game;
+    if (previous?.igdbId && previous.igdbId === parsed.data.game.igdbId)
+      parsed.data.game = preferCatalog(previous, parsed.data.game);
     let modified = upsertEntry(current, parsed.data);
     if (!body.active) modified = removeEntry(modified, parsed.data.game.id);
     const verified = librarySchema.safeParse({
