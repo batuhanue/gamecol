@@ -14,6 +14,8 @@ import {
 } from "../src/lib/ceremonies";
 test("v1 migration keeps ownership and does not duplicate on repeated import", () => {
   const old = { ...demoLibrary(), schemaVersion: 1 };
+  old.entries[0].platform = "PC";
+  old.entries[0].format = "physical";
   const l = librarySchema.parse(old);
   assert.equal(l.entries[0].copies.length, 1);
   assert.equal(mergeLibraries(l, l).entries.length, l.entries.length);

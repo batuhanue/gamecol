@@ -168,7 +168,8 @@ export const entrySchema = z.object({
   game: gameSchema,
   artwork: artworkSchema.optional(),
   status: z.enum(statuses),
-  format: z.enum(["digital", "physical", "subscription"]),
+  format: z.enum(["digital", "physical", "subscription"]).nullable(),
+  ownershipReviewed: z.boolean().optional(),
   platform: z.string().max(100),
   rating: z.number().min(0).max(10).nullable(),
   hours: z.number().min(0).max(100000),
@@ -307,15 +308,17 @@ export function migrateLibrary(input: unknown): unknown {
         ...e,
         copies: e.copies?.length
           ? e.copies
-          : [
-              {
-                id: `legacy-${e.game.id}`,
-                platform: e.platform,
-                ownership: e.format,
-                items,
-                notes: e.physical?.notes ?? "",
-              },
-            ],
+          : !e.format || !e.platform
+            ? []
+            : [
+                {
+                  id: `legacy-${e.game.id}`.slice(0, 80),
+                  platform: e.platform,
+                  ownership: e.format,
+                  items,
+                  notes: e.physical?.notes ?? "",
+                },
+              ],
       };
     }),
   };
@@ -458,8 +461,8 @@ export function newEntry(game: Game, status: Status = "backlog"): Entry {
     startedAt: "",
     finishedAt: "",
     status,
-    format: "digital",
-    platform: game.platforms[0] || "PC",
+    format: null,
+    platform: "",
     rating: null,
     hours: 0,
     review: "",
@@ -524,44 +527,35 @@ export function displayGame(game: Game, entry?: Entry): Game {
 }
 
 export function effectiveCopies(entry: Entry): OwnedCopy[] {
-  if (entry.copies.length) return entry.copies;
-  return [
-    copySchema.parse({
-      id: `legacy-${entry.game.id}`.slice(0, 80),
-      platform: entry.platform,
-      ownership: entry.format,
-      notes: entry.physical?.notes ?? "",
-      items: entry.physical
-        ? (
-            [
-              ["box", "Orijinal kutu"],
-              ["disc", "Oyun diski"],
-              ["manual", "Kılavuz"],
-              ["map", "Harita / ek materyal"],
-            ] as const
-          ).map(([id, name]) => ({
-            id,
-            name,
-            present: entry.physical![id],
-            condition: "",
-          }))
-        : [],
-    }),
-  ];
+  return entry.copies.filter(
+    (c) =>
+      c.ownership !== "none" &&
+      c.ownership !== "wishlist" &&
+      (entry.ownershipReviewed || !c.id.startsWith("legacy-")),
+  );
+}
+export function ownershipAudit(entry: Entry) {
+  if (entry.ownershipReviewed) return null;
+  const legacy = entry.copies.find((c) => c.id.startsWith("legacy-"));
+  if (legacy) return legacy;
+  if (!entry.copies.length && entry.format)
+    return { platform: entry.platform, ownership: entry.format };
+  return null;
 }
 export function withCopies(entry: Entry, copies: OwnedCopy[]): Entry {
-  const primary = copies[0];
+  const primary = copies.find((c) =>
+    ["physical", "digital", "subscription"].includes(c.ownership),
+  );
+  const format = primary?.ownership;
   return {
     ...entry,
     copies,
-    platform: primary?.platform ?? entry.platform,
+    ownershipReviewed: true,
+    platform: primary?.platform ?? "",
     format:
-      primary &&
-      (["digital", "physical", "subscription"] as string[]).includes(
-        primary.ownership,
-      )
-        ? (primary.ownership as Entry["format"])
-        : entry.format,
+      format === "physical" || format === "digital" || format === "subscription"
+        ? format
+        : null,
   };
 }
 export function linkCatalogGame(entry: Entry, game: Game): Entry {

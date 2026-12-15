@@ -134,11 +134,12 @@ const GameTile = memo(function GameTile({
         onClick={() => open(game, "ownership")}
       >
         <span>
-          {selected.platform || "Platform seç"}
-          {selected.edition && " · " + selected.edition}
+          {selected?.platform ||
+            (entry.status === "wishlist" ? "İstek listemde" : "Kopya ekle")}
+          {selected?.edition && " · " + selected.edition}
         </span>
         <span>
-          {ownershipLabels[selected.ownership]}
+          {selected && ownershipLabels[selected.ownership]}
           {copies.length > 1 && <b> +{copies.length - 1}</b>}
         </span>
       </button>

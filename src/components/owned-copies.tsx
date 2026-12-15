@@ -37,7 +37,7 @@ export default function OwnedCopies({
   function add() {
     const c = copySchema.parse({
       id: crypto.randomUUID(),
-      platform: game.platforms[0] ?? "",
+      platform: "",
       ownership: "none",
     });
     onChange([...copies, c]);
@@ -290,17 +290,7 @@ export default function OwnedCopies({
                 )
               ) {
                 const rest = copies.filter((c) => c.id !== active.id);
-                onChange(
-                  rest.length
-                    ? rest
-                    : [
-                        copySchema.parse({
-                          id: crypto.randomUUID(),
-                          platform: active.platform,
-                          ownership: "none",
-                        }),
-                      ],
-                );
+                onChange(rest);
                 setSelected("");
               }
             }}

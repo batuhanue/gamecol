@@ -937,9 +937,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                               <small>%{e.progress}</small>
                             </span>
                           ) : (
-                            <p>
-                              {e.platform} · {e.hours} saat
-                            </p>
+                            <p>{e.hours} saat</p>
                           )}
                         </div>
                       </button>

@@ -148,3 +148,7 @@ Dal feature/ludex-revision-1-1, önceki güvenli kayıt 6956a00. docs/design/AUD
 ### P8 Validate adaptive screens and fix optical navigation under zoom · 14 Aralık 2026
 
 Aktif dal feature/ludex-revision-1-1. Önceki güvenli kaynak cca125d ve aynı ağaçla birleştirilen 0687955 (Production). P8 bu başlığın eklendiği commit. Opak dock, optik harita temizliği, aktif mercek koordinatları, küçük ekran kontrolleri ve klavye geri dönüşü düzenlendi. tests/e2e/foundation.spec.ts eklendi. Typecheck, build, değişen dosyalarda Prettier, Node 27/27 ve Chromium 30/30 geçti. Üç motorda 160 kare, sekiz ekran boyutu, sıfır belge taşması. Lint betiği yok. [Ölçümler ve sınırlar](design/VALIDATION.md). API, kimlik doğrulama, ortam değişkeni veya migration değişikliği yok. Yeni ortam değişkeni gerekmiyor. [Dal önizlemesi](https://gamecol-git-feature-ludex-revision-1-1-batu-d0f9.vercel.app/). Sonraki adım gerçek telefon kontrolü ve kullanıcı görsel onayı. P8 için Production yayını yapılmadı.
+
+### A Separate tracking from verified copies · 15 Aralık 2026
+
+feature/ludex-revision-1-1 • Önceki f1f4a85. Neon ana dal anlık yedeği ludex-pre-catalog-main-20261215, alt dal için işlemcisiz archive-preview-20261215 hazır. Migration yok. Yeni kayıt ve son kopyanın kaldırılması artık dijital kopya üretmiyor. Eski alanları raporlayan salt okunur denetim eklendi. model, collection, game-detail, play-sessions. Typecheck ve Node 29/29. Önceki 27 testten iki eski örnek artık açık seçim içeriyor. Sonraki adım katalog profilleri.

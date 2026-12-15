@@ -19,8 +19,9 @@ test("count copies, deduplicate games per platform, intersect on one copy", () =
     }),
   );
   const b = newEntry(catalog[2]);
-  b.format = "subscription";
-  b.platform = "PC";
+  b.copies = [
+    copySchema.parse({ id: "sub", platform: "PC", ownership: "subscription" }),
+  ];
   const idx = indexCollection([a, b], []);
   assert.equal(idx.counts.physical, 2);
   assert.equal(idx.counts.digital, 1);

@@ -103,6 +103,7 @@ export default function GameDetail({
   const listedPlatforms = [
     ...new Set(
       effectiveCopies(draft)
+        .filter((c) => c.ownership === "physical" || c.ownership === "digital")
         .map((c) => c.platform)
         .filter(Boolean),
     ),
@@ -243,14 +244,15 @@ export default function GameDetail({
         )}
         {tab === "overview" && (
           <>
-            <div className="detail-platforms">
-              {(listedPlatforms.length ? listedPlatforms : game.platforms)
-                .slice(0, 5)
-                .map((platform) => (
-                  <span className="tag" key={platform}>
-                    {platform}
-                  </span>
-                ))}
+            <div
+              className="detail-platforms"
+              aria-label="Sahip olduğum platformlar"
+            >
+              {listedPlatforms.map((platform) => (
+                <span className="tag" key={platform}>
+                  {platform}
+                </span>
+              ))}
             </div>
             <div className="detail-score-strip panel">
               <div>
@@ -338,6 +340,7 @@ export default function GameDetail({
                   ))}
                 </div>
               ) : null}
+              <h3>Çıkış platformları</h3>
               <div className="tags">
                 {game.platforms.map((p) => (
                   <span className="tag" key={p}>
