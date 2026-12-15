@@ -495,7 +495,7 @@ p {
 }
 .brand-icon[data-kind="logo"] {
   border-radius: 5px;
-  background: #e6eaed;
+  background: #dfe3e7;
 }
 .brand-icon[data-kind="logo"] img {
   display: block;

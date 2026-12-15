@@ -294,9 +294,12 @@ export const logoUrl = (l: LogoAsset) =>
 // area, not the same width or height, and neither leaves the box.
 export function opticalSize(
   l: { width: number; height: number },
-  box: { width: number; height: number },
+  outer: { width: number; height: number },
   fill = 0.62,
 ) {
+  // A safe area keeps every mark off the plate's edge.
+  const pad = Math.max(2, Math.round(outer.height * 0.14)),
+    box = { width: outer.width - 2 * pad, height: outer.height - 2 * pad };
   const ratio = l.width / l.height,
     area = box.width * box.height * fill;
   let w = Math.sqrt(area * ratio),

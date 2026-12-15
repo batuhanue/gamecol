@@ -59,8 +59,9 @@ test("logos share an optical area and never leave their box", () => {
   const box = { width: 44, height: 26 };
   const wide = opticalSize({ width: 600, height: 100 }, box),
     square = opticalSize({ width: 200, height: 200 }, box);
+  // Never past the safe area (4 px each side at this size).
   for (const s of [wide, square]) {
-    assert.ok(s.width <= box.width && s.height <= box.height);
+    assert.ok(s.width <= box.width - 8 && s.height <= box.height - 8);
   }
   // Proportions are kept: no stretching.
   assert.ok(Math.abs(wide.width / wide.height - 6) < 0.05);

@@ -63,6 +63,9 @@ export function useBrandLogos() {
     () => empty as Record<number, LogoAsset>,
   );
 }
+export function hasLogo(b: Brand | undefined, l: Record<number, LogoAsset>) {
+  return showsLogo(withLogo(b, l));
+}
 export function withLogo(b: Brand | undefined, l: Record<number, LogoAsset>) {
   if (!b || b.logo || b.providerId == null || b.category !== "platform")
     return b;
@@ -78,24 +81,37 @@ const boxes = {
   2: { width: 44, height: 26 },
   3: { width: 104, height: 44 },
 } as const;
+// Without a logo the name beside it already speaks: "none" adds nothing,
+// "space" keeps an empty box so a column of rows stays aligned, "mark"
+// shows the monogram (or a generic glyph) where no name is visible.
 export function BrandIcon({
   brand,
   level = 2,
+  fallback = "none",
 }: {
   brand?: Brand;
   level?: 1 | 2 | 3;
+  fallback?: "none" | "space" | "mark";
 }) {
   const logos = useBrandLogos(),
     b = withLogo(brand, logos),
     [failed, setFailed] = useState(""),
     box = boxes[level];
   const logo = b && showsLogo(b) && failed !== b.logo!.imageId ? b.logo : null;
+  if (!logo && fallback === "none") return null;
   return (
     <span
       className="brand-icon"
       data-level={level}
-      data-kind={logo ? "logo" : b ? "mark" : "generic"}
-      style={{ width: box.width, height: box.height }}
+      data-kind={
+        logo ? "logo" : fallback === "space" ? "space" : b ? "mark" : "generic"
+      }
+      style={{
+        width: box.width,
+        height: box.height,
+        minWidth: box.width,
+        minHeight: box.height,
+      }}
       aria-hidden="true"
     >
       {logo ? (
@@ -109,7 +125,7 @@ export function BrandIcon({
           referrerPolicy="no-referrer"
           onError={() => setFailed(logo.imageId)}
         />
-      ) : b && b.category !== "company" ? (
+      ) : fallback === "space" ? null : b && b.category !== "company" ? (
         b.category === "store" ? (
           <Store size={level === 1 ? 14 : 16} />
         ) : (

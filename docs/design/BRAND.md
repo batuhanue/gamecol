@@ -40,8 +40,8 @@ Bulgu: her platform aynı jenerik simgeyle ya da düz metinle görünüyor; Xbox
 
 |Düzey|Kutu|Kullanım|
 |---|---|---|
-|1 Mikro|30×18|Süzgeç, künye satırı. Logo ya da monogram, ad yanında.|
-|2 İşlevsel|44×26|Seçici, kopya, bağlantı. Logo ve ad birlikte.|
+|1 Mikro|30×18|Süzgeç, kart, kopya satırı. Yalnız logo varsa; yoksa ad tek başına kalır.|
+|2 İşlevsel|44×26|Seçici ve bağlantı. Logo ve ad birlikte; listede logo bilinen satır varsa logosuz satır boş kutuyla hizalanır.|
 |3 Editoryal|104×44|Şirket künyesi.|
 
-Logo kutunun alanının %62'sini, oranını bozmadan kaplar: yatay yazı ile kare amblem aynı optik ağırlıkta durur ve kutudan taşmaz. Kutu sabittir; logo yüklenmez ya da hata verirse monogram ya da jenerik simge aynı yeri alır. IGDB rasterlarının koyu varyantı olmadığından logolar renk değiştirilmeden tek bir nötr açık zeminde durur; markaya özel renk, gradyan ya da cam kullanılmaz. Logo kapak üzerine konmaz.
+Logo kutunun alanının %62'sini, oranını bozmadan kaplar: yatay yazı ile kare amblem aynı optik ağırlıkta durur ve kutudan taşmaz. Kutu sabittir; logo yüklenmez ya da hata verirse kutu boş kalır ve yerleşim kıpırdamaz. Ad görünürken monogram eklenmez, çünkü aynı markayı iki kez yazar; monogram ve jenerik simge yalnız adın görünmediği yerde kullanılır. IGDB rasterlarının koyu varyantı olmadığından logolar renk değiştirilmeden tek bir nötr açık zeminde durur; markaya özel renk, gradyan ya da cam kullanılmaz. Logo kapak üzerine konmaz.

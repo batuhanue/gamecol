@@ -1,4 +1,6 @@
 "use client";
+import { BrandIcon } from "./brand-icon";
+import { platformBrand } from "@/lib/brands";
 import { platformName } from "@/lib/catalog-data";
 import {
   memo,
@@ -20,7 +22,6 @@ import {
   LayoutGrid,
   List,
   ListOrdered,
-  Monitor,
   Plus,
   Search,
   SlidersHorizontal,
@@ -139,6 +140,15 @@ const GameTile = memo(function GameTile({
         onClick={() => open(game, "ownership")}
       >
         <span>
+          {selected && (
+            <BrandIcon
+              brand={platformBrand({
+                id: selected.platformId,
+                name: selected.platform,
+              })}
+              level={1}
+            />
+          )}{" "}
           {selected?.platform ||
             (ownershipAudit(entry) ? "Eski kaydı incele" : null) ||
             (entry.status === "wishlist" ? "İstek listemde" : "Kopya ekle")}
@@ -317,9 +327,6 @@ export default function Collection({
               Tüm platformlar
             </button>
             {platforms.map(([p, n]) => {
-              const Icon = /PC|Windows|macOS|Linux/i.test(p)
-                ? Monitor
-                : Gamepad2;
               return (
                 <button
                   key={p}
@@ -328,7 +335,7 @@ export default function Collection({
                     update({ platform: filters.platform === p ? "" : p })
                   }
                 >
-                  <Icon size={17} />
+                  <BrandIcon brand={platformBrand({ name: p })} level={1} />
                   {p}
                   <small>{n}</small>
                 </button>
