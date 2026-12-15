@@ -27,3 +27,21 @@ Bulgu: her platform aynı jenerik simgeyle ya da düz metinle görünüyor; Xbox
 |The Game Awards, BAFTA, AIAS, Game Choice|Ödül markaları|Kullanılmaz|Doğrulanmış izin ve veri yok. Ludex Podyum ayrı kalır.|
 
 Öncelik: resmî izinli varlık, yetkili API, doğrulanmış basın kiti, lisansı ve marka kuralı doğrulanmış kütüphane, jenerik yedek. Doğrulanamayan görsel resmî diye etiketlenmez.
+
+## Paket B · Kayıt ve BrandIcon
+
+`src/lib/brands.ts` tek kayıttır. Her varlık kimlik, ad, kategori, aile ve nesil, IGDB kimliği, kaynak, resmî kaynak bağlantısı, kullanım kısıtı, izin durumu ve yedek monogramı taşır. IGDB logoları yalnız image_id, genişlik, yükseklik ve saydamlık olarak tutulur; açık, koyu ve tek renk varyantı IGDB'de yoktur, uydurulmaz.
+
+- Platform kimliği önce katalog kimliğinden, sonra bilinen addan bulunur. Xbox One (49) ile Xbox Series X|S (169) ayrı kayıtlardır, aynı ailededir.
+- Platform logoları `/api/brands` ile kaydın tamamı için tek IGDB sorgusunda gelir. Sunucu bir hafta, istemci oturumu ve cihazda bir hafta tutar; yalnız meta veri saklanır, görsel IGDB'den gelir.
+- Şirket logoları oyunun kendi künye sorgusuyla gelir; ek istek yoktur.
+- Mağaza yalnız oyunun katalog bağlantısının adresinden tanınır. Platformdan mağaza çıkarılmaz. Mağaza logoları `unverified` durumundadır ve gösterilmez.
+- Bileşen logo adresi tutmaz. `<BrandIcon brand level>` kullanılır.
+
+|Düzey|Kutu|Kullanım|
+|---|---|---|
+|1 Mikro|30×18|Süzgeç, künye satırı. Logo ya da monogram, ad yanında.|
+|2 İşlevsel|44×26|Seçici, kopya, bağlantı. Logo ve ad birlikte.|
+|3 Editoryal|104×44|Şirket künyesi.|
+
+Logo kutunun alanının %62'sini, oranını bozmadan kaplar: yatay yazı ile kare amblem aynı optik ağırlıkta durur ve kutudan taşmaz. Kutu sabittir; logo yüklenmez ya da hata verirse monogram ya da jenerik simge aynı yeri alır. IGDB rasterlarının koyu varyantı olmadığından logolar renk değiştirilmeden tek bir nötr açık zeminde durur; markaya özel renk, gradyan ya da cam kullanılmaz. Logo kapak üzerine konmaz.

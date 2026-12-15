@@ -5,6 +5,8 @@ import { FluidNav } from "@/components/optical/fluid-nav";
 import Dialog from "@/components/dialog";
 import { catalog } from "@/lib/catalog";
 import { useTabs } from "@/components/use-tabs";
+import { BrandIcon } from "@/components/brand-icon";
+import { platformBrand, stores } from "@/lib/brands";
 export default function Specimen() {
   const [active, set] = useState("Keşfet"),
     [show, toggle] = useState(false),
@@ -191,6 +193,27 @@ export default function Specimen() {
           ))}
         </div>
         <div {...tabs.panel}>Seçili sekme: {tab}</div>
+      </section>
+      <section className="sample-matrix" aria-label="Marka kimlikleri">
+        <h2>Marka kimlikleri</h2>
+        {([1, 2, 3] as const).map((level) => (
+          <div className="sample-row" key={level}>
+            {[49, 169, 48, 167, 130, 6].map((id) => (
+              <span className="sample-row" key={id}>
+                <BrandIcon brand={platformBrand({ id })} level={level} />
+                {level > 1 && platformBrand({ id })?.name}
+              </span>
+            ))}
+            <span className="sample-row">
+              <BrandIcon brand={stores[0]} level={level} />
+              {level > 1 && stores[0].name}
+            </span>
+            <span className="sample-row">
+              <BrandIcon level={level} />
+              {level > 1 && "Atari Jaguar"}
+            </span>
+          </div>
+        ))}
       </section>
       {show && (
         <Dialog title="Örnek panel" onClose={() => toggle(false)}>

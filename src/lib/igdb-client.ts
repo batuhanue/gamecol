@@ -2,10 +2,18 @@ import { createDiscovery } from "./discovery";
 import { gameSchema, Game } from "./model";
 import { ServiceError } from "./service-errors";
 import { platformName } from "./catalog-data";
+import { LogoAsset, validLogo } from "./brands";
 
+type RawLogo = {
+  image_id?: string;
+  width?: number;
+  height?: number;
+  alpha_channel?: boolean;
+};
 type Named = {
   id?: number;
   name: string;
+  logo?: RawLogo;
   abbreviation?: string;
   alternative_name?: string;
 };
@@ -29,6 +37,15 @@ type Version = {
   game_type?: { type: string };
   cover?: { image_id: string };
 };
+export function readLogo(l?: RawLogo): LogoAsset | undefined {
+  const logo = {
+    imageId: l?.image_id ?? "",
+    width: l?.width ?? 0,
+    height: l?.height ?? 0,
+    alpha: !!l?.alpha_channel,
+  };
+  return validLogo(logo) ? logo : undefined;
+}
 const iso = (stamp?: number) =>
   stamp != null && Number.isFinite(stamp)
     ? new Date(stamp * 1000).toISOString().slice(0, 10)
@@ -256,6 +273,33 @@ export function mapGame(
         .map((c) => c.company.name)
         .join(", ")
         .slice(0, 150) || "Geliştirici belirtilmedi",
+    companies: (() => {
+      const out = new Map<
+        string,
+        {
+          id?: number;
+          name: string;
+          roles: ("developer" | "publisher")[];
+          logo?: LogoAsset;
+        }
+      >();
+      for (const c of g.involved_companies ?? []) {
+        if (!c.company?.name) continue;
+        const key = c.company.id ? String(c.company.id) : c.company.name,
+          item = out.get(key) ?? {
+            id: c.company.id,
+            name: c.company.name.slice(0, 300),
+            roles: [],
+            logo: readLogo(c.company.logo),
+          };
+        if (c.developer && !item.roles.includes("developer"))
+          item.roles.push("developer");
+        if (c.publisher && !item.roles.includes("publisher"))
+          item.roles.push("publisher");
+        if (item.roles.length) out.set(key, item);
+      }
+      return out.size ? [...out.values()].slice(0, 40) : undefined;
+    })(),
     publisher:
       g.involved_companies
         ?.filter((c) => c.publisher)
@@ -343,7 +387,7 @@ export function createIgdbClient(config: {
     ",summary,artworks.image_id,artworks.width,artworks.height,screenshots.image_id,external_games.uid,external_games.external_game_source.name";
   const full =
     legacyFields +
-    ",updated_at,checksum,platforms.abbreviation,platforms.alternative_name,release_dates.category,release_dates.y,release_dates.m,release_dates.human,release_dates.status.name,release_dates.release_region.region,game_type.type,version_title,storyline,aggregated_rating,aggregated_rating_count,total_rating,total_rating_count,language_supports.language.name,language_supports.language_support_type.name,game_engines.name,player_perspectives.name,collections.name,age_ratings.organization.name,age_ratings.rating_category.rating,websites.url,ports.name,standalone_expansions.name";
+    ",updated_at,checksum,platforms.abbreviation,platforms.alternative_name,release_dates.category,release_dates.y,release_dates.m,release_dates.human,release_dates.status.name,release_dates.release_region.region,game_type.type,version_title,storyline,aggregated_rating,aggregated_rating_count,total_rating,total_rating_count,language_supports.language.name,language_supports.language_support_type.name,game_engines.name,player_perspectives.name,collections.name,age_ratings.organization.name,age_ratings.rating_category.rating,websites.url,involved_companies.company.logo.image_id,involved_companies.company.logo.width,involved_companies.company.logo.height,involved_companies.company.logo.alpha_channel,ports.name,standalone_expansions.name";
   let next = 0,
     active = 0;
   const pendingRows = new Map<string, Promise<Game[]>>();
@@ -355,7 +399,7 @@ export function createIgdbClient(config: {
     active++;
   }
   async function post(
-    endpoint: "games" | "multiquery",
+    endpoint: "games" | "multiquery" | "platforms",
     body: string,
   ): Promise<unknown[]> {
     if (!config.id || !config.secret)
@@ -543,8 +587,38 @@ export function createIgdbClient(config: {
     return out;
   }
 
+  // Platform logos are shared by every game: one query for the whole
+  // registry, kept for a week, never per detail.
+  let logos: {
+    key: string;
+    until: number;
+    data: Record<number, LogoAsset>;
+  } | null = null;
+  async function platformLogos(ids: number[]) {
+    const clean = [...new Set(ids)]
+      .filter((n) => Number.isSafeInteger(n) && n > 0)
+      .sort((a, b) => a - b)
+      .slice(0, 100);
+    const key = clean.join(",");
+    if (!key) return {};
+    if (logos && logos.key === key && logos.until > Date.now())
+      return logos.data;
+    const rows = (await post(
+      "platforms",
+      `fields id,platform_logo.image_id,platform_logo.width,platform_logo.height,platform_logo.alpha_channel; where id = (${key}); limit 100;`,
+    )) as { id?: number; platform_logo?: RawLogo }[];
+    const data: Record<number, LogoAsset> = {};
+    for (const r of rows) {
+      const logo = readLogo(r.platform_logo);
+      if (r.id && clean.includes(r.id) && logo) data[r.id] = logo;
+    }
+    logos = { key, until: Date.now() + 7 * 86400000, data };
+    return data;
+  }
+
   return {
     discover,
+    platformLogos,
     search(query: string, page = 0) {
       const safe = query.replace(/[^\p{L}\p{N}\s:.'’\-]/gu, " ").slice(0, 80);
       if (!safe.trim())

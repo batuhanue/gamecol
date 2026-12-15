@@ -482,3 +482,38 @@ p {
   display: grid;
   gap: var(--s-md);
 }
+/* Brand Asset Registry (docs/design/BRAND.md). One fixed, optically sized
+   box per density. Logos keep their own colours and proportions; they sit
+   on one neutral plate because IGDB rasters carry no dark variant, never on
+   a per-brand colour. Without a logo a monogram keeps models apart. */
+.brand-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+  vertical-align: middle;
+}
+.brand-icon[data-kind="logo"] {
+  border-radius: 5px;
+  background: #e6eaed;
+}
+.brand-icon[data-kind="logo"] img {
+  display: block;
+  object-fit: contain;
+}
+.brand-mark {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+.brand-icon[data-level="1"] .brand-mark {
+  font-size: 0.625rem;
+}
+.brand-icon[data-level="3"] .brand-mark {
+  font-size: 0.875rem;
+}
