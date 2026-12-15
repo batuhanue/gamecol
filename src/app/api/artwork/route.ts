@@ -57,7 +57,7 @@ export async function GET(req: Request) {
         { headers: { "Cache-Control": "no-store" } },
       );
     }
-    const game = igdb ? await fetchGame(igdb) : null;
+    const game = igdb ? await fetchGame(igdb, false, true) : null;
     const candidates = await steamGrid.search(game?.title || title);
     let match = game ? exactMatch(candidates, game.title, game.year) : null;
     if (game?.steamAppId)

@@ -4,6 +4,7 @@ import "./globals.css";
 import "./reference.css";
 import "./composition.css";
 import "./collection.css";
+import "./micro.css";
 import { timing } from "@/lib/motion";
 export const metadata: Metadata = {
   title: "Ludex — Oyunlarının evi",

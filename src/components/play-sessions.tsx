@@ -21,7 +21,7 @@ export default function PlaySessions({
 }) {
   const [date, setDate] = useState(today),
     [minutes, setMinutes] = useState(60),
-    [platform, setPlatform] = useState(platforms[0] ?? ""),
+    [platform, setPlatform] = useState(""),
     [note, setNote] = useState(""),
     [error, setError] = useState("");
   const total = sessions.reduce((n, s) => n + s.minutes, 0);

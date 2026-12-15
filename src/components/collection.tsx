@@ -1,4 +1,5 @@
 "use client";
+import { platformName } from "@/lib/catalog-data";
 import {
   memo,
   useDeferredValue,
@@ -28,6 +29,7 @@ import {
 } from "lucide-react";
 import {
   displayGame,
+  ownershipAudit,
   statuses,
   statusLabels,
   type Library,
@@ -67,7 +69,7 @@ const GameTile = memo(function GameTile({
   const selected =
     copies.find(
       (c) =>
-        (!platform || c.platform.trim() === platform) &&
+        (!platform || platformName(c.platform) === platform) &&
         (!ownership || c.ownership === ownership),
     ) ?? copies[0];
   const src = [art.cover, game.cover].find(
@@ -134,11 +136,13 @@ const GameTile = memo(function GameTile({
         onClick={() => open(game, "ownership")}
       >
         <span>
-          {selected.platform || "Platform seç"}
-          {selected.edition && " · " + selected.edition}
+          {selected?.platform ||
+            (ownershipAudit(entry) ? "Eski kaydı incele" : null) ||
+            (entry.status === "wishlist" ? "İstek listemde" : "Kopya ekle")}
+          {selected?.edition && " · " + selected.edition}
         </span>
         <span>
-          {ownershipLabels[selected.ownership]}
+          {selected && ownershipLabels[selected.ownership]}
           {copies.length > 1 && <b> +{copies.length - 1}</b>}
         </span>
       </button>

@@ -57,7 +57,7 @@ export async function GET() {
     steam = steamConfigured ? "unverified" : "not_configured";
   await Promise.all([
     igdbConfigured
-      ? fetchGame(732, true)
+      ? fetchGame(732, true, true)
           .then((g) => {
             igdb = g?.igdbId === 732 ? "connected" : "failed";
           })

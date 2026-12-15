@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { ChevronLeft, X } from "lucide-react";
+let dialogs = 0;
+let previousOverflow = "";
 export default function Dialog({
   children,
   title,
@@ -24,10 +26,10 @@ export default function Dialog({
         ? document.activeElement
         : null;
     d?.showModal();
-    const before = document.body.style.overflow;
+    if (dialogs++ === 0) previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = before;
+      if (--dialogs === 0) document.body.style.overflow = previousOverflow;
       d?.close();
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };

@@ -148,3 +148,31 @@ Dal feature/ludex-revision-1-1, önceki güvenli kayıt 6956a00. docs/design/AUD
 ### P8 Validate adaptive screens and fix optical navigation under zoom · 14 Aralık 2026
 
 Aktif dal feature/ludex-revision-1-1. Önceki güvenli kaynak cca125d ve aynı ağaçla birleştirilen 0687955 (Production). P8 bu başlığın eklendiği commit. Opak dock, optik harita temizliği, aktif mercek koordinatları, küçük ekran kontrolleri ve klavye geri dönüşü düzenlendi. tests/e2e/foundation.spec.ts eklendi. Typecheck, build, değişen dosyalarda Prettier, Node 27/27 ve Chromium 30/30 geçti. Üç motorda 160 kare, sekiz ekran boyutu, sıfır belge taşması. Lint betiği yok. [Ölçümler ve sınırlar](design/VALIDATION.md). API, kimlik doğrulama, ortam değişkeni veya migration değişikliği yok. Yeni ortam değişkeni gerekmiyor. [Dal önizlemesi](https://gamecol-git-feature-ludex-revision-1-1-batu-d0f9.vercel.app/). Sonraki adım gerçek telefon kontrolü ve kullanıcı görsel onayı. P8 için Production yayını yapılmadı.
+
+### A Separate tracking from verified copies · 15 Aralık 2026
+
+feature/ludex-revision-1-1 • Önceki f1f4a85. Neon ana dal anlık yedeği ludex-pre-catalog-main-20261215, alt dal için işlemcisiz archive-preview-20261215 hazır. Migration yok. Yeni kayıt ve son kopyanın kaldırılması artık dijital kopya üretmiyor. Eski alanları raporlayan salt okunur denetim eklendi. model, collection, game-detail, play-sessions. Typecheck ve Node 29/29. Önceki 27 testten iki eski örnek artık açık seçim içeriyor. Sonraki adım katalog profilleri.
+
+### B Load versioned catalog details and edition data on demand · 15 Aralık 2026
+
+Önceki 8131b89. Arama özeti, detay ve vitrin ayrıldı. Aynı sorgular birleşiyor. Süreler ve doğrulanmış baskılar multiquery ile alınıyor. Çıkış kesinliği, türler ve kimlikler korunuyor. Eski hesap snapshot'ı daha yeni detayın önüne geçemiyor. 005 zaten ortak metadata üzerine yazmayı durdurmuş. Hesap bazlı JSON alanlarında migration gerekmiyor. Typecheck ve 31/31 Node testi geçti. Sırada ortak hızlı ekleme ve Preview katalog kontrolü.
+
+### B1 Use the release region field in expanded game queries · 15 Aralık 2026
+
+Önceki 1bead62. Preview gerçek katalog denemesinde süre servisi 9 gönderim döndürdü, detay ise özete düştü. Resmî release_date_regions şemasındaki region alanı kullanıldı. Typecheck ve iki katalog testi geçti. Yeniden canlı doğrulama sırada.
+
+### C Confirm quick adds with a searchable release picker · 15 Aralık 2026
+
+Önceki 9fb79f7. Canlı Preview tam künye, iki çıkış ve dokuz süre gönderimiyle doğrulandı. Eskiden doğrudan kayıt açan kart, arama ve detay ortak onay ekranına bağlandı. Takip, durum, platform ve baskı ayrı. micro.css, quick-add, MICRO-INTERACTIONS.md, geriye uyumlu kopya alanları. Node 31/31, TypeScript, build ve iki Chromium hızlı ekleme testi geçti. Sırada envanter, detay ve Preview örneklem sonuçları.
+
+### B2 Cross-check editions using direct version parent links · 15 Aralık 2026
+
+Önceki d0dc278. Preview örnekleminde 16 tam künye ve 12 süre sayacı, ilk sürüm ilişkisinde sıfır baskı. Aynı multiquery içine doğrudan üst oyun kimliğiyle ikinci doğrulama eklendi. Sağlayıcı ve katalog testleri geçti. Başlık benzerliği üzerinden otomatik birleştirme yok.
+
+### D Present game identity, personal experience and copy inventory separately · 15 Aralık 2026
+
+Önceki c5a8f8e. Canlı örneklem 16 tam künye, 12 süre sayacı ve 8 oyunda 27 baskı. Örneklem betiği derlemeden çıkarıldı. Oyun detayı, katalog künyesi, hassas puan, ilişkili oyunlar ve ayrı envanter editörü eklendi. Eski kayıt kullanıcı onayına kadar ayrı. 320 px kontrolünde üst üste binen kapatma düğmesi düzeltildi. Typecheck, build, Node 31/31 ve Chromium 15/15. Sırada uçtan uca denetim ve karşılaştırma.
+
+### E Verify release integrity and add opt-in catalog comparison · 15 Aralık 2026
+
+Önceki güvenli commit ddfba04. Ayarlar, katalog karşılaştırması, seçiciler ve diyaloglar güncellendi. tests/catalog-roundtrip ve e2e/intelligence ile 18 kontrollü oyun doğrulandı. 32/32 Node, 35/35 Chromium, typecheck, build, Prettier ve dört genişlikte görsel denetim geçti. docs/design/CATALOG-QA.md geri dönüş ve birleştirme prosedürünü içeriyor. Yeni migration yok. Production f1f4a85 korundu. Sırada Preview değerlendirmesi ve kullanıcı onayı var.

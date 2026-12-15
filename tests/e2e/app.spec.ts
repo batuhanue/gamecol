@@ -15,8 +15,18 @@ test("collection edits persist, ranking moves, awards are custom", async ({
     .getByRole("spinbutton", { name: "Oynama sürem (saat)" })
     .fill("15");
   await page.getByRole("tab", { name: "Kopyam" }).click();
+  await page.getByRole("button", { name: "Kopya ekle", exact: true }).click();
   await page.getByLabel("Sahiplik türü").selectOption("physical");
-  await page.getByLabel("Orijinal kutu").check();
+  await page
+    .getByRole("button", { name: "Çıkış platformu", exact: true })
+    .click();
+  await page.getByRole("button", { name: "PC", exact: true }).click();
+  await page.getByText("Kutu içeriği ve kondisyon").click();
+  await page
+    .getByRole("combobox", { name: "Orijinal kutu", exact: true })
+    .selectOption("present");
+  await page.getByRole("button", { name: "Kopyayı kaydet" }).click();
+  await expect(page.locator(".inventory-row")).toContainText("PC · Fiziksel");
   await page.getByRole("button", { name: "Değişiklikleri kaydet" }).click();
   await page.getByRole("button", { name: "Kapat", exact: true }).click();
   await page.reload();
@@ -63,6 +73,7 @@ test("search, add, filter, and remove operate on real state", async ({
   await page
     .getByRole("button", { name: "Koleksiyonuma ekle", exact: true })
     .click();
+  await page.getByRole("button", { name: "Ekle", exact: true }).click();
   await page.getByRole("button", { name: "Kapat", exact: true }).click();
   await page
     .getByRole("navigation", { name: "Ana gezinme" })
