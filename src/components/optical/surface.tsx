@@ -44,22 +44,56 @@ function maps(
   cache.set(key, out);
   return out;
 }
+// A stretching surface (the moving lens) keeps the map made for its resting
+// width, read from the nearest [data-rest], and lays it out in three parts:
+// both ends at their true size, the middle stretched between them. The ends
+// keep their curvature while the width springs, and no map is made per frame.
+function lay(
+  parts: (SVGFEImageElement | null)[],
+  w: number,
+  h: number,
+  rest: number,
+  cap: number,
+) {
+  const [mid, left, right] = parts;
+  const c = Math.min(cap, w / 2, rest / 2),
+    s = (w - 2 * c) / Math.max(1, rest - 2 * c);
+  const set = (
+    fe: SVGFEImageElement | null,
+    x: number,
+    width: number,
+    fit: string,
+  ) => {
+    if (!fe) return;
+    fe.setAttribute("x", String(x));
+    fe.setAttribute("width", String(Math.max(0, width)));
+    fe.setAttribute("height", String(h));
+    fe.setAttribute("preserveAspectRatio", fit);
+  };
+  set(mid, c - c * s, rest * s, "none");
+  set(left, 0, c, "xMinYMid slice");
+  set(right, w - c, c, "xMaxYMid slice");
+}
 export function OpticalSurface({
   material = materials.Liquid,
   shape = rounded,
   renderer = "auto",
   adaptive = false,
+  stretch = false,
   onRenderer,
 }: {
   material?: Material;
   shape?: Shape;
   renderer?: "auto" | "css";
   adaptive?: boolean;
+  stretch?: boolean;
   onRenderer?: (v: string) => void;
 }) {
   const id = "ludex-optic-" + useId().replace(/[^a-zA-Z0-9_-]/g, ""),
     root = useRef<HTMLSpanElement>(null),
     image = useRef<SVGFEImageElement>(null),
+    left = useRef<SVGFEImageElement>(null),
+    right = useRef<SVGFEImageElement>(null),
     filter = useRef<SVGFilterElement>(null),
     layer = useRef<HTMLSpanElement>(null),
     [active, setActive] = useState(false);
@@ -73,11 +107,18 @@ export function OpticalSurface({
     if (!el || !fe || !f || !l) return;
     const transparency = matchMedia("(prefers-reduced-transparency: reduce)"),
       contrast = matchMedia("(prefers-contrast: more)");
-    let disposed = false;
+    let disposed = false,
+      lastMap = "",
+      lastStyle = "";
     function update() {
       if (disposed || !el || !fe || !f || !l) return;
       const w = Math.round(el.clientWidth),
-        h = Math.round(el.clientHeight);
+        h = Math.round(el.clientHeight),
+        rest = stretch
+          ? Math.round(
+              Number(el.closest<HTMLElement>("[data-rest]")?.dataset.rest) || w,
+            )
+          : w;
       const supports =
         renderer === "auto" &&
         w > 1 &&
@@ -90,10 +131,18 @@ export function OpticalSurface({
       // CSS API detection is only a routing heuristic; actual output is measured in the lab.
       if (w < 2 || h < 2) return;
       if (supports || shape.kind === "union") {
-        const m = maps(w, h, material, shape, adaptive);
-        fe.setAttribute("href", m.url);
-        fe.setAttribute("width", String(w));
-        fe.setAttribute("height", String(h));
+        const m = maps(rest, h, material, shape, adaptive);
+        if (m.url !== lastMap) {
+          for (const part of [fe, left.current, right.current])
+            part?.setAttribute("href", m.url);
+          lastMap = m.url;
+        }
+        if (stretch)
+          lay([fe, left.current, right.current], w, h, rest, material.radius);
+        else {
+          fe.setAttribute("width", String(w));
+          fe.setAttribute("height", String(h));
+        }
         const margin = Math.ceil(material.strength * material.thickness) + 4;
         f.setAttribute("x", String(-margin));
         f.setAttribute("y", String(-margin));
@@ -110,6 +159,9 @@ export function OpticalSurface({
       const style = optical
         ? `url(#${id}) blur(${material.blur}px) saturate(${material.saturation})`
         : `blur(${Math.max(16, material.blur * 2)}px) saturate(${material.saturation})`;
+      // A moving lens calls this every frame: touch style only on change.
+      if (style === lastStyle) return;
+      lastStyle = style;
       l.style.backdropFilter = style;
       l.style.setProperty("-webkit-backdrop-filter", style);
       el.dataset.renderer = optical ? "svg-backdrop" : "css-fallback";
@@ -123,12 +175,13 @@ export function OpticalSurface({
     contrast.addEventListener("change", update);
     return () => {
       disposed = true;
-      fe.removeAttribute("href");
+      for (const part of [fe, left.current, right.current])
+        part?.removeAttribute("href");
       observer.disconnect();
       transparency.removeEventListener("change", update);
       contrast.removeEventListener("change", update);
     };
-  }, [id, material, shape, renderer, adaptive]);
+  }, [id, material, shape, renderer, adaptive, stretch]);
   const strength = material.strength * material.thickness;
   return (
     <span
@@ -152,13 +205,26 @@ export function OpticalSurface({
             filterUnits="userSpaceOnUse"
             colorInterpolationFilters="sRGB"
           >
-            <feImage
-              ref={image}
-              x="0"
-              y="0"
-              preserveAspectRatio="none"
-              result="map"
-            />
+            {stretch ? (
+              <>
+                <feImage ref={image} y="0" result="mid" />
+                <feImage ref={left} y="0" result="left" />
+                <feImage ref={right} y="0" result="right" />
+                <feMerge result="map">
+                  <feMergeNode in="mid" />
+                  <feMergeNode in="left" />
+                  <feMergeNode in="right" />
+                </feMerge>
+              </>
+            ) : (
+              <feImage
+                ref={image}
+                x="0"
+                y="0"
+                preserveAspectRatio="none"
+                result="map"
+              />
+            )}
             {material.dispersion === 0 ? (
               <feDisplacementMap
                 in="SourceGraphic"

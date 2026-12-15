@@ -167,3 +167,125 @@ test("a cloud draft stays silent until the server verifies it", async ({
     .poll(async () => (await struck(page, confirmTone)).length)
     .toBe(1);
 });
+
+// A cloud whose writes wait at a gate until the test lets each one through.
+async function gatedCloud(page: Page) {
+  const gates: (() => void)[] = [];
+  await page.route("**/api/auth", (r) =>
+    r.fulfill({ json: { configured: true, authenticated: true, igdb: true } }),
+  );
+  await page.route("**/api/library", async (r) => {
+    if (!["PUT", "PATCH"].includes(r.request().method()))
+      return r.fulfill({ json: { data: demoLibrary(), version: 2 } });
+    const { version } = r.request().postDataJSON() as { version: number };
+    await new Promise<void>((open) => gates.push(open));
+    return r.fulfill({ json: { version: version + 1 } });
+  });
+  return gates;
+}
+
+test("saves that overlap ring once, when the latest one is verified", async ({
+  page,
+}) => {
+  const gates = await gatedCloud(page);
+  await page.goto("/?view=collection&game=demo-rdr2");
+  const sheet = page.locator("dialog.detail-sheet"),
+    slot = sheet.locator(".detail-collection-button"),
+    favorite = sheet.getByRole("button", { name: "Favori" }),
+    save = async () => {
+      await favorite.click();
+      await sheet
+        .getByRole("button", { name: "Değişiklikleri kaydet" })
+        .click();
+    };
+  await save();
+  await expect.poll(() => gates.length).toBe(1);
+  // A second change is saved while the first is still on its way.
+  await save();
+  gates.shift()!();
+  // The server accepted an older version: the newer draft follows it.
+  await expect.poll(() => gates.length).toBe(1);
+  await expect(slot).toHaveAccessibleName("Yerel taslak");
+  expect(await struck(page, confirmTone)).toHaveLength(0);
+  gates.shift()!();
+  await expect(slot).toHaveAccessibleName("Buluta kaydedildi");
+  await expect
+    .poll(async () => (await struck(page, confirmTone)).length)
+    .toBe(1);
+  // A later save is a new result and rings again, once it is verified.
+  await save();
+  await expect.poll(() => gates.length).toBe(1);
+  await page.waitForTimeout(300);
+  expect(await struck(page, confirmTone)).toHaveLength(1);
+  gates.shift()!();
+  await expect
+    .poll(async () => (await struck(page, confirmTone)).length)
+    .toBe(2);
+});
+
+test("a save that waits out a lost connection reports without a late chime", async ({
+  page,
+  context,
+}) => {
+  const gates = await gatedCloud(page);
+  await page.goto("/?view=collection&game=demo-rdr2");
+  const sheet = page.locator("dialog.detail-sheet"),
+    slot = sheet.locator(".detail-collection-button");
+  await context.setOffline(true);
+  await sheet.getByRole("button", { name: "Favori" }).click();
+  await sheet.getByRole("button", { name: "Değişiklikleri kaydet" }).click();
+  await expect(slot).toHaveAccessibleName("Yerel taslak");
+  await page.waitForTimeout(300);
+  // The connection returns long after the press; the status line speaks.
+  await context.setOffline(false);
+  await expect.poll(() => gates.length).toBe(1);
+  gates.shift()!();
+  await expect(slot).toHaveAccessibleName("Buluta kaydedildi");
+  await page.waitForTimeout(300);
+  expect(await struck(page, confirmTone)).toHaveLength(0);
+});
+
+test("only the person's travel keys tick: focus moved by code is silent", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("body").click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press("Tab");
+  await expect.poll(() => voices(page)).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  const before = await voices(page);
+  // The last key was a travel key, but this focus comes from the page.
+  await page.evaluate(() =>
+    document.querySelectorAll<HTMLElement>("main button")[2].focus(),
+  );
+  await page.waitForTimeout(200);
+  expect(await voices(page)).toBe(before);
+});
+
+test("an arrow key on a tab list answers once, as the selection", async ({
+  page,
+}) => {
+  await page.goto("/?view=collection&game=demo-rdr2");
+  const tabs = page.getByRole("tablist", { name: "Oyun ayrıntıları" });
+  await tabs.getByRole("tab", { selected: true }).focus();
+  await page.waitForTimeout(300);
+  const before = await voices(page),
+    strikes = (await page.evaluate(
+      () => (window as unknown as { __struck: Struck[] }).__struck.length,
+    )) as number;
+  await page.keyboard.press("ArrowRight");
+  await expect(tabs.getByRole("tab", { selected: true })).toBeFocused();
+  await page.waitForTimeout(300);
+  // Focus and selection move together: one cue, the stronger one.
+  const tones = await page.evaluate(
+    (n) =>
+      (window as unknown as { __struck: Struck[] }).__struck
+        .slice(n)
+        .map((s) => Math.round(s.f)),
+    strikes,
+  );
+  expect(await voices(page)).toBeGreaterThan(before);
+  // The selection's case body (410 Hz, slightly varied) and no glass skim.
+  expect(tones.some((f) => f > 395 && f < 425)).toBe(true);
+  expect(tones.filter((f) => f > 2200 && f < 2500)).toHaveLength(0);
+});

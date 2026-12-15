@@ -132,3 +132,49 @@ test("without motion a sheet opens and closes at once", async ({ page }) => {
   await expect(sheet).toHaveCount(0);
   await expect(page.locator(".sheet-exit")).toHaveCount(0);
 });
+
+test("the lens stretches by width, never by scale, and the nav stays live while it moves", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?view=discover");
+  const nav = page.getByRole("navigation", { name: "Ana gezinme" });
+  const lens = nav.locator(".fluid-indicator");
+  await expect(lens).toHaveCSS("opacity", "1");
+  const frames = page.evaluate(
+    () =>
+      new Promise<{ scale: number; width: number; rest: number }[]>((done) => {
+        const el = document.querySelector<HTMLElement>(
+            'nav[aria-label="Ana gezinme"] .fluid-indicator',
+          )!,
+          out: { scale: number; width: number; rest: number }[] = [],
+          t0 = performance.now();
+        const tick = () => {
+          const m = new DOMMatrix(getComputedStyle(el).transform);
+          out.push({
+            scale: Math.hypot(m.a, m.b),
+            width: el.getBoundingClientRect().width,
+            rest: Number(el.dataset.rest),
+          });
+          if (performance.now() - t0 < 700) requestAnimationFrame(tick);
+          else done(out);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  const buttons = nav.locator(":scope > button");
+  await buttons.nth(3).click();
+  // A second press lands mid-flight on another item and is taken at once.
+  await buttons.nth(1).click();
+  await expect(buttons.nth(1)).toHaveAttribute("aria-current", "page");
+  const seen = await frames;
+  expect(seen.every((f) => Math.abs(f.scale - 1) < 1e-6)).toBe(true);
+  // It really changed width on the way.
+  expect(new Set(seen.map((f) => Math.round(f.width))).size).toBeGreaterThan(3);
+  const target = await buttons.nth(1).boundingBox();
+  await expect
+    .poll(async () =>
+      Math.abs((await lens.boundingBox())!.width - target!.width),
+    )
+    .toBeLessThan(1);
+});

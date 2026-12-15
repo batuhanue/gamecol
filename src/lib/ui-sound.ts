@@ -520,6 +520,15 @@ export function createCueGraph(
   return { ctx, bus, send, noise: noiseBuffer(ctx, 2, 1), voices: [] };
 }
 
+// What the device adds between the audio clock and the speaker. Measured
+// in the dock, a landing scheduled for the lens arrival was heard about one
+// output latency after the lens was seen to land, so a landing on a moving
+// surface is struck that much earlier. Never before the press itself.
+export function outputDelay(ctx: BaseAudioContext) {
+  const c = ctx as Partial<AudioContext>;
+  return Math.max(0, (c.outputLatency || 0) + (c.baseLatency || 0));
+}
+
 export function scheduleCue(
   graph: CueGraph,
   cue: Cue,
@@ -528,7 +537,9 @@ export function scheduleCue(
 ) {
   const { ctx } = graph,
     recipe = cues[cue],
-    lift = travelOf(travel),
+    lift = travel
+      ? Math.max(0, travelOf(travel) - outputDelay(ctx))
+      : travelOf(travel),
     out = ctx.createGain(),
     roomSend = ctx.createGain(),
     canPan = typeof ctx.createStereoPanner === "function",
