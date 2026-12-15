@@ -377,7 +377,8 @@ test("home composition is stable within a week and rotates weekly", () => {
   assert.notDeepEqual(mon.second[0], next.second[0]);
   const all = [...mon.first, ...mon.second];
   // Hero, Devam Et, personal and the catalogue entry join these on the page.
-  assert.ok(all.length + 2 >= 8 && homeOrder.length <= 12);
+  // Hero and Devam Et add two; one of events/era is shown.
+  assert.ok(homeOrder.length - 1 + 2 >= 8 && homeOrder.length - 1 + 2 <= 12);
   for (const s of all)
     assert.ok(
       shelves.some((x) => x.id === s.id),

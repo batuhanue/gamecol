@@ -7,10 +7,12 @@ import { ArrowLeft, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { Game } from "@/lib/model";
 import type { ShelfView, CatalogPage } from "@/lib/discover/engine";
 import type { Taxonomy } from "@/lib/discover/taxonomy";
+import type { PersonalShelf } from "@/lib/discover/recommend";
 import { writeFilter, type Filter } from "@/lib/discover/query";
 
 export type Subview =
   | { kind: "shelf"; id: string; title: string }
+  | { kind: "personal"; id: string; title: string }
   | { kind: "catalog"; filter?: Partial<Filter>; title?: string };
 
 // Browser history owns the sub-screen, so Back works and the home feed
@@ -56,7 +58,7 @@ export function useSubview() {
   };
 }
 
-type Card = (g: Game, dated?: boolean) => React.ReactNode;
+type Card = (g: Game, dated?: boolean, note?: string) => React.ReactNode;
 
 function useServerPages<T extends { games: Game[]; hasMore: boolean }>(
   url: (page: number) => string | null,
@@ -465,6 +467,49 @@ export function CatalogBrowser({
         dated={f.sort === "newest" || f.sort === "anticipated"}
         empty="Bu filtrelerle eşleşen oyun bulunamadı. Bir filtreyi kaldırmayı dene."
       />
+    </section>
+  );
+}
+
+// A personal shelf in full. Its picks were ranked in this browser, so the
+// pages come from memory, not the server.
+export function PersonalPage({
+  shelf,
+  title,
+  card,
+  onBack,
+}: {
+  shelf?: PersonalShelf;
+  title: string;
+  card: Card;
+  onBack: () => void;
+}) {
+  const [shown, setShown] = useState(20);
+  const picks = shelf?.picks ?? [];
+  return (
+    <section className="subview" aria-labelledby="subview-title">
+      <Header
+        title={shelf?.title ?? title}
+        description={shelf?.description}
+        onBack={onBack}
+      />
+      {picks.length > 0 ? (
+        <div className="discover-grid">
+          {picks.slice(0, shown).map((x) => card(x.game, false, x.reason))}
+        </div>
+      ) : (
+        <p className="subview-status" role="status">
+          Bu raf için arşivinde henüz yeterli işaret yok.
+        </p>
+      )}
+      {picks.length > shown && (
+        <button
+          className="button glass subview-more"
+          onClick={() => setShown((n) => n + 20)}
+        >
+          Daha fazla göster
+        </button>
+      )}
     </section>
   );
 }

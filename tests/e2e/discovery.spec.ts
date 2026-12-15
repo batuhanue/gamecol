@@ -244,3 +244,68 @@ test("a shelf continues on its own page and the catalogue browses without typing
     page.getByRole("heading", { name: "Kataloğu keşfet" }),
   ).toBeVisible();
 });
+test("personal shelves come from the archive in the browser and explain themselves", async ({
+  page,
+}) => {
+  const { newEntry, emptyLibrary } = await import("../../src/lib/model");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const liked = catalog.slice(0, 4).map((g) => ({
+    ...newEntry(g, "completed"),
+    rating: 9,
+    review: "Bu metin hiçbir yere gitmemeli",
+  }));
+  const candidates = catalog.slice(4).map((g, i) => ({
+    ...g,
+    id: "igdb-" + (5000 + i),
+    igdbId: 5000 + i,
+    title: "Aday " + i,
+    genres: catalog[0].genres,
+  }));
+  await page.route("**/api/auth", (r) =>
+    r.fulfill({ json: { authenticated: true, identity: "owner", igdb: true } }),
+  );
+  await page.route("**/api/library", (r) =>
+    r.fulfill({
+      json: { version: 1, data: { ...emptyLibrary(), entries: liked } },
+    }),
+  );
+  await mockFeed(page, { trending: catalog.slice(4, 10) });
+  const bodies: string[] = [];
+  await page.route("**/api/discover/personal", (r) => {
+    bodies.push(r.request().postData() ?? "");
+    r.fulfill({
+      json: {
+        version: 2,
+        pools: {
+          forYou: candidates,
+          series: [],
+          platforms: [],
+          unexplored: [],
+          fit: [],
+        },
+      },
+    });
+  });
+  await page.route("**/api/artwork?*", (r) => r.fulfill({ json: { art: {} } }));
+  await page.goto("/");
+  const rail = page.getByRole("region", { name: "Sana özel" });
+  await expect(rail).toBeVisible();
+  await expect(rail.locator(".card-caption p").first()).toHaveText(
+    / gibi$|türden|puanlı/,
+  );
+  expect(bodies.length).toBeGreaterThan(0);
+  expect(bodies.join("")).not.toContain("Bu metin");
+  expect(Object.keys(JSON.parse(bodies[0])).sort()).toEqual([
+    "genres",
+    "liked",
+    "physical",
+    "platforms",
+    "similar",
+    "themes",
+  ]);
+  await rail.getByRole("button", { name: "Tümünü gör" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Sana özel" }),
+  ).toBeVisible();
+  await expect(page.getByText("İnceleme metinlerin kullanılmaz")).toBeVisible();
+});

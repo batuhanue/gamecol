@@ -52,14 +52,11 @@ export function homePlan(now = new Date()) {
   const first: HomeSlot[] = [
     { id: "trending" },
     { id: "recent" },
-    { id: "this-week" },
     { id: "anticipated" },
   ];
   const second: HomeSlot[] = [
     { id: weekly, eyebrow: "Haftanın seçkisi" },
-    { id: "critics" },
     { id: "hidden-gems" },
-    { id: "players" },
     { id: era, eyebrow: "Dönem seçkisi" },
     { id: "events" },
   ];
@@ -72,14 +69,12 @@ export const homeOrder = [
   "@personal",
   "@catalog",
   "recent",
-  "this-week",
   "@weekly",
   "anticipated",
-  "critics",
   "hidden-gems",
-  "players",
-  "@era",
+  // One slot: an active event wins over the era pick.
   "events",
+  "@era",
 ];
 export type HomeShelf = ShelfView & {
   eyebrow?: string;
@@ -103,5 +98,10 @@ export function composeHome(
       ...v,
       repeat: v.id === "trending" ? ("allow" as const) : ("limit" as const),
     }));
-  return limitRepeats(shown, 2, 6);
+  const events = shown.some((v) => v.id === "events");
+  return limitRepeats(
+    shown.filter((v) => !(events && v.eyebrow === "Dönem seçkisi")),
+    2,
+    6,
+  );
 }

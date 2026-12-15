@@ -4,8 +4,9 @@
 import { z } from "zod";
 import type { Game } from "../model";
 import { ServiceError } from "../service-errors";
-import { Taxonomy, readTaxonomy, taxonomyQuery } from "./taxonomy";
-import { catalogPlan, Filter, bayes, writeFilter } from "./query";
+import { Taxonomy, readTaxonomy, taxonomyQuery, idsByName } from "./taxonomy";
+import { catalogPlan, Filter, bayes, writeFilter, eligibility } from "./query";
+import type { Seed } from "./recommend";
 import { Shelf, ShelfPlan, shelves, shelfById, Rank } from "./shelves";
 import { canonical, spread } from "./quality";
 
@@ -429,8 +430,91 @@ export function createEngine(deps: Deps) {
     return list.map((s) => out.get(s.id)!);
   }
 
+  // Candidate pools for personal shelves. Only the public seed arrives
+  // here; nothing is cached across requests or written to the shared store.
+  async function personal(seed: Seed) {
+    const t = await taxonomy();
+    const n = now();
+    const main = eligibility("main", t) + " & cover != null";
+    const light = deps.profiles.light;
+    const list = (v: number[]) => v.join(",");
+    let series: number[] = [];
+    if (seed.liked.length) {
+      const rows = z
+        .array(z.object({ collections: z.array(z.number()).optional() }))
+        .safeParse(
+          await deps.post(
+            "games",
+            `fields collections; where id = (${list(seed.liked)}); limit ${seed.liked.length};`,
+          ),
+        );
+      series = [
+        ...new Set(
+          rows.success ? rows.data.flatMap((r) => r.collections ?? []) : [],
+        ),
+      ].slice(0, 20);
+    }
+    const genres = idsByName(t, "genres", seed.genres);
+    const themes = idsByName(t, "themes", seed.themes);
+    const q: string[] = [];
+    const add = (name: string, where: string, sort: string, limit: number) =>
+      q.push(
+        `query games "${name}" { fields ${light}; where ${main} & ${where}; sort ${sort}; limit ${limit}; };`,
+      );
+    const near = [
+      seed.similar.length ? `id = (${list(seed.similar)})` : "",
+      genres.length ? `genres = (${list(genres)})` : "",
+      themes.length ? `themes = (${list(themes)})` : "",
+    ].filter(Boolean);
+    if (near.length)
+      add(
+        "forYou",
+        `(${near.join(" | ")}) & total_rating_count >= 15 & first_release_date <= ${n}`,
+        "total_rating_count desc",
+        300,
+      );
+    if (series.length)
+      add(
+        "series",
+        `collections = (${list(series)})`,
+        "first_release_date asc",
+        120,
+      );
+    if (seed.platforms.length)
+      add(
+        "platforms",
+        `platforms = (${list(seed.platforms)}) & total_rating_count >= 60`,
+        "total_rating_count desc",
+        200,
+      );
+    if (genres.length)
+      add(
+        "unexplored",
+        `genres != (${list(genres)}) & total_rating >= 80 & total_rating_count >= 150`,
+        "total_rating_count desc",
+        120,
+      );
+    if (seed.physical.length)
+      add(
+        "fit",
+        `platforms = (${list(seed.physical)}) & first_release_date < ${n - 2 * 365 * 86400} & total_rating >= 75 & total_rating_count >= 30`,
+        "total_rating_count desc",
+        150,
+      );
+    const got = q.length ? await multi(q) : new Map<string, unknown[]>();
+    const pool = (k: string) => deps.map(got.get(k) ?? []);
+    return {
+      forYou: pool("forYou"),
+      series: pool("series"),
+      platforms: pool("platforms"),
+      unexplored: pool("unexplored"),
+      fit: pool("fit"),
+    };
+  }
+
   return {
     taxonomy,
+    personal,
     // A tier, or an explicit list of registry ids (the home composition).
     async feed(tier: 1 | 2 | 3, ids?: string[]): Promise<Feed> {
       const list = ids

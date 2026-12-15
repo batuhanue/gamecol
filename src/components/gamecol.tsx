@@ -46,6 +46,14 @@ import {
 } from "@/lib/model";
 import type { Feed } from "@/lib/discover/engine";
 import {
+  tasteProfile,
+  coldStart,
+  seedOf,
+  personalShelves,
+  type Pools,
+  type PersonalShelf,
+} from "@/lib/discover/recommend";
+import {
   homePlan,
   homeOrder,
   composeHome,
@@ -60,6 +68,7 @@ import {
   useSubview,
   ShelfPage,
   CatalogBrowser,
+  PersonalPage,
   type Subview,
 } from "./discovery-view";
 import GameDetail from "./game-detail";
@@ -149,9 +158,12 @@ function Cover({
   onAdd,
   date = false,
   rank,
+  note,
 }: {
   date?: boolean;
   rank?: number;
+  // A short, truthful reason ("Ori gibi") shown instead of a date.
+  note?: string;
   game: Game;
   entry?: Entry;
   onOpen: (g: Game) => void;
@@ -173,7 +185,7 @@ function Cover({
             {rank && <span className="card-rank">{rank}</span>}
             {game.title}
           </h3>
-          {date && <p>{releaseText(game)}</p>}
+          {note ? <p>{note}</p> : date && <p>{releaseText(game)}</p>}
         </div>
         <button
           className={`quick-add ${entry ? "added" : ""}`}
@@ -270,6 +282,49 @@ function Rail({
         {children}
       </div>
     </section>
+  );
+}
+// "Sana özel" leads; the other personal shelves are one tap away.
+function PersonalShelves({
+  shelves,
+  card,
+  motion,
+  open,
+}: {
+  shelves: PersonalShelf[];
+  card: (g: Game, dated?: boolean, note?: string) => React.ReactNode;
+  motion: boolean;
+  open: (s: Subview) => void;
+}) {
+  const lead = shelves[0];
+  if (!lead) return null;
+  return (
+    <>
+      <Rail
+        title={lead.title}
+        motion={motion}
+        onMore={() =>
+          open({ kind: "personal", id: lead.id, title: lead.title })
+        }
+      >
+        {lead.picks.slice(0, 16).map((x) => card(x.game, false, x.reason))}
+      </Rail>
+      {shelves.length > 1 && (
+        <nav className="catalog-entries" aria-label="Kişisel raflar">
+          {shelves.slice(1).map((s) => (
+            <button
+              key={s.id}
+              className="chip"
+              onClick={() =>
+                open({ kind: "personal", id: s.id, title: s.title })
+              }
+            >
+              {s.title}
+            </button>
+          ))}
+        </nav>
+      )}
+    </>
   );
 }
 // Ways into the full catalogue without typing. Filters are IGDB IDs.
@@ -568,7 +623,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   }, [live, refresh]);
   const discoveryGames = catalog;
   const subview = useSubview();
-  const card = (g: Game, dated?: boolean) => (
+  const card = (g: Game, dated?: boolean, note?: string) => (
     <Cover
       key={g.id}
       game={g}
@@ -576,6 +631,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       onOpen={openGame}
       onAdd={add}
       date={dated}
+      note={note}
     />
   );
   const features = useMemo(() => {
@@ -609,6 +665,45 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   const entries = useMemo(
     () => new Map(library.entries.map((e) => [e.game.id, e])),
     [library.entries],
+  );
+  // Personal discovery: the profile is built here, in the browser. Only
+  // catalogue IDs and genre/theme names go to the server (seedOf).
+  const profile = useMemo(
+    () => (live ? tasteProfile(library) : null),
+    [live, library],
+  );
+  const seedKey = useMemo(
+    () =>
+      profile && !coldStart(profile) ? JSON.stringify(seedOf(profile)) : "",
+    [profile],
+  );
+  const [pools, setPools] = useState<Pools>();
+  useEffect(() => {
+    if (!seedKey) return setPools(undefined);
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const r = await fetch("/api/discover/personal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: seedKey,
+          signal: ctrl.signal,
+          cache: "no-store",
+        });
+        const b = await r.json();
+        if (r.ok && !ctrl.signal.aborted) setPools(b.pools);
+      } catch {
+        // Personal shelves stay hidden; the public feed is unaffected.
+      }
+    }, 800);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [seedKey]);
+  const personal = useMemo(
+    () => (profile && pools ? personalShelves(profile, pools) : []),
+    [profile, pools],
   );
   const shelves = useMemo(() => {
     if (!feed) return [];
@@ -925,7 +1020,18 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       >
         {page === "discover" && subview.sub && (
           <div className="discovery-body subview-body">
-            {subview.sub.kind === "shelf" ? (
+            {subview.sub.kind === "personal" ? (
+              <PersonalPage
+                key={subview.sub.id}
+                shelf={personal.find(
+                  (x) =>
+                    subview.sub?.kind === "personal" && x.id === subview.sub.id,
+                )}
+                title={subview.sub.title}
+                card={card}
+                onBack={subview.back}
+              />
+            ) : subview.sub.kind === "shelf" ? (
               <ShelfPage
                 id={subview.sub.id}
                 title={subview.sub.title}
@@ -1188,7 +1294,15 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                         ))}
                       </Rail>
                       {v.id === "trending" && (
-                        <CatalogEntry open={subview.open} />
+                        <>
+                          <PersonalShelves
+                            shelves={personal}
+                            card={card}
+                            motion={appearance.motion}
+                            open={subview.open}
+                          />
+                          <CatalogEntry open={subview.open} />
+                        </>
                       )}
                     </Fragment>
                   ))}
