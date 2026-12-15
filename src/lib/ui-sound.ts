@@ -1,6 +1,10 @@
-// Ludex interface sounds. Short synthesized cues share the rhythm of the
-// motion tokens: no audio files, no network, nothing plays before a gesture.
-// Sound only supplements visible feedback; every action works in silence.
+// Ludex interface sounds. Each cue is the material of the surface it
+// answers: the optical dock rings like glass, content and sheets answer
+// like a game case, switches latch, awards ring like the crystal cup.
+// Synthesized on demand from struck modes and shaped noise, tuned to an
+// open set of fourths (D, E, G, A, C) instead of chime chords. Durations
+// share the motion tokens; nothing plays before a gesture and every
+// action works in silence.
 import { timing } from "./motion";
 
 export type Cue =
@@ -16,19 +20,25 @@ export type Cue =
   | "error"
   | "trophy";
 
-type Tone = {
+// A resonant partial or a pitched body. `to` glides the pitch (a drop
+// gives weight), `pan` offsets it inside the cue for doublet shimmer.
+export type Tone = {
   freq: number;
   to?: number;
   at?: number;
   attack?: number;
   decay: number;
   gain: number;
-  type?: OscillatorType;
+  pan?: number;
 };
-type Air = {
-  from: number;
-  to: number;
+// Shaped noise: contact clicks, latches, breath and felt.
+export type Grain = {
+  filter: BiquadFilterType;
+  freq: number;
+  to?: number;
+  q?: number;
   at?: number;
+  attack?: number;
   decay: number;
   gain: number;
 };
@@ -36,174 +46,293 @@ export type Recipe = {
   // A stronger cue in the same moment replaces a weaker one.
   priority: number;
   tones: Tone[];
-  air?: Air;
+  grains: Grain[];
+  // Loudness balance: frequent cues sit lowest, rare moments highest.
+  level: number;
   // Share of the cue sent to the short room.
   space: number;
-  // Random pitch spread so repeated ticks do not sound mechanical.
+  // Random spread so repeated grains never sound identical.
   jitter?: number;
 };
 
 const s = (ms: number) => ms / 1000;
-const note = {
-  C5: 523.25,
-  E5: 659.25,
-  G5: 783.99,
-  B5: 987.77,
-  C6: 1046.5,
-  D6: 1174.66,
-  G6: 1567.98,
-};
+const pitch = { D5: 587.33, G5: 783.99, A5: 880, C6: 1046.5, D6: 1174.66 };
+const E6 = 1318.51,
+  A6 = 1760,
+  D7 = 2349.32;
+// Free bar modes (glass and wood bars) and measured wine glass modes.
+const bar = [1, 2.756, 5.404];
+// The fourth glass mode lies above the soft top and is left out.
+const glass = [1, 2.32, 4.25];
+
+function strike(
+  freq: number,
+  ratios: number[],
+  gains: number[],
+  decays: number[],
+  at = 0,
+  attack = 0.001,
+): Tone[] {
+  return ratios.map((r, i) => ({
+    freq: freq * r,
+    at,
+    attack,
+    decay: decays[i],
+    gain: gains[i],
+  }));
+}
+// Real glass splits its fundamental into two close modes that beat
+// slowly; the pair is spread across the stereo field.
+function crystal(freq: number, at: number, level: number, beat: number) {
+  const body = strike(
+    freq,
+    glass.slice(1),
+    [0.04, 0.018].map((g) => g * level),
+    [0.35, 0.16],
+    at,
+  );
+  return [
+    { freq, at, attack: 0.001, decay: 0.9, gain: 0.07 * level, pan: -0.35 },
+    {
+      freq: freq + beat,
+      at,
+      attack: 0.001,
+      decay: 0.85,
+      gain: 0.07 * level,
+      pan: 0.35,
+    },
+    ...body,
+  ];
+}
+const click = (
+  freq: number,
+  gain: number,
+  at = 0,
+  decay = 0.006,
+  q = 1.6,
+): Grain => ({ filter: "bandpass", freq, q, at, attack: 0.0006, decay, gain });
+
+// Open fourths for the dock: every main section has its own pitch.
+export const sectionRatios = [1, 9 / 8, 4 / 3, 3 / 2, 16 / 9];
+export function sectionPitch(index: number) {
+  return sectionRatios[Math.max(0, index) % sectionRatios.length];
+}
 
 export const cues: Record<Cue, Recipe> = {
+  // A fingertip skimming glass.
   move: {
     priority: 0,
-    space: 0.06,
-    jitter: 0.012,
-    tones: [
-      { freq: 1760, attack: 0.002, decay: 0.032, gain: 0.16 },
-      { freq: 3520, attack: 0.001, decay: 0.012, gain: 0.035 },
-    ],
+    level: 1.8,
+    space: 0.04,
+    jitter: 0.05,
+    grains: [click(3400, 0.2, 0, 0.012, 3)],
+    tones: [{ freq: D7, attack: 0.001, decay: 0.02, gain: 0.03 }],
   },
+  // A dial detent; the slider value sets the pitch.
   tick: {
     priority: 0,
-    space: 0.03,
-    tones: [{ freq: 1320, attack: 0.001, decay: 0.022, gain: 0.12 }],
+    level: 1.4,
+    space: 0.02,
+    jitter: 0.02,
+    grains: [
+      {
+        filter: "highpass",
+        freq: 2400,
+        q: 0.7,
+        attack: 0.0005,
+        decay: 0.005,
+        gain: 0.16,
+      },
+    ],
+    tones: [{ freq: 1400, attack: 0.001, decay: 0.012, gain: 0.05 }],
   },
+  // A muted press on a game case: contact, inharmonic shell, small body.
   select: {
     priority: 1,
-    space: 0.08,
+    level: 1,
+    space: 0.06,
+    jitter: 0.015,
+    grains: [click(1900, 0.28, 0, 0.01, 1.4)],
     tones: [
-      { freq: 760, to: 600, attack: 0.003, decay: s(timing.press), gain: 0.2 },
-      { freq: 1520, attack: 0.002, decay: 0.026, gain: 0.035 },
+      ...strike(410, [1, 1.59, 2.82], [0.12, 0.07, 0.04], [0.05, 0.032, 0.018]),
+      { freq: 170, to: 120, attack: 0.002, decay: 0.035, gain: 0.08 },
     ],
   },
+  // The glass dock: a short slide, then a struck glass bar.
   navigate: {
     priority: 1,
+    level: 1.2,
     space: 0.14,
-    tones: [
-      { freq: 988, attack: 0.003, decay: 0.06, gain: 0.24, type: "triangle" },
+    grains: [
       {
-        freq: 1480,
-        at: 0.035,
-        attack: 0.004,
-        decay: s(timing.micro) - 0.035,
-        gain: 0.2,
+        filter: "bandpass",
+        freq: 1800,
+        to: 3600,
+        q: 1.2,
+        attack: 0.02,
+        decay: 0.05,
+        gain: 0.06,
       },
+      click(4200, 0.08, 0.025, 0.004, 2),
     ],
+    tones: strike(
+      pitch.D6,
+      bar,
+      [0.11, 0.03, 0.012],
+      [s(timing.micro) - 0.025, 0.045, 0.015],
+      0.025,
+    ),
   },
+  // A case lid lifts: latch, knock, then air.
   open: {
     priority: 2,
-    space: 0.24,
-    air: { from: 700, to: 2600, decay: s(timing.sheet) * 0.6, gain: 0.05 },
-    tones: [
+    level: 1.6,
+    space: 0.2,
+    grains: [
+      click(2300, 0.22, 0, 0.007),
+      click(1500, 0.16, 0.011, 0.01),
       {
-        freq: note.C5,
-        to: note.G5,
-        attack: 0.012,
-        decay: s(timing.sheet),
-        gain: 0.2,
-      },
-      {
-        freq: note.C6,
-        to: note.G6,
+        filter: "bandpass",
+        freq: 500,
+        to: 2400,
+        q: 0.8,
         at: 0.02,
-        attack: 0.01,
-        decay: s(timing.focus),
+        attack: 0.08,
+        decay: s(timing.sheet) * 0.6,
         gain: 0.045,
       },
     ],
+    tones: strike(220, [1, bar[1]], [0.09, 0.03], [0.08, 0.03], 0.011),
   },
+  // The lid settles: air falls and lands on a soft shut.
   close: {
     priority: 2,
-    space: 0.2,
-    air: { from: 2200, to: 600, decay: s(timing.focus), gain: 0.04 },
-    tones: [
+    level: 1.25,
+    space: 0.12,
+    grains: [
       {
-        freq: note.G5,
-        to: note.C5,
-        attack: 0.006,
-        decay: s(timing.focus),
-        gain: 0.17,
+        filter: "bandpass",
+        freq: 2000,
+        to: 500,
+        q: 0.8,
+        attack: 0.03,
+        decay: 0.13,
+        gain: 0.04,
       },
+      click(1200, 0.18, 0.12, 0.012, 1.3),
+    ],
+    tones: [
+      { freq: 150, to: 95, at: 0.12, attack: 0.002, decay: 0.06, gain: 0.12 },
     ],
   },
+  // A latch: brighter and higher when it opens.
   toggleOn: {
     priority: 1,
-    space: 0.1,
-    tones: [
-      { freq: note.C6, attack: 0.002, decay: 0.06, gain: 0.17 },
-      { freq: note.G6, at: 0.05, attack: 0.002, decay: 0.09, gain: 0.17 },
-    ],
+    level: 1.8,
+    space: 0.08,
+    grains: [click(2400, 0.2, 0, 0.006, 2), click(3600, 0.17, 0.022, 0.006, 2)],
+    tones: [{ freq: A6, at: 0.022, attack: 0.001, decay: 0.05, gain: 0.05 }],
   },
   toggleOff: {
     priority: 1,
-    space: 0.1,
+    level: 1.8,
+    space: 0.08,
+    grains: [
+      click(2200, 0.18, 0, 0.006, 2),
+      click(1300, 0.16, 0.022, 0.009, 2),
+    ],
     tones: [
-      { freq: note.G6, attack: 0.002, decay: 0.06, gain: 0.13 },
-      { freq: note.C6, at: 0.05, attack: 0.002, decay: 0.09, gain: 0.13 },
+      { freq: pitch.A5, at: 0.022, attack: 0.001, decay: 0.04, gain: 0.045 },
     ],
   },
+  // A disc seats with a click, then an open fourth blooms softly.
   confirm: {
     priority: 3,
-    space: 0.26,
+    level: 1,
+    space: 0.22,
+    grains: [click(2600, 0.2, 0, 0.008, 1.5), click(1700, 0.12, 0.012, 0.006)],
     tones: [
-      { freq: note.E5, attack: 0.004, decay: 0.2, gain: 0.18 },
-      {
-        freq: note.B5,
-        at: 0.075,
-        attack: 0.004,
-        decay: s(timing.shared),
-        gain: 0.18,
-      },
-      { freq: note.B5 * 2, at: 0.075, attack: 0.004, decay: 0.14, gain: 0.03 },
+      { freq: pitch.D5, at: 0.03, attack: 0.03, decay: 0.3, gain: 0.08 },
+      { freq: pitch.G5, at: 0.03, attack: 0.04, decay: 0.28, gain: 0.07 },
+      { freq: pitch.C6, at: 0.03, attack: 0.04, decay: 0.18, gain: 0.03 },
+      { freq: D7, at: 0.03, attack: 0.001, decay: 0.06, gain: 0.02 },
     ],
   },
+  // Two knocks on felt: a clear no without an alarm.
   error: {
     priority: 3,
-    space: 0.1,
-    tones: [
+    level: 1.2,
+    space: 0.08,
+    grains: [
       {
-        freq: 233.08,
-        attack: 0.004,
-        decay: 0.09,
-        gain: 0.24,
-        type: "triangle",
+        filter: "lowpass",
+        freq: 700,
+        q: 0.7,
+        attack: 0.001,
+        decay: 0.03,
+        gain: 0.3,
       },
       {
-        freq: 196,
+        filter: "lowpass",
+        freq: 560,
+        q: 0.7,
         at: 0.1,
-        attack: 0.004,
-        decay: 0.14,
-        gain: 0.24,
-        type: "triangle",
+        attack: 0.001,
+        decay: 0.035,
+        gain: 0.26,
       },
+    ],
+    tones: [
+      { freq: 150, to: 110, attack: 0.002, decay: 0.05, gain: 0.14 },
+      { freq: 480, attack: 0.001, decay: 0.03, gain: 0.06 },
+      { freq: 130, to: 95, at: 0.1, attack: 0.002, decay: 0.06, gain: 0.12 },
+      { freq: 400, at: 0.1, attack: 0.001, decay: 0.03, gain: 0.05 },
     ],
   },
+  // Two crystal cups touch a fourth apart and ring.
   trophy: {
     priority: 4,
-    space: 0.36,
-    air: { from: 3000, to: 6500, at: 0.2, decay: 0.6, gain: 0.018 },
-    tones: [
-      { freq: note.G5, attack: 0.005, decay: 0.5, gain: 0.21 },
-      { freq: note.B5, at: 0.07, attack: 0.005, decay: 0.55, gain: 0.2 },
-      { freq: note.D6, at: 0.14, attack: 0.005, decay: 0.6, gain: 0.18 },
+    level: 1,
+    space: 0.32,
+    grains: [
       {
-        freq: note.G6,
-        at: 0.21,
-        attack: 0.006,
-        decay: s(timing.award) - 0.21,
-        gain: 0.17,
+        filter: "highpass",
+        freq: 5000,
+        q: 0.7,
+        attack: 0.0005,
+        decay: 0.003,
+        gain: 0.1,
       },
-      { freq: note.G6 * 2, at: 0.21, attack: 0.004, decay: 0.3, gain: 0.028 },
+      {
+        filter: "highpass",
+        freq: 5000,
+        q: 0.7,
+        at: 0.12,
+        attack: 0.0005,
+        decay: 0.003,
+        gain: 0.09,
+      },
+      {
+        filter: "highpass",
+        freq: 6000,
+        q: 0.7,
+        at: 0.15,
+        attack: 0.2,
+        decay: 0.5,
+        gain: 0.01,
+      },
     ],
+    tones: [...crystal(E6, 0, 1, 2.2), ...crystal(A6, 0.12, 0.85, 2.8)],
   },
 };
 
 export function cueLength(cue: Cue) {
   const r = cues[cue];
-  const ends = r.tones.map((t) => (t.at ?? 0) + (t.attack ?? 0.004) + t.decay);
-  if (r.air) ends.push((r.air.at ?? 0) + r.air.decay);
-  return Math.max(...ends);
+  return Math.max(
+    ...[...r.tones, ...r.grains].map(
+      (t) => (t.at ?? 0) + (t.attack ?? 0.001) + t.decay,
+    ),
+  );
 }
 
 export type SoundPreference = { enabled: boolean; volume: number };
@@ -318,7 +447,7 @@ export function createCueGraph(
     roomLevel = ctx.createGain();
   bus.gain.value = 0;
   soften.type = "lowpass";
-  soften.frequency.value = 6500;
+  soften.frequency.value = 8000;
   soften.Q.value = 0.5;
   limit.threshold.value = -18;
   limit.knee.value = 12;
@@ -338,7 +467,7 @@ export function createCueGraph(
   roomLevel.gain.value = 0.5;
   send.connect(room).connect(roomTone).connect(roomLevel).connect(bus);
   bus.connect(soften).connect(limit).connect(destination);
-  return { ctx, bus, send, noise: noiseBuffer(ctx, 1, 1) };
+  return { ctx, bus, send, noise: noiseBuffer(ctx, 2, 1) };
 }
 
 export function scheduleCue(
@@ -351,7 +480,9 @@ export function scheduleCue(
     recipe = cues[cue],
     out = ctx.createGain(),
     roomSend = ctx.createGain(),
-    spread = recipe.jitter ? 1 + (Math.random() * 2 - 1) * recipe.jitter : 1;
+    canPan = typeof ctx.createStereoPanner === "function",
+    vary = () =>
+      recipe.jitter ? 1 + (Math.random() * 2 - 1) * recipe.jitter : 1;
   let tail: AudioScheduledSourceNode | null = null,
     end = 0;
   const track = (node: AudioScheduledSourceNode, stop: number) => {
@@ -360,52 +491,75 @@ export function scheduleCue(
       tail = node;
     }
   };
-  if (typeof ctx.createStereoPanner === "function") {
+  const place = (node: AudioNode, offset = 0) => {
+    if (!canPan || !offset) return node.connect(out);
+    const p = ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, offset));
+    return node.connect(p).connect(out);
+  };
+  const envelope = (
+    amp: GainNode,
+    start: number,
+    attack: number,
+    decay: number,
+    gain: number,
+  ) => {
+    // Silent and settled before the start, not at the node defaults.
+    amp.gain.value = 0;
+    amp.gain.setValueAtTime(0, start);
+    amp.gain.linearRampToValueAtTime(gain, start + attack);
+    amp.gain.setTargetAtTime(0, start + attack, decay / 6);
+  };
+  if (canPan) {
     const panner = ctx.createStereoPanner();
     panner.pan.value = Math.max(-1, Math.min(1, pan));
     out.connect(panner).connect(graph.bus);
   } else out.connect(graph.bus);
+  out.gain.value = recipe.level;
   roomSend.gain.value = recipe.space;
   out.connect(roomSend).connect(graph.send);
+  const spread = vary();
   for (const tone of recipe.tones) {
     const start = when + (tone.at ?? 0),
-      attack = tone.attack ?? 0.004,
+      attack = tone.attack ?? 0.001,
       stop = start + attack + tone.decay + 0.03,
       osc = ctx.createOscillator(),
       amp = ctx.createGain(),
       f = tone.freq * pitch * spread;
-    osc.type = tone.type ?? "sine";
+    osc.frequency.value = f;
     osc.frequency.setValueAtTime(f, start);
     if (tone.to)
       osc.frequency.exponentialRampToValueAtTime(
         tone.to * pitch * spread,
         start + attack + tone.decay * 0.7,
       );
-    amp.gain.setValueAtTime(0, start);
-    amp.gain.linearRampToValueAtTime(tone.gain, start + attack);
-    amp.gain.setTargetAtTime(0, start + attack, tone.decay / 6);
-    osc.connect(amp).connect(out);
+    envelope(amp, start, attack, tone.decay, tone.gain);
+    place(osc.connect(amp), tone.pan);
     osc.start(start);
     osc.stop(stop);
     track(osc, stop);
   }
-  if (recipe.air) {
-    const air = recipe.air,
-      start = when + (air.at ?? 0),
-      stop = start + air.decay + 0.03,
+  for (const grain of recipe.grains) {
+    const start = when + (grain.at ?? 0),
+      attack = grain.attack ?? 0.001,
+      stop = start + attack + grain.decay + 0.03,
       src = ctx.createBufferSource(),
-      band = ctx.createBiquadFilter(),
-      amp = ctx.createGain();
+      shape = ctx.createBiquadFilter(),
+      amp = ctx.createGain(),
+      f = grain.freq * pitch * vary();
     src.buffer = graph.noise;
-    band.type = "bandpass";
-    band.Q.value = 0.9;
-    band.frequency.setValueAtTime(air.from, start);
-    band.frequency.exponentialRampToValueAtTime(air.to, start + air.decay);
-    amp.gain.setValueAtTime(0, start);
-    amp.gain.linearRampToValueAtTime(air.gain, start + air.decay * 0.35);
-    amp.gain.setTargetAtTime(0, start + air.decay * 0.35, air.decay / 6);
-    src.connect(band).connect(amp).connect(out);
-    src.start(start, Math.random() * 0.2);
+    shape.type = grain.filter;
+    shape.Q.value = grain.q ?? 1;
+    shape.frequency.value = f;
+    shape.frequency.setValueAtTime(f, start);
+    if (grain.to)
+      shape.frequency.exponentialRampToValueAtTime(
+        grain.to * pitch,
+        start + attack + grain.decay,
+      );
+    envelope(amp, start, attack, grain.decay, grain.gain);
+    src.connect(shape).connect(amp).connect(out);
+    src.start(start, Math.random() * 0.5);
     src.stop(stop);
     track(src, stop);
   }

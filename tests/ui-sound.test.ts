@@ -12,6 +12,8 @@ import {
   level,
   readSoundPreference,
   repeat,
+  sectionPitch,
+  sectionRatios,
   strongest,
 } from "../src/lib/ui-sound";
 
@@ -22,15 +24,36 @@ test("cues stay short, soft and within the motion rhythm", () => {
   ][]) {
     assert.ok(cueLength(name) <= timing.award / 1000 + 0.01, name);
     assert.ok(recipe.space >= 0 && recipe.space < 0.5, name);
+    assert.ok(recipe.level > 0 && recipe.level <= 2, name);
+    // Every cue is struck and shaped, never a bare oscillator.
+    assert.ok(recipe.tones.length > 0 && recipe.grains.length > 0, name);
     for (const tone of recipe.tones) {
-      assert.ok(tone.gain > 0 && tone.gain <= 0.25, name);
-      assert.ok(tone.freq >= 150 && tone.freq <= 4000, name);
+      assert.ok(tone.gain > 0 && tone.gain * recipe.level <= 0.25, name);
+      assert.ok(tone.freq >= 80 && tone.freq <= 8000, name);
+      assert.ok(!tone.to || tone.to < tone.freq, name + " only drops");
+    }
+    for (const grain of recipe.grains) {
+      assert.ok(grain.gain > 0 && grain.gain * recipe.level <= 0.4, name);
+      assert.ok(grain.freq >= 200 && grain.freq <= 7000, name);
     }
   }
   // Frequent cues are the shortest.
   assert.ok(cueLength("move") < cueLength("select"));
   assert.ok(cueLength("select") <= timing.press / 1000 + 0.01);
   assert.ok(cueLength("open") <= timing.sheet / 1000 + 0.02);
+  assert.ok(cueLength("close") <= timing.focus / 1000);
+});
+
+test("main sections ring on distinct steps of one scale", () => {
+  const steps = [0, 1, 2, 3].map(sectionPitch);
+  assert.equal(new Set(steps).size, 4);
+  assert.deepEqual(
+    steps,
+    [...steps].sort((a, b) => a - b),
+  );
+  assert.equal(sectionPitch(-1), 1);
+  assert.equal(sectionPitch(sectionRatios.length), 1);
+  assert.ok(steps.every((r) => r >= 1 && r < 2));
 });
 
 test("cue priority follows importance", () => {

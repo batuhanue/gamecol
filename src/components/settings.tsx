@@ -145,7 +145,7 @@ export default function Settings({
             <div className="setting-row">
               <div>
                 <strong>Arayüz sesleri</strong>
-                <p>Gezinirken ve seçim yaparken kısa, yumuşak tonlar.</p>
+                <p>Gezinirken ve seçim yaparken kısa, yumuşak dokunuşlar.</p>
               </div>
               <button
                 className={`switch ${sound.enabled ? "on" : ""}`}
