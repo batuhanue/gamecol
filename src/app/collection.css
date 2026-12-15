@@ -189,7 +189,7 @@
 .vault-progress {
   position: absolute;
   inset: auto 8px 8px;
-  height: 4px;
+  height: 2px;
   border-radius: 4px;
   background: #0008;
   overflow: hidden;

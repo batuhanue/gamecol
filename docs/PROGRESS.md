@@ -180,3 +180,7 @@ feature/ludex-revision-1-1 • Önceki f1f4a85. Neon ana dal anlık yedeği lude
 ### A Simplify discovery posters and preserve source proportions · 15 Aralık 2026
 
 Keşfet rafı 3/4 çerçeve içinde kırpmasız kapak, başlık ve tek hızlı işlem kullanır. Tarih yalnız ilgili rafta. Typecheck geçti. Karşılaştırma tabanı bca1b00.
+
+### B Confine atmosphere to the feature and remove hover repaint · 15 Aralık 2026
+
+Raf gezinmesi arka plan indirmiyor. Galeri nötr, ilerleme çizgisi ince. Typecheck geçti.

@@ -77,16 +77,22 @@ svg {
   pointer-events: none;
 }
 .ambient-base {
-  background:
-    radial-gradient(ellipse at 3% 40%, #244c55 0, transparent 55%),
-    radial-gradient(ellipse at 94% 55%, #33365b 0, transparent 55%), #121822;
+  background: var(--canvas);
 }
 .ambient-art {
+  position: absolute;
+  bottom: auto;
+  height: clamp(332px, 52svh, 600px);
+  mask-image: linear-gradient(black 50%, transparent);
   background-size: cover;
   background-position: center;
   opacity: var(--scene-art);
 }
 .ambient-shade {
+  position: absolute;
+  bottom: auto;
+  height: clamp(332px, 52svh, 600px);
+  mask-image: linear-gradient(black 50%, transparent);
   z-index: -2;
   background: var(--scene-veil);
 }
