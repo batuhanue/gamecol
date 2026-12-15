@@ -14,6 +14,7 @@ import {
   guard,
   level,
   maxTravel,
+  outputDelay,
   readSoundPreference,
   repeat,
   restTravel,
@@ -302,4 +303,43 @@ test("one gesture, one voice: equal cues settle the ringing one", () => {
   // Old voices are forgotten once they are silent and out of the window.
   scheduleCue(graph, "move", {}, 9);
   assert.equal(graph.voices.length, 1);
+});
+
+test("a landing is heard when it is seen, not one output latency later", () => {
+  const strikeAt = (latency: {
+    outputLatency?: number;
+    baseLatency?: number;
+  }) => {
+    const { ctx, started } = fakeContext();
+    Object.assign(ctx, latency);
+    scheduleCue(
+      createCueGraph(ctx, {} as AudioNode),
+      "navigate",
+      { travel: 0.165 },
+      1,
+    );
+    return started.filter((s) => s.kind === "tone").map((s) => s.at);
+  };
+  // Without a reported latency the strike is where the lens lands.
+  assert.ok(strikeAt({}).every((at) => Math.abs(at - 1.165) < 1e-9));
+  // With one, it leaves that much earlier so it reaches the ear on time.
+  assert.ok(
+    strikeAt({ outputLatency: 0.032, baseLatency: 0.01 }).every(
+      (at) => Math.abs(at - 1.123) < 1e-9,
+    ),
+  );
+  // A long latency (a wireless headset) never moves it before the press.
+  assert.ok(
+    strikeAt({ outputLatency: 0.25 }).every((at) => Math.abs(at - 1) < 1e-9),
+  );
+  // Cues without a moving surface keep their own timing.
+  const { ctx, started } = fakeContext();
+  Object.assign(ctx, { outputLatency: 0.05 });
+  scheduleCue(createCueGraph(ctx, {} as AudioNode), "navigate", {}, 1);
+  assert.ok(
+    started
+      .filter((s) => s.kind === "tone")
+      .every((s) => Math.abs(s.at - (1 + restTravel)) < 1e-9),
+  );
+  assert.equal(outputDelay({} as BaseAudioContext), 0);
 });

@@ -25,6 +25,10 @@ const travelKeys = new Set([
   "PageDown",
 ]);
 
+// A travel key moves focus within the same task or the next frame; a focus
+// change later than this was made by something else.
+const travelWindow = 200;
+
 // Cues lean gently toward the control's side of the screen.
 function panOf(el: Element) {
   const r = el.getBoundingClientRect();
@@ -44,14 +48,18 @@ export function useUiSound() {
     const initial = readSoundPreference(stored);
     setState(initial);
     configureUiSound(initial);
-    let keyboard = false;
+    // Focus moved by the person's own travel key is a contact and ticks.
+    // Focus moved by code (a dialog returning focus, a picker opening its
+    // search) is not, even when the last key pressed was an arrow, so the
+    // key only counts for the moment it is pressed.
+    let travelAt = -Infinity;
     const unlock = () => unlockUiSound();
     const onKey = (e: KeyboardEvent) => {
-      keyboard = travelKeys.has(e.key);
+      travelAt = travelKeys.has(e.key) ? performance.now() : -Infinity;
       if (e.key !== "Escape") unlock();
     };
     const onPointer = () => {
-      keyboard = false;
+      travelAt = -Infinity;
       unlock();
     };
     const onClick = (e: MouseEvent) => {
@@ -72,7 +80,8 @@ export function useUiSound() {
       if (cue) playUiSound(cue, { pan: panOf(el) });
     };
     const onFocus = (e: FocusEvent) => {
-      if (!keyboard || !(e.target instanceof Element)) return;
+      if (performance.now() - travelAt > travelWindow) return;
+      if (!(e.target instanceof Element)) return;
       if (e.target === document.body) return;
       playUiSound("move", { pan: panOf(e.target) });
     };

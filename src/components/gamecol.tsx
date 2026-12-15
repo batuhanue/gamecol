@@ -334,7 +334,13 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     if (store.syncState === "saved") {
       awaitingCloud.current = false;
       playUiSound("confirm");
-    } else if (store.syncState === "failed" || store.syncState === "conflict")
+    } else if (
+      store.syncState === "failed" ||
+      store.syncState === "conflict" ||
+      store.syncState === "offline"
+    )
+      // A save that resumes later, without the person's action, reports in
+      // the status line instead of ringing out of context.
       awaitingCloud.current = false;
   }, [store.syncState]);
   useEffect(() => {
