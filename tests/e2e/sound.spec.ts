@@ -156,12 +156,13 @@ test("a cloud draft stays silent until the server verifies it", async ({
   const sheet = page.locator("dialog.detail-sheet");
   await sheet.getByRole("button", { name: "Favori" }).click();
   await sheet.getByRole("button", { name: "Değişiklikleri kaydet" }).click();
-  await expect(sheet.getByText("Yerel taslak")).toBeVisible();
+  const slot = sheet.locator(".detail-collection-button");
+  await expect(slot).toHaveAccessibleName("Yerel taslak");
   // The draft is local only: the press answers, the success bloom waits.
   await page.waitForTimeout(1500);
   expect(await struck(page, confirmTone)).toHaveLength(0);
   release();
-  await expect(sheet.getByText("Buluta kaydedildi")).toBeVisible();
+  await expect(slot).toHaveAccessibleName("Buluta kaydedildi");
   await expect
     .poll(async () => (await struck(page, confirmTone)).length)
     .toBe(1);

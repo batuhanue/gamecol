@@ -27,7 +27,14 @@ test("collection edits persist, ranking moves, awards are custom", async ({
     .selectOption("present");
   await page.getByRole("button", { name: "Kopyayı kaydet" }).click();
   await expect(page.locator(".inventory-row")).toContainText("PC · Fiziksel");
-  await page.getByRole("button", { name: "Değişiklikleri kaydet" }).click();
+  // The copy saved the whole draft: the slot reports it instead of offering
+  // a second, empty save.
+  const slot = page.locator(".detail-collection-button");
+  await expect(slot).toHaveAccessibleName("Kaydedildi");
+  await expect(slot).toHaveAttribute("aria-disabled", "true");
+  await expect(
+    page.getByRole("button", { name: "Değişiklikleri kaydet" }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Kapat", exact: true }).click();
   await page.reload();
   await page

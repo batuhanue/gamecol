@@ -34,13 +34,17 @@ img {
   display: block;
   max-width: 100%;
 }
+/* One ring: focus colour, 2 px, a 2 px gap. Controls inside a clipping
+   track draw it inset instead. */
 button:focus-visible,
 a:focus-visible,
 select:focus-visible,
 input:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+[role="tabpanel"]:focus-visible,
+[role="option"]:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 5px;
+  outline-offset: 2px;
 }
 h1,
 h2,
@@ -304,8 +308,8 @@ svg {
   top: 17px;
   z-index: 5;
   background-color: #10202a66;
-  width: 36px;
-  height: 36px;
+  width: var(--hit);
+  height: var(--hit);
 }
 .settings-content {
   padding: 40px;
@@ -440,8 +444,9 @@ svg {
 .setting-row p,
 .setting-row label > span {
   font-size: var(--caption);
-  color: #9fb6be;
+  color: var(--muted);
   margin-top: 6px;
+  font-variant-numeric: tabular-nums;
 }
 .setting-row label {
   display: grid;
@@ -625,7 +630,7 @@ textarea {
   border-radius: var(--r-control);
   background: var(--canvas);
   color: #edf3f0;
-  outline-offset: 3px;
+  outline-offset: 2px;
   min-height: 44px;
 }
 input::placeholder,
@@ -667,7 +672,8 @@ input[type="range"] {
   justify-content: space-between;
 }
 .rating-field strong {
-  color: #d2eacb;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 .rating-field .text-button {
   font-size: var(--caption);
@@ -1064,8 +1070,6 @@ input[type="range"] {
     font-size: var(--caption);
   }
   .close-button {
-    width: 33px;
-    height: 33px;
     right: 13px;
     top: 13px;
   }
@@ -1871,10 +1875,6 @@ input[type="range"] {
 
 /* Fluid UI integration. Layout and visual material remain independent of the user's data. */
 
-.reduce-motion .button:active,
-.reduce-motion .icon-button:active {
-  transform: none;
-}
 .play-history {
   display: grid;
   gap: 14px;

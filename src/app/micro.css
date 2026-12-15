@@ -17,6 +17,10 @@
   align-items: center;
   gap: var(--s-sm);
 }
+/* Full-width actions give less under the finger than compact ones. */
+.micro-stack > .button {
+  --press-scale: 0.985;
+}
 .micro-stack header {
   padding-right: 44px;
   overflow-wrap: anywhere;
@@ -128,13 +132,22 @@
   min-height: var(--hit);
   overflow-wrap: anywhere;
 }
+/* A fixed lead column: rows with a cover and rows with only an icon start
+   their text on the same line. The disclosure chevron is secondary. */
 .inventory-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s-sm);
   background: var(--surface);
   border: 1px solid var(--divider);
+}
+.inventory-row > svg:first-child {
+  justify-self: center;
+  color: var(--muted);
+}
+.inventory-row > svg:last-child {
+  color: var(--muted);
 }
 .inventory-row img {
   width: 56px;

@@ -5,7 +5,9 @@ import "./reference.css";
 import "./composition.css";
 import "./collection.css";
 import "./micro.css";
-import { timing } from "@/lib/motion";
+import { spring, springCurve, timing } from "@/lib/motion";
+const snappy = springCurve(spring.snappy),
+  sheet = springCurve(spring.sheet);
 export const metadata: Metadata = {
   title: "Ludex — Oyunlarının evi",
   description:
@@ -34,6 +36,11 @@ export default function RootLayout({
             "--micro": timing.micro + "ms",
             "--lift": timing.focus + "ms",
             "--sheet": timing.sheet + "ms",
+            // Springs CSS can run: press release, switch thumb, sheets.
+            "--ease-spring": snappy.easing,
+            "--spring": snappy.duration + "ms",
+            "--ease-sheet": sheet.easing,
+            "--sheet-spring": sheet.duration + "ms",
             "--scene-duration": timing.atmosphere + "ms",
             "--reveal": timing.award + "ms",
           } as React.CSSProperties

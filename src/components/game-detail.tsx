@@ -12,7 +12,6 @@ import {
   Star,
   Trash2,
   Play,
-  ChevronDown,
   Ellipsis,
   Trophy,
   CalendarDays,
@@ -134,6 +133,14 @@ export default function GameDetail({
     setChanged(true);
     setSaved(false);
   };
+  const inCollection = !!entry && !archived,
+    settledLabel = saved
+      ? cloud
+        ? syncState === "saved"
+          ? "Buluta kaydedildi"
+          : "Yerel taslak"
+        : "Kaydedildi"
+      : "Koleksiyonumda";
   const save = () => {
     const accepted = onSave({
       ...draft,
@@ -225,45 +232,44 @@ export default function GameDetail({
       </div>
       <div className="detail-content">
         <div className="detail-actions">
-          <button
-            className="button primary detail-collection-button"
-            aria-label={
-              entry && !archived
+          {/* One slot, one meaning at a time: an action while there is
+              something to do, a settled state when there is not. The same
+              button element stays, so focus never drops after a save. */}
+          {inCollection && !changed ? (
+            <button
+              className="button detail-collection-button"
+              aria-disabled="true"
+            >
+              {saved && cloud && syncState !== "saved" ? (
+                <Clock3 size={16} />
+              ) : (
+                <Check size={17} />
+              )}
+              {settledLabel}
+            </button>
+          ) : (
+            <button
+              className="button primary detail-collection-button"
+              onClick={() => (inCollection ? save() : setQuick(true))}
+            >
+              {inCollection ? <Save size={16} /> : <Plus size={17} />}
+              {inCollection
                 ? "Değişiklikleri kaydet"
                 : archived
                   ? "Koleksiyona geri ekle"
-                  : "Koleksiyonuma ekle"
-            }
-            onClick={() => (!entry || archived ? setQuick(true) : save())}
-          >
-            {saved ? (
-              <Check size={17} />
-            ) : entry && !archived ? (
-              <Save size={16} />
-            ) : (
-              <Plus size={17} />
-            )}
-            {saved
-              ? cloud
-                ? syncState === "saved"
-                  ? "Buluta kaydedildi"
-                  : "Yerel taslak"
-                : "Kaydedildi"
-              : archived
-                ? "Koleksiyona geri ekle"
-                : entry
-                  ? tab === "overview" && !changed
-                    ? "Koleksiyonumda"
-                    : "Değişiklikleri kaydet"
                   : "Koleksiyonuma ekle"}
-          </button>
+            </button>
+          )}
           <button
             className="icon-button glass"
             onClick={() => replaceTab("ownership")}
             aria-label="Kopyaları yönet"
           >
-            <ChevronDown size={18} />
+            <Disc3 size={18} />
           </button>
+          <span className="sr-only" role="status">
+            {saved ? settledLabel : ""}
+          </span>
         </div>
         {state !== "local" && state !== "ready" && (
           <div role="status" className="muted small">
