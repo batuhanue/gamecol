@@ -292,8 +292,8 @@
 /* A filter on the scroll container captures fixed descendants on mobile. */
 @media (max-width: 767px) {
   dialog.sheet:is(.detail-sheet, .ceremony-dialog) {
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     filter: none;
     transform: none;
     animation: none;
@@ -867,9 +867,12 @@ dialog.detail-sheet {
     justify-self: center;
   }
   .podium-world > .tab-line {
-    gap: var(--s-sm);
+    flex-wrap: wrap;
+    row-gap: 0;
+    column-gap: var(--s-xs);
   }
   .podium-world > .tab-line button {
+    flex: auto;
     font-size: var(--meta);
     padding: var(--s-2xs);
   }
@@ -906,6 +909,12 @@ dialog.detail-sheet {
   }
   .evaluation-game h3 {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 359px) {
+  .podium-world > .tab-line {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 }
 @media (max-width: 479px) {

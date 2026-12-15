@@ -278,7 +278,7 @@ dialog.sheet.ceremony-dialog {
   max-width: 100%;
 }
 .hero-selector button {
-  width: 30px;
+  width: var(--hit);
   min-height: var(--hit);
   padding: 0;
   display: grid;
@@ -293,7 +293,7 @@ dialog.sheet.ceremony-dialog {
 }
 .hero-selector button.selected span {
   background: white;
-  width: 20px;
+  transform: scaleX(3);
 }
 .discovery-body {
   position: relative;

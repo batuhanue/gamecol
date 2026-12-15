@@ -18,6 +18,7 @@ export function FluidNav({
   className,
   label,
   motion = true,
+  opaque = false,
   elasticity = 1,
 }: {
   active: string;
@@ -25,6 +26,7 @@ export function FluidNav({
   className: string;
   label: string;
   motion?: boolean;
+  opaque?: boolean;
   elasticity?: number;
 }) {
   const nav = useRef<HTMLElement>(null),
@@ -86,17 +88,17 @@ export function FluidNav({
         el.style.opacity = "0";
         return;
       }
-      const r = root.getBoundingClientRect(),
-        b = button.getBoundingClientRect();
+      // Keep the lens in the nav's layout coordinates. Client rectangles
+      // already include zoom and press transforms, so using them scales twice.
       const t = {
-        left: b.left - r.left - root.clientLeft + root.scrollLeft,
-        right: b.right - r.left - root.clientLeft + root.scrollLeft,
-        top: b.top - r.top - root.clientTop,
-        height: b.height,
+        left: button.offsetLeft,
+        right: button.offsetLeft + button.offsetWidth,
+        top: button.offsetTop,
+        height: button.offsetHeight,
       };
-      baseWidth = Math.max(1, b.width);
+      baseWidth = Math.max(1, button.offsetWidth);
       el.style.width = `${baseWidth}px`;
-      el.style.height = `${b.height}px`;
+      el.style.height = `${t.height}px`;
       target.current = t;
       paint();
       if (!axis.current || !motion || reduce.matches) {
@@ -133,9 +135,16 @@ export function FluidNav({
   }, [active, motion, elasticity]);
   return (
     <nav ref={nav} className={`${className} optical-nav`} aria-label={label}>
-      <OpticalSurface material={dockMaterial} />
+      <OpticalSurface
+        material={dockMaterial}
+        renderer={opaque ? "css" : "auto"}
+      />
       <span ref={indicator} className="fluid-indicator" aria-hidden="true">
-        <OpticalSurface material={indicatorMaterial} adaptive />
+        <OpticalSurface
+          material={indicatorMaterial}
+          renderer={opaque ? "css" : "auto"}
+          adaptive
+        />
       </span>
       {children}
     </nav>

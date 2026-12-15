@@ -123,6 +123,7 @@ export function OpticalSurface({
     contrast.addEventListener("change", update);
     return () => {
       disposed = true;
+      fe.removeAttribute("href");
       observer.disconnect();
       transparency.removeEventListener("change", update);
       contrast.removeEventListener("change", update);

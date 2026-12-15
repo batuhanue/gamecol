@@ -85,14 +85,7 @@
   outline-offset: -2px;
 }
 .vault-search.field {
-  flex-direction: row;
-  display: flex;
-  align-items: center;
-  gap: var(--s-xs);
-  min-width: 0;
   flex: 1;
-  background: var(--surface);
-  padding: 0 var(--s-sm);
 }
 .vault-search.field input {
   border: 0;
@@ -187,7 +180,7 @@
 .vault-rating:after {
   content: "";
   position: absolute;
-  inset: -7px -4px;
+  inset: -7px 0;
 }
 .vault-heart {
   left: var(--s-xs);
@@ -391,6 +384,17 @@
   }
 }
 @media (max-width: 359px) {
+  .vault-metrics {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .vault-metrics button:last-child span {
+    display: none;
+  }
+  .vault-metrics button:last-child svg {
+    display: block;
+    color: var(--gold);
+  }
   .vault-heading h1 {
     font-size: 1.4rem;
   }

@@ -467,10 +467,11 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     hoverTimer.current = setTimeout(() => setAmbient(game), 110);
   }
   function navigate(next: Page) {
+    clearTimeout(hoverTimer.current);
     setPage(next);
     setFilter("all");
     setSearchOpen(false);
-    history.pushState({}, "", `?view=${next}`);
+    if (next !== page) history.pushState({}, "", `?view=${next}`);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   const openGame = useCallback(
@@ -539,6 +540,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         label={label}
         active={active}
         motion={appearance.motion}
+        opaque={appearance.opaque}
       >
         {navigation.map(({ id, label: tabLabel, icon: Icon }) => (
           <button
@@ -603,6 +605,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       ? "Yakında"
       : "Yeni çıkanlar";
   function selectHero(game: Game) {
+    clearTimeout(hoverTimer.current);
     setHero(game);
     setAmbient(game);
   }
@@ -625,17 +628,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     return (
       <main className="sign-scene">
         <section>
-          <div className="brand">
-            <span className="brand-icon">
-              <span className="brand-quad">
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
-            </span>
-            Ludex
-          </div>
+          <h1 className="brand">Ludex</h1>
           {store.ready &&
             (store.google ? (
               <>
@@ -720,6 +713,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           label="Ana gezinme"
           active={navPage}
           motion={appearance.motion}
+          opaque={appearance.opaque}
         >
           {navigation.map(({ id, label }) => (
             <button
