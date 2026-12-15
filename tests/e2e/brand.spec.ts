@@ -2,7 +2,7 @@ import { test, expect, Page } from "@playwright/test";
 import { mapGame } from "../../src/lib/igdb-client";
 import { emptyLibrary, newEntry } from "../../src/lib/model";
 
-// A 3:1 transparent PNG stands in for an IGDB platform logo.
+// A 3:1 transparent PNG stands in for an IGDB per-model platform logo.
 const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAMAAAABCAYAAAAb4BS0AAAAD0lEQVR4nGP4//9/AwwDAEZOCniyIK52AAAAAElFTkSuQmCC",
   "base64",
@@ -13,7 +13,7 @@ async function brands(page: Page, images: "ok" | "fail") {
       json: {
         source: "igdb",
         platforms: {
-          6: { imageId: "plpc", width: 300, height: 100, alpha: true },
+          169: { imageId: "plxs", width: 300, height: 100, alpha: true },
         },
       },
     }),
@@ -33,52 +33,42 @@ async function openPicker(page: Page) {
   await qa.locator(".picker-trigger").click();
   return qa;
 }
-const box = (page: Page, name: string) =>
-  page.getByRole("option", { name }).locator(".brand-icon");
+const option = (page: Page, name: string) =>
+  page.locator(".picker-option").filter({ hasText: name });
 // Layout size, not the painted one: the popover scales in as it opens.
-const size = (l: ReturnType<typeof box>) =>
-  l.evaluate((e) => {
-    const img = e.querySelector("img");
-    return {
-      w: (e as HTMLElement).offsetWidth,
-      h: (e as HTMLElement).offsetHeight,
-      iw: img?.offsetWidth ?? 0,
-      ih: img?.offsetHeight ?? 0,
-    };
-  });
+const size = (l: ReturnType<typeof option>) =>
+  l.evaluate((e) => [
+    (e as HTMLElement).offsetWidth,
+    (e as HTMLElement).offsetHeight,
+  ]);
 
-test("platform rows carry their own identity in one optical box", async ({
-  page,
-}) => {
+test("a shown logo stands in for the platform name", async ({ page }) => {
   await brands(page, "ok");
   await openPicker(page);
-  const pc = box(page, "PC");
-  await expect(pc).toHaveAttribute("data-kind", "logo");
-  const img = pc.locator("img");
-  await expect(img).toHaveAttribute("src", /\/t_logo_med\/plpc\.png$/);
-  const s = await size(pc);
-  expect([s.w, s.h]).toEqual([44, 26]);
-  expect(s.iw).toBeLessThanOrEqual(s.w);
-  expect(s.ih).toBeLessThanOrEqual(s.h);
-  expect(Math.abs(s.iw / s.ih - 3)).toBeLessThan(0.15);
-  // A row without a logo keeps the column but adds nothing: its name speaks.
-  const series = box(page, "Xbox Series X|S");
-  await expect(series).toHaveAttribute("data-kind", "space");
-  await expect(series).toHaveText("");
-  // The name stays the accessible label; the identity is decoration.
-  await expect(pc).toHaveAttribute("aria-hidden", "true");
+  // IGDB's per-model logo, sized from metadata (3:1 at the functional level).
+  const series = option(page, "Xbox Series X|S").locator(".brand-icon");
+  await expect(series).toHaveAttribute("data-kind", "logo");
+  const img = series.locator("img");
+  await expect(img).toHaveAttribute("src", /\/t_logo_med\/plxs\.png$/);
+  const [w, h] = await size(img as never);
+  expect(Math.abs(w / h - 3)).toBeLessThan(0.15);
+  expect(h).toBeLessThanOrEqual(28);
+  // An exact model mark needs no fetch.
+  const pc = option(page, "PC").locator(".brand-icon");
+  await expect(pc).toHaveAttribute("data-kind", "glyph");
+  await expect(pc.locator("svg path")).toHaveCount(1);
+  // The name is not repeated on screen but stays the accessible label.
+  await expect(pc.locator(".sr-only")).toHaveText("PC");
+  await expect(page.getByRole("option", { name: "PC" })).toHaveCount(1);
+  await expect(pc).toHaveAttribute("title", "PC");
 });
 
-test("a logo that fails to load leaves the same box, empty", async ({
-  page,
-}) => {
+test("a logo that fails to load gives the name back", async ({ page }) => {
   await brands(page, "fail");
   await openPicker(page);
-  const pc = box(page, "PC");
-  await expect(pc).toHaveAttribute("data-kind", "space");
-  await expect(pc).toHaveText("");
-  const s = await size(pc);
-  expect([s.w, s.h]).toEqual([44, 26]);
+  const series = option(page, "Xbox Series X|S");
+  await expect(series.locator(".brand-icon")).toHaveCount(0);
+  await expect(series.getByText("Xbox Series X|S")).toBeVisible();
 });
 
 test("the registry is asked once, not per game", async ({ page }) => {
@@ -95,15 +85,16 @@ test("the registry is asked once, not per game", async ({ page }) => {
   expect(calls).toBeLessThanOrEqual(1);
 });
 
-test("without logos the picker and collection add no repeated marks", async ({
+test("without IGDB logos a model with no exact mark keeps its name", async ({
   page,
 }) => {
   await page.route("**/api/brands", (r) =>
     r.fulfill({ json: { source: "none", platforms: {} } }),
   );
   await openPicker(page);
-  await expect(page.locator(".picker-option").first()).toBeVisible();
-  await expect(page.locator(".picker-option .brand-icon")).toHaveCount(0);
+  const series = option(page, "Xbox Series X|S");
+  await expect(series.locator(".brand-icon")).toHaveCount(0);
+  await expect(series.getByText("Xbox Series X|S")).toBeVisible();
 });
 
 test("credits, release platforms and store links use catalogue identity", async ({
@@ -147,29 +138,29 @@ test("credits, release platforms and store links use catalogue identity", async 
   const facts = page.locator(".detail-sheet .catalog-facts");
   // Same words as before, now with identity beside them.
   await expect(facts.locator("dd").first()).toHaveText("PC · Xbox Series X|S");
-  await expect(
-    facts.locator("dd").first().locator('.brand-icon[data-kind="logo"]'),
-  ).toHaveCount(1);
+  await expect(facts.locator("dd").first().locator(".brand-icon")).toHaveCount(
+    2,
+  );
+  // A store is an app-style tile in its own colour; the tile is the link.
+  const tile = facts.locator(".store-tile");
+  await expect(tile).toHaveCount(1);
+  await expect(tile).toHaveAttribute("href", /store\.steampowered\.com/);
+  await expect(tile).toHaveAccessibleName("Steam");
+  expect(
+    await tile.evaluate((e) => [
+      (e as HTMLElement).offsetWidth,
+      (e as HTMLElement).offsetHeight,
+      getComputedStyle(e).backgroundColor,
+    ]),
+  ).toEqual([56, 56, "rgb(0, 0, 0)"]);
   await facts.locator("summary", { hasText: "Oyun künyesi" }).click();
   const credit = facts.locator(".brand-credit", { hasText: "Fixture Studio" });
   await expect(credit.first().locator("img")).toHaveAttribute(
     "src",
     /\/clfix\.png$/,
   );
-  // The shop link leads and is named, with its verified mono mark in the
-  // functional box; nothing is fetched for it.
-  const links = facts.locator("a[target=_blank]");
-  const named = links.filter({ hasText: "Steam" });
-  await expect(named).toHaveCount(1);
-  const icon = named.locator(".brand-icon");
-  await expect(icon).toHaveAttribute("data-kind", "logo");
-  await expect(icon.locator("svg path")).toHaveCount(1);
-  expect(
-    await icon.evaluate((e) => [
-      (e as HTMLElement).offsetWidth,
-      (e as HTMLElement).offsetHeight,
-    ]),
-  ).toEqual([44, 26]);
-  await expect(named.locator("img")).toHaveCount(0);
+  // Other links stay plain, and the shop is not listed twice.
+  const links = facts.locator("details a[target=_blank]");
   await expect(links.filter({ hasText: "fixture.example" })).toHaveCount(1);
+  await expect(links.filter({ hasText: "Steam" })).toHaveCount(0);
 });

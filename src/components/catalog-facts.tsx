@@ -4,8 +4,8 @@ import { ArrowUpRight, Plus } from "lucide-react";
 import { Entry, Game, effectiveCopies } from "@/lib/model";
 import { timeLabel } from "@/lib/catalog-data";
 import { lookup } from "./use-catalog";
-import { BrandIcon } from "./brand-icon";
-import { companyBrand, platformBrand, storeOf } from "@/lib/brands";
+import { BrandIcon, StoreTile } from "./brand-icon";
+import { companyBrand, platformBrand, showsLogo, storeOf } from "@/lib/brands";
 const labels = {
   similar: "Benzer",
   dlc: "DLC",
@@ -141,8 +141,7 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
         {list.map((c, i) => (
           <span className="brand-credit" key={c.id ?? c.name}>
             {i > 0 && <span className="sr-only">, </span>}
-            <BrandIcon brand={companyBrand(c)} level={2} />
-            {c.name}
+            <BrandIcon brand={companyBrand(c)} level={2} label={c.name} />
           </span>
         ))}
       </span>
@@ -169,6 +168,12 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
     ["Eleştirmen oyu", g.criticCount],
     ["Diğer adlar", g.alternativeNames?.join(" · ")],
   ];
+  // A store appears only for a link the catalogue holds for this game:
+  // never inferred from a platform, no price or region.
+  const links = (g.websites ?? [])
+    .map((url) => ({ url, store: storeOf(url) }))
+    .map((l) => ({ ...l, tile: !!l.store && showsLogo(l.store) }));
+  const tiles = links.filter((l) => l.tile);
   return (
     <div className="catalog-facts">
       <dl>
@@ -185,8 +190,11 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
                   .map((p, i) => (
                     <span className="brand-credit" key={p.id ?? p.name}>
                       {i > 0 && <span className="sr-only"> · </span>}
-                      <BrandIcon brand={platformBrand(p)} level={1} />
-                      {p.name}
+                      <BrandIcon
+                        brand={platformBrand(p)}
+                        level={2}
+                        label={p.name}
+                      />
                     </span>
                   ))}
               </span>
@@ -217,6 +225,16 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
             ),
         )}
       </dl>
+      {tiles.length > 0 && (
+        <section className="store-tiles" aria-label="Mağazalar">
+          <h3>Mağazalar</h3>
+          <div>
+            {tiles.map(({ url, store }) => (
+              <StoreTile key={url} store={store!} href={url} />
+            ))}
+          </div>
+        </section>
+      )}
       <details>
         <summary>Oyun künyesi</summary>
         <dl>
@@ -259,11 +277,8 @@ export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {
             Katalog kaynağı <ArrowUpRight size={14} />
           </a>
         )}
-        {/* A store appears only for a link the catalogue holds for this
-            game: never inferred from a platform, no price or region. */}
-        {(g.websites ?? [])
-          .map((url) => ({ url, store: storeOf(url) }))
-          .sort((a, b) => Number(!!b.store) - Number(!!a.store))
+        {links
+          .filter((l) => !l.tile)
           .map(({ url, store }, i) => (
             <a key={i} href={url} target="_blank" rel="noopener noreferrer">
               {store && <BrandIcon brand={store} level={2} fallback="mark" />}

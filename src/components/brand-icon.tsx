@@ -1,11 +1,11 @@
 "use client";
-import { useState, useSyncExternalStore } from "react";
+import { ReactNode, useState, useSyncExternalStore } from "react";
 import { Gamepad2, Store } from "lucide-react";
 import {
   Brand,
   LogoAsset,
   logoUrl,
-  opticalSize,
+  logoSize,
   showsLogo,
   validLogo,
 } from "@/lib/brands";
@@ -74,85 +74,110 @@ export function withLogo(b: Brand | undefined, l: Record<number, LogoAsset>) {
 }
 
 // Three densities: micro (metadata, filters), functional (pickers, copies,
-// links) and editorial (credits). The box is fixed, so a missing or slow
-// logo never moves the layout.
-const boxes = {
-  1: { width: 30, height: 18 },
-  2: { width: 44, height: 26 },
-  3: { width: 104, height: 44 },
-} as const;
-// Without a logo the name beside it already speaks: "none" adds nothing,
-// "space" keeps an empty box so a column of rows stays aligned, "mark"
-// shows the monogram (or a generic glyph) where no name is visible.
+// credits) and editorial. A shown logo stands in for the name, which stays
+// for assistive technology and as a tooltip; without a logo the name shows.
+// Sizes come from the registry's metadata, so loading never moves the row.
 export function BrandIcon({
   brand,
   level = 2,
+  label,
   fallback = "none",
 }: {
   brand?: Brand;
   level?: 1 | 2 | 3;
-  fallback?: "none" | "space" | "mark";
+  label?: ReactNode;
+  fallback?: "none" | "mark";
 }) {
   const logos = useBrandLogos(),
     b = withLogo(brand, logos),
     [failed, setFailed] = useState(""),
-    box = boxes[level];
-  const shown = b && showsLogo(b),
-    logo = shown && b.logo && failed !== b.logo.imageId ? b.logo : null,
-    mark = shown && !logo ? b.mark : undefined;
-  if (!logo && !mark && fallback === "none") return null;
-  return (
-    <span
-      className="brand-icon"
-      data-level={level}
-      data-kind={
-        logo || mark
-          ? "logo"
-          : fallback === "space"
-            ? "space"
-            : b
-              ? "mark"
-              : "generic"
-      }
-      // Every kind holds the level's box, so loading never moves the row
-      // and a store without a mark still lines up with those that have one.
-      style={{
-        width: box.width,
-        height: box.height,
-        minWidth: box.width,
-        minHeight: box.height,
-      }}
-      aria-hidden="true"
-    >
-      {logo ? (
-        // eslint-disable-next-line @next/next/no-img-element
+    shown = b && showsLogo(b),
+    mark = shown ? b.mark : undefined,
+    logo =
+      shown && !mark && b.logo && failed !== b.logo.imageId ? b.logo : null,
+    name = typeof label === "string" ? label : b?.name;
+  if (mark) {
+    const [x, y, w, h] = mark.box;
+    return (
+      <span className="brand-icon" data-kind="glyph" title={name}>
+        <svg
+          viewBox={`${x} ${y} ${w} ${h}`}
+          {...logoSize({ width: w, height: h }, level)}
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d={mark.path} />
+        </svg>
+        {label != null && <span className="sr-only">{label}</span>}
+      </span>
+    );
+  }
+  if (logo)
+    return (
+      <span className="brand-icon" data-kind="logo" title={name}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={logoUrl(logo)}
           alt=""
-          {...opticalSize(logo, box)}
+          {...logoSize(logo, level)}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(logo.imageId)}
         />
-      ) : mark ? (
-        // A square mark is sized like any logo: same area, same safe area.
-        <svg
-          viewBox="0 0 24 24"
-          {...opticalSize({ width: 1, height: 1 }, box)}
-          focusable="false"
-        >
-          <path d={mark} />
-        </svg>
-      ) : fallback === "space" ? null : b && b.category !== "company" ? (
-        b.category === "store" ? (
+        {label != null && <span className="sr-only">{label}</span>}
+      </span>
+    );
+  if (fallback === "none") return label ?? null;
+  return (
+    <>
+      <span className="brand-icon" data-kind="fallback" aria-hidden="true">
+        {b?.category === "store" ? (
           <Store size={level === 1 ? 14 : 16} />
-        ) : (
+        ) : b && b.category !== "company" ? (
           <span className="brand-mark">{b.short}</span>
-        )
-      ) : (
-        <Gamepad2 size={level === 1 ? 14 : 16} />
-      )}
-    </span>
+        ) : (
+          <Gamepad2 size={level === 1 ? 14 : 16} />
+        )}
+      </span>
+      {label}
+    </>
   );
+}
+
+// A store as an app-style tile in the brand's own colour, its mark in
+// the contrasting ink. The tile is the link; the name is its label.
+export function StoreTile({ store, href }: { store: Brand; href: string }) {
+  const m = showsLogo(store) ? store.mark : undefined;
+  if (!m?.color) return null;
+  const [x, y, w, h] = m.box;
+  return (
+    <a
+      className="store-tile"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={store.name}
+      style={{ background: m.color, color: inkOn(m.color) }}
+    >
+      <svg
+        viewBox={`${x} ${y} ${w} ${h}`}
+        {...logoSize({ width: w, height: h }, 2)}
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d={m.path} />
+      </svg>
+      <span className="sr-only">{store.name}</span>
+    </a>
+  );
+}
+// White unless the brand colour is too light for it (WCAG 3:1 for marks).
+function inkOn(hex: string) {
+  const c = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return 1.05 / (L + 0.05) >= 3 ? "#fff" : "#111";
 }

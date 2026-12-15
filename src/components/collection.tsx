@@ -140,18 +140,19 @@ const GameTile = memo(function GameTile({
         onClick={() => open(game, "ownership")}
       >
         <span>
-          {selected && (
+          {selected?.platform ? (
             <BrandIcon
               brand={platformBrand({
                 id: selected.platformId,
                 name: selected.platform,
               })}
               level={1}
+              label={selected.platform}
             />
-          )}{" "}
-          {selected?.platform ||
+          ) : (
             (ownershipAudit(entry) ? "Eski kaydı incele" : null) ||
-            (entry.status === "wishlist" ? "İstek listemde" : "Kopya ekle")}
+            (entry.status === "wishlist" ? "İstek listemde" : "Kopya ekle")
+          )}
           {selected?.edition && " · " + selected.edition}
         </span>
         <span>
@@ -335,8 +336,11 @@ export default function Collection({
                     update({ platform: filters.platform === p ? "" : p })
                   }
                 >
-                  <BrandIcon brand={platformBrand({ name: p })} level={1} />
-                  {p}
+                  <BrandIcon
+                    brand={platformBrand({ name: p })}
+                    level={1}
+                    label={p}
+                  />
                   <small>{n}</small>
                 </button>
               );

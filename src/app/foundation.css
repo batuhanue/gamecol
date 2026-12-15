@@ -482,24 +482,32 @@ p {
   display: grid;
   gap: var(--s-md);
 }
-/* Brand Asset Registry (docs/design/BRAND.md). One fixed, optically sized
-   box per density. Logos sit directly on the surface in their own colours
-   and proportions: no plate, no per-brand colour. Mono store marks take the
-   text ink. Without a logo a monogram keeps models apart. */
+/* Brand Asset Registry (docs/design/BRAND.md). A shown logo replaces the
+   name and is sized from registry metadata. Mono marks take the text ink;
+   IGDB rasters carry no dark variant, so they sit on one light tile, never
+   a per-brand colour. Without a logo the name shows on its own. */
 .brand-icon {
-  display: inline-grid;
+  display: inline-flex;
   flex: none;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
   color: var(--muted);
   vertical-align: middle;
+}
+.brand-icon svg {
+  display: block;
+}
+.brand-icon[data-kind="glyph"] svg {
+  fill: var(--ink);
+}
+.brand-icon[data-kind="logo"] {
+  padding: 3px 5px;
+  border-radius: 6px;
+  background: #f2f3f5;
 }
 .brand-icon[data-kind="logo"] img {
   display: block;
   object-fit: contain;
-}
-.brand-icon[data-kind="logo"] svg {
-  display: block;
-  fill: var(--ink);
 }
 .brand-mark {
   max-width: 100%;

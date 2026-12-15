@@ -36,7 +36,11 @@ Bulgu: her platform aynı jenerik simgeyle ya da düz metinle görünüyor; Xbox
 - Platform logoları `/api/brands` ile kaydın tamamı için tek IGDB sorgusunda gelir. Sunucu bir hafta, istemci oturumu ve cihazda bir hafta tutar; yalnız meta veri saklanır, görsel IGDB'den gelir.
 - Şirket logoları oyunun kendi künye sorgusuyla gelir; ek istek yoktur.
 - Mağaza yalnız oyunun katalog bağlantısının adresinden tanınır. Platformdan mağaza çıkarılmaz. Mağaza işareti yalnız bağlantının yanında, metin mürekkebiyle tek renk gösterilir; yeniden renklendirme, ortaklık, fiyat ya da bölge ifadesi yok.
-- Logolar zemin plakası olmadan doğrudan yüzeyde, kendi renk ve oranlarında durur. Her tür (logo, işaret, monogram, boşluk) seviyenin sabit kutusunu tutar.
+- Logo görünüyorsa adın yerini alır; ad ekranda tekrarlanmaz, ekran okuyucu etiketi (`sr-only`) ve araç ipucu olarak kalır. Logo yoksa ya da yüklenemezse ad görünür (ürün sahibi kararı, 2026-12-15).
+- Platform işareti yalnız tek bir modeli adlandırıyorsa kullanılır (PS2–PS5, PSP, Vita, Switch, 3DS, GameCube, Wii, Wii U, Windows, Mac, iOS, Linux, Android, Steam Deck). Xbox, eski Nintendo ve SEGA gibi aileye ortak işaretler kuşakları karıştıracağı için kullanılmaz; bunlarda IGDB'nin modele özel logosu, o da yoksa ad gösterilir.
+- Tek renkli işaretler metin mürekkebiyle çizilir. IGDB rasterlarının koyu varyantı olmadığı için tek bir açık karo üzerinde durur.
+- Mağazalar künyenin üstünde, uygulama simgesi biçiminde karolar olarak gösterilir: Simple Icons'un kaydettiği marka rengi zemin, işaret kontrastı sağlayan mürekkep (beyaz ya da koyu, en az 3:1). Karo bağlantının kendisidir; adı erişilebilir ad ve araç ipucudur.
+- Boyut kayıttaki en-boy oranından hesaplanır (`logoSize`): seviye başına yükseklik 20/28/40 px ve en fazla 84/120/160 px genişlik; yatay yazı ile kare amblem eşit görsel alana yaklaştırılır. Ölçü yüklemeden önce bilindiği için yerleşim kaymaz.
 - Bileşen logo adresi tutmaz. `<BrandIcon brand level>` kullanılır.
 
 |Düzey|Kutu|Kullanım|
@@ -45,7 +49,7 @@ Bulgu: her platform aynı jenerik simgeyle ya da düz metinle görünüyor; Xbox
 |2 İşlevsel|44×26|Seçici ve bağlantı. Logo ve ad birlikte; listede logo bilinen satır varsa logosuz satır boş kutuyla hizalanır.|
 |3 Editoryal|104×44|Şirket künyesi.|
 
-Logo kutunun alanının %62'sini, oranını bozmadan kaplar: yatay yazı ile kare amblem aynı optik ağırlıkta durur ve kutudan taşmaz. Kutu sabittir; logo yüklenmez ya da hata verirse kutu boş kalır ve yerleşim kıpırdamaz. Ad görünürken monogram eklenmez, çünkü aynı markayı iki kez yazar; monogram ve jenerik simge yalnız adın görünmediği yerde kullanılır. Logolar renk değiştirilmeden, zemin plakası olmadan doğrudan yüzeyde durur (ürün sahibi kararı, 2026-12-15); markaya özel renk, gradyan ya da cam kullanılmaz. IGDB rasterlarının koyu varyantı yoktur: koyu renkli bir logo koyu yüzeyde zayıf okunabilir, Preview'da izlenir. Logo kapak üzerine konmaz.
+Logo ölçüsü kayıttaki en-boy oranından hesaplanır ve oranı bozulmaz; yatay yazı ile kare amblem yakın görsel alanda durur. Logo yüklenemezse ad geri gelir. Logo kapak üzerine konmaz. Logolar renk değiştirilmeden kullanılır; gradyan ya da cam yok. Marka rengi yalnız mağaza karosunda, markanın kendi kayıtlı rengi olarak kullanılır.
 
 ## Paket C · Platform entegrasyonu
 

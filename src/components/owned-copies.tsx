@@ -166,9 +166,9 @@ export default function OwnedCopies({
                         name: c.platform,
                       })}
                       level={1}
+                      label={c.platform || "Platform belirtilmedi"}
                     />{" "}
-                    {c.platform || "Platform belirtilmedi"} ·{" "}
-                    {ownershipLabels[c.ownership]}
+                    · {ownershipLabels[c.ownership]}
                   </b>
                   <small>
                     {[
