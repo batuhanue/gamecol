@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   companyBrand,
-  opticalSize,
+  logoSize,
   platformBrand,
   platforms,
   showsLogo,
@@ -62,19 +62,30 @@ test("a store comes only from a real shop link", () => {
   assert.equal(storeOf("https://example.org"), undefined);
 });
 
-test("logos share an optical area and never leave their box", () => {
-  const box = { width: 44, height: 26 };
-  const wide = opticalSize({ width: 600, height: 100 }, box),
-    square = opticalSize({ width: 200, height: 200 }, box);
-  // Never past the safe area (4 px each side at this size).
+test("logos share an optical area within their level", () => {
+  const wide = logoSize({ width: 600, height: 100 }, 2),
+    square = logoSize({ width: 200, height: 200 }, 2);
+  // Never taller than the level, never wider than its limit.
   for (const s of [wide, square]) {
-    assert.ok(s.width <= box.width - 8 && s.height <= box.height - 8);
+    assert.ok(s.height <= 28 && s.width <= 120);
   }
   // Proportions are kept: no stretching.
   assert.ok(Math.abs(wide.width / wide.height - 6) < 0.05);
   assert.ok(Math.abs(square.width / square.height - 1) < 0.05);
-  // The emblem is not shrunk to the wordmark's height.
-  assert.ok(square.height > wide.height * 2);
+  // A wordmark is not shrunk to an emblem's height: similar visual area.
+  const ratio = (wide.width * wide.height) / (square.width * square.height);
+  assert.ok(ratio > 1 && ratio < 1.6);
+});
+
+test("a platform mark names one model; shared family marks are not used", () => {
+  assert.ok(platformBrand({ id: 167 })?.mark);
+  assert.notEqual(
+    platformBrand({ id: 167 })?.mark,
+    platformBrand({ id: 48 })?.mark,
+  );
+  // Xbox generations rely on IGDB's per-model logos instead.
+  assert.equal(platformBrand({ id: 49 })?.mark, undefined);
+  assert.equal(platformBrand({ id: 169 })?.mark, undefined);
 });
 
 test("only api or verified assets render as logos", () => {

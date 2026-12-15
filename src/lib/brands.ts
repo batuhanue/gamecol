@@ -1,7 +1,7 @@
 // Brand Asset Registry: the one place a platform, store or company gets
 // its identity. Components never hold logo URLs; they ask the registry.
 // Rules and sources: docs/design/BRAND.md.
-import { storeMarks } from "./brand-marks";
+import { Mark, platformMarks, storeMarks } from "./brand-marks";
 
 export type BrandCategory = "platform" | "store" | "company";
 // api: served by an authorised API (IGDB) and shown with attribution.
@@ -39,13 +39,13 @@ export type Brand = {
   verifiedAt?: string;
   hosts?: string[];
   logo?: LogoAsset;
-  // Mono variant: a 24x24 single-colour path, drawn in neutral ink.
-  mark?: string;
+  // Mono variant: a single-colour path with its own bounds.
+  mark?: Mark;
 };
 
 const igdbTerms = "https://api-docs.igdb.com/";
 const platformTerms =
-  "Logo IGDB üzerinden sunulur; marka hakkı sahibindedir. Yeniden barındırma, renk değişikliği ve ortaklık ifadesi yok.";
+  "Logo IGDB üzerinden ya da yalnız o modeli adlandıran CC0 işaretiyle sunulur; marka hakkı sahibindedir. Yeniden barındırma, renk değişikliği ve ortaklık ifadesi yok.";
 function platform(
   providerId: number | undefined,
   name: string,
@@ -67,8 +67,31 @@ function platform(
     sourceUrl: igdbTerms,
     restrictions: platformTerms,
     permission: "api",
+    mark: platformMarks[platformGlyph[providerId ?? slug(name)] ?? ""],
   };
 }
+// Only marks that name the exact model: a shared family emblem would make
+// Xbox One and Series X|S look alike, so those use IGDB's per-model logo.
+const platformGlyph: Record<string | number, string> = {
+  7: "playstation",
+  8: "playstation2",
+  9: "playstation3",
+  48: "playstation4",
+  167: "playstation5",
+  38: "playstationportable",
+  46: "playstationvita",
+  130: "nintendoswitch",
+  37: "nintendo3ds",
+  21: "nintendogamecube",
+  5: "wii",
+  41: "wiiu",
+  6: "windows",
+  14: "apple",
+  39: "ios",
+  3: "linux",
+  34: "android",
+  "steam-deck": "steamdeck",
+};
 // IGDB platform IDs are stable catalogue keys; names are only a fallback
 // for records saved without an ID (demo data, older copies).
 export const platforms: Brand[] = [
@@ -147,12 +170,12 @@ function store(
     source: "registry",
     sourceUrl,
     restrictions: mark
-      ? `Tek renkli işaret (${mark.source}, CC0) yalnız oyunun mağaza bağlantısının yanında; yeniden renklendirme, ortaklık ya da fiyat ifadesi yok.`
-      : "Onaylı tek renkli işaret yok; mağaza adı ve bağlantı simgesi kullanılır.",
+      ? `İşaret (${mark.source}, CC0) markanın kendi renginde, yalnız oyunun mağaza bağlantısında; ortaklık, fiyat ya da bölge ifadesi yok.`
+      : "Onaylı işaret yok; mağaza adı ve bağlantı simgesi kullanılır.",
     // The owner's terms were checked by the product owner on this date.
     permission: "verified",
     verifiedAt: "2026-12-15",
-    mark: mark?.path,
+    mark,
   };
 }
 // Stores are recognised only from a link the catalogue holds for the game,
@@ -301,21 +324,24 @@ export const logoUrl = (l: LogoAsset) =>
   `https://images.igdb.com/igdb/image/upload/t_logo_med/${l.imageId}.png`;
 
 // Optical sizing: a wide wordmark and a square emblem get the same visual
-// area, not the same width or height, and neither leaves the box.
-export function opticalSize(
+// area, not the same width, within the level's height and width limits.
+// The size is known before the image loads, so nothing shifts.
+export const logoLevels = {
+  1: { height: 20, maxWidth: 84 },
+  2: { height: 28, maxWidth: 120 },
+  3: { height: 40, maxWidth: 160 },
+} as const;
+export function logoSize(
   l: { width: number; height: number },
-  outer: { width: number; height: number },
-  fill = 0.62,
+  level: keyof typeof logoLevels,
 ) {
-  // A safe area keeps every mark off the plate's edge.
-  const pad = Math.max(2, Math.round(outer.height * 0.14)),
-    box = { width: outer.width - 2 * pad, height: outer.height - 2 * pad };
-  const ratio = l.width / l.height,
-    area = box.width * box.height * fill;
-  let w = Math.sqrt(area * ratio),
-    h = w / ratio;
-  const s = Math.min(1, box.width / w, box.height / h);
-  w *= s;
-  h *= s;
+  const { height: H, maxWidth } = logoLevels[level],
+    ratio = l.width / l.height;
+  let h = Math.min(H, H * Math.sqrt(1.5 / ratio)),
+    w = h * ratio;
+  if (w > maxWidth) {
+    h *= maxWidth / w;
+    w = maxWidth;
+  }
   return { width: Math.round(w * 10) / 10, height: Math.round(h * 10) / 10 };
 }

@@ -199,23 +199,15 @@ export default function Specimen() {
         {([1, 2, 3] as const).map((level) => (
           <div className="sample-row" key={level}>
             {[49, 169, 48, 167, 130, 6].map((id) => (
-              <span className="sample-row" key={id}>
-                <BrandIcon
-                  brand={platformBrand({ id })}
-                  level={level}
-                  fallback="mark"
-                />
-                {level > 1 && platformBrand({ id })?.name}
-              </span>
+              <BrandIcon
+                key={id}
+                brand={platformBrand({ id })}
+                level={level}
+                label={platformBrand({ id })?.name}
+              />
             ))}
-            <span className="sample-row">
-              <BrandIcon brand={stores[0]} level={level} fallback="mark" />
-              {level > 1 && stores[0].name}
-            </span>
-            <span className="sample-row">
-              <BrandIcon level={level} fallback="mark" />
-              {level > 1 && "Atari Jaguar"}
-            </span>
+            <BrandIcon brand={stores[0]} level={level} label="Steam" />
+            <BrandIcon level={level} fallback="mark" label="Atari Jaguar" />
           </div>
         ))}
       </section>
