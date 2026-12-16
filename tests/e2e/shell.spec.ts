@@ -10,7 +10,7 @@ for (const width of [390, 1440])
     const bounds = await shell.boundingBox();
     if (width < 768) expect(bounds!.y + bounds!.height).toBe(828);
     const items = shell.locator("button");
-    const labels = ["Keşfet", "Koleksiyonum", "İncelemeler", "Podyum"];
+    const labels = ["Keşfet", "Koleksiyonum", "Topluluk", "Podyum"];
     for (const [i, label] of labels.entries()) {
       await expect(items.nth(i)).toHaveAccessibleName(label);
       await items.nth(i).click();

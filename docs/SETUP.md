@@ -31,3 +31,7 @@ After migration 003, set `LUDEX_BACKUP_DIR` to an existing private directory out
 ### Isolated Preview database
 
 Preview app code accepts `LUDEX_PREVIEW_DATABASE_URL` only when its hostname matches `LUDEX_PREVIEW_DB_HOST`. Apply both to the revision Git branch in Vercel Preview once connection transfer is approved. Use the pooled isolated endpoint as the Sensitive URL. Production reads `DATABASE_URL`. The Neon `ludex-preview` branch has 001–004 applied and verified. Preview owner login will also require separately generated `OWNER_PASSWORD_HASH` and `SESSION_SECRET`.
+
+## Topluluk (migration 007)
+
+`migrations/007_social.sql` yalnız ekleme yapar: `ludex.profiles`, `ludex.comments`, `ludex.follows` tabloları, `ludex.posts` için `kind`, `game`, `payload` sütunları ve `social_*` fonksiyonları. Mevcut gönderiler korunur, eski başlık gövdeye katılarak gösterilir. Önce Preview veritabanı dalında yedekle ve `npm run db:migrate` çalıştır; Production veritabanına yalnız açık onaydan ve doğrulanmış yedekten sonra uygula. Migration uygulanmadan Topluluk "şu an açılamıyor" der, kişisel profil ve incelemeler cihazda çalışmaya devam eder; arşiv kaydı etkilenmez (etkinlik kaydı en iyi çabadır, hatası yutulur).

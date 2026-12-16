@@ -23,7 +23,7 @@ test("large text, reduced effects and keyboard control in a narrow viewport", as
     "none",
   );
   await expect(dock.locator("feImage[href]")).toHaveCount(0);
-  for (const label of ["Koleksiyonum", "İncelemeler", "Podyum", "Keşfet"]) {
+  for (const label of ["Koleksiyonum", "Topluluk", "Podyum", "Keşfet"]) {
     const btn = dock.getByLabel(label, { exact: true });
     await btn.focus();
     await page.keyboard.press("Enter");
@@ -129,7 +129,7 @@ test("the lens stays aligned under layout zoom and viewport changes", async ({
       document.documentElement.style.zoom = String(z);
     }, zoom);
     const nav = page.locator(width >= 768 ? ".main-nav" : ".bottom-nav");
-    for (const label of ["Koleksiyonum", "İncelemeler", "Podyum", "Keşfet"]) {
+    for (const label of ["Koleksiyonum", "Topluluk", "Podyum", "Keşfet"]) {
       const target = nav.getByLabel(label, { exact: true });
       await target.click();
       await expect(target).toHaveAttribute("aria-current", "page");

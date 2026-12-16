@@ -3,7 +3,7 @@ test("review entry points open the editor with the selected text", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/?view=journal");
+  await page.goto("/?view=journal&u=me");
   const first = page.locator(".journal-card").first();
   const text = await first.locator(".journal-body p").innerText();
   await first.getByText("İncelemeyi düzenle").click();

@@ -1,0 +1,266 @@
+import { test, expect, type Page } from "@playwright/test";
+import { demoLibrary } from "../../src/lib/catalog";
+
+const at = (min: number) => new Date(Date.now() - min * 60000).toISOString();
+const author = { handle: "ayse", name: "Ayşe Kaya" };
+const feed = [
+  {
+    id: "00000000-0000-4000-8000-000000000001",
+    kind: "rating",
+    body: "",
+    game: { id: "g1", title: "Outer Wilds", year: 2019 },
+    payload: { rating: 9.5 },
+    createdAt: at(3),
+    author,
+    mine: false,
+    likes: 2,
+    liked: false,
+    comments: 1,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000002",
+    kind: "text",
+    body: "Bu hafta sonu tamamen Hades.",
+    game: null,
+    payload: {},
+    createdAt: at(90),
+    author: { handle: "mert", name: "Mert" },
+    mine: false,
+    likes: 0,
+    liked: false,
+    comments: 0,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000003",
+    kind: "best",
+    body: "",
+    game: { id: "g2", title: "Disco Elysium", year: 2019 },
+    payload: { reason: "Her cümlesi bir karar." },
+    createdAt: at(60 * 26),
+    author,
+    mine: false,
+    likes: 5,
+    liked: true,
+    comments: 0,
+  },
+];
+const profile = {
+  handle: "ayse",
+  name: "Ayşe Kaya",
+  bio: "Anlatı oyunları ve uzun yolculuklar.",
+  joinedAt: at(60 * 24 * 30),
+  self: false,
+  following: false,
+  followers: 12,
+  followingCount: 4,
+  stats: { games: 2, rated: 2, average: 9.25 },
+  best: {
+    id: "g2",
+    title: "Disco Elysium",
+    year: 2019,
+    reason: "Her cümlesi bir karar.",
+  },
+  awards: [
+    {
+      year: 2025,
+      title: "Yılın Oyunu",
+      game: { id: "g1", title: "Outer Wilds" },
+    },
+  ],
+  library: [
+    {
+      id: "g1",
+      title: "Outer Wilds",
+      rating: 9.5,
+      status: "completed",
+      favorite: true,
+    },
+    {
+      id: "g2",
+      title: "Disco Elysium",
+      rating: 9,
+      status: "completed",
+      favorite: false,
+    },
+  ],
+};
+
+async function signedIn(page: Page, me: object | null) {
+  const posts: { type: string; [k: string]: unknown }[] = [];
+  await page.route("**/api/auth", (r) =>
+    r.fulfill({
+      json: {
+        configured: true,
+        authenticated: true,
+        identity: "u_test",
+        igdb: true,
+      },
+    }),
+  );
+  await page.route("**/api/library", (r) =>
+    r.fulfill({ json: { data: demoLibrary(), version: 1 } }),
+  );
+  await page.route("**/api/community**", async (r) => {
+    const req = r.request();
+    const url = new URL(req.url());
+    expect(req.headers()["x-ludex-account"]).toBe("u_test");
+    if (req.method() === "POST") {
+      const action = req.postDataJSON();
+      posts.push(action);
+      if (action.type === "publish")
+        return r.fulfill({
+          json: {
+            ...feed[1],
+            id: "00000000-0000-4000-8000-000000000009",
+            body: action.body,
+            game: action.game ?? null,
+            createdAt: new Date().toISOString(),
+            author: { handle: "deniz", name: "Deniz" },
+            mine: true,
+          },
+        });
+      if (action.type === "profile")
+        return r.fulfill({ json: { me: { ...action.profile } } });
+      return r.fulfill({ json: { ok: true } });
+    }
+    const p = url.searchParams;
+    if (p.has("me")) return r.fulfill({ json: { me } });
+    if (p.has("search"))
+      return r.fulfill({
+        json: [
+          { handle: "ayse", name: "Ayşe Kaya", games: 2 },
+          { handle: "mert", name: "Mert", games: 14 },
+        ].filter((m) => m.handle.includes(p.get("search") ?? "")),
+      });
+    if (p.has("profile")) return r.fulfill({ json: profile });
+    if (p.has("comments"))
+      return r.fulfill({
+        json: [
+          {
+            id: "00000000-0000-4000-8000-0000000000c1",
+            body: "Katılıyorum!",
+            createdAt: at(1),
+            author: { handle: "mert", name: "Mert" },
+            mine: false,
+          },
+        ],
+      });
+    const scope = p.get("scope") ?? "all";
+    if (p.get("before")) return r.fulfill({ json: [] });
+    return r.fulfill({
+      json: scope.startsWith("user:")
+        ? feed.filter((x) => x.author.handle === scope.slice(5))
+        : feed,
+    });
+  });
+  return posts;
+}
+
+const me = {
+  handle: "deniz",
+  name: "Deniz",
+  bio: "",
+  shareActivity: true,
+  publicLibrary: true,
+};
+
+test("Topluluk feed: read, like at once, comment thread and post", async ({
+  page,
+}) => {
+  const sent = await signedIn(page, me);
+  await page.goto("/?view=journal");
+  await expect(
+    page.getByRole("heading", { name: "Topluluk", level: 1 }),
+  ).toBeVisible();
+  const posts = page.locator(".feed > .post");
+  await expect(posts).toHaveCount(3);
+  await expect(posts.first()).toContainText("Puan verdi");
+  await expect(posts.first()).toContainText("9,5");
+  await expect(posts.nth(2)).toContainText("Best for Me");
+
+  const like = posts.first().getByRole("button", { name: /Beğen/ });
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await expect(like).toHaveAccessibleName("Beğen, 3 beğeni");
+  expect(sent).toContainEqual({ type: "like", id: feed[0].id, liked: true });
+
+  await posts
+    .first()
+    .getByRole("button", { name: /Yorumlar/ })
+    .click();
+  await expect(posts.first().getByText("Katılıyorum!")).toBeVisible();
+
+  await page.getByLabel("Gönderi yaz").fill("Yeni bir yolculuğa başlıyorum.");
+  await page.getByRole("button", { name: "Paylaş" }).click();
+  await expect(posts.first()).toContainText("Yeni bir yolculuğa başlıyorum.");
+  await expect(posts).toHaveCount(4);
+});
+
+test("member search opens a profile with collection, ratings and best", async ({
+  page,
+}) => {
+  const sent = await signedIn(page, me);
+  await page.goto("/?view=journal");
+  await page
+    .getByRole("searchbox")
+    .or(page.getByLabel("Oyuncu ara"))
+    .fill("ay");
+  await page
+    .getByRole("button", { name: /Ayşe Kaya/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/u=ayse/);
+  const head = page.locator(".profile-head");
+  await expect(head).toContainText("@ayse");
+  await expect(head).toContainText("9,3");
+  await expect(page.locator(".profile-best")).toContainText("Disco Elysium");
+
+  await page.getByRole("button", { name: "Takip et" }).click();
+  await expect(
+    page.getByRole("button", { name: "Takip ediliyor" }),
+  ).toBeVisible();
+  expect(sent).toContainEqual({ type: "follow", handle: "ayse", on: true });
+
+  await page.getByRole("button", { name: "Koleksiyon", exact: true }).click();
+  await expect(page.locator(".profile-library li")).toHaveCount(2);
+  await page.getByRole("button", { name: "Puanlar", exact: true }).click();
+  await expect(page.locator(".profile-ratings li").first()).toContainText(
+    "Outer Wilds",
+  );
+  await page
+    .getByRole("button", { name: "Podyum", exact: true })
+    .last()
+    .click();
+  await expect(page.locator(".profile-awards")).toContainText("Yılın Oyunu");
+
+  await page.goBack();
+  await expect(page.locator(".feed > .post")).toHaveCount(3);
+});
+
+test("a new member picks a name before posting; reviews stay on the own profile", async ({
+  page,
+}) => {
+  const sent = await signedIn(page, null);
+  await page.goto("/?view=journal");
+  const form = page.locator(".community-onboard form");
+  await expect(form).toBeVisible();
+  await expect(page.getByLabel("Gönderi yaz")).toHaveCount(0);
+  await form.getByLabel("Görünen ad").fill("Deniz Yıldız");
+  await expect(form.locator(".handle-field input")).toHaveValue("deniz_yildiz");
+  await form.getByRole("button", { name: "Profili oluştur" }).click();
+  expect(sent[0]).toMatchObject({
+    type: "profile",
+    profile: {
+      handle: "deniz_yildiz",
+      shareActivity: true,
+      publicLibrary: true,
+    },
+  });
+  await expect(page.getByLabel("Gönderi yaz")).toBeVisible();
+
+  await page.getByRole("button", { name: "Profilim", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "İncelemelerim" }),
+  ).toBeVisible();
+  await expect(page.locator(".journal-card").first()).toBeVisible();
+});

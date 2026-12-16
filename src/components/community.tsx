@@ -1,165 +1,942 @@
 "use client";
-import { useCallback, useEffect, useState, useRef } from "react";
-import { Heart, RefreshCw, Send, Trash2 } from "lucide-react";
-type Post = {
-  id: string;
-  title: string;
-  body: string;
-  nickname: string;
-  mine: boolean;
-  likes: number;
-  liked: boolean;
-  created_at: string;
-};
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { ArrowUp, LogIn, Search, Send, Users, X } from "lucide-react";
+import Dialog from "./dialog";
+import Reviews from "./reviews";
+import { Avatar, PostCard } from "./community-post";
+import { ProfileForm, ProfilePage } from "./community-profile";
+import { CommunityError, useCommunity } from "./use-community";
+import {
+  gameRefOf,
+  libraryItems,
+  libraryStats,
+  type Comment,
+  type GameRef,
+  type Me,
+  type MemberSummary,
+  type Post,
+  type ProfileInput,
+  type ProfileView,
+} from "@/lib/community";
+import { allEntries, type Game, type Library } from "@/lib/model";
+
+type View =
+  | { kind: "feed"; scope: "all" | "following" }
+  | { kind: "me" }
+  | { kind: "user"; handle: string };
+type Api = ReturnType<typeof useCommunity>;
+type Status = "loading" | "anon" | "ready" | "unavailable";
+
+function readView(): View {
+  const p = new URLSearchParams(location.search);
+  const u = p.get("u");
+  if (u === "me") return { kind: "me" };
+  if (u) return { kind: "user", handle: u };
+  return {
+    kind: "feed",
+    scope: p.get("akis") === "takip" ? "following" : "all",
+  };
+}
+function viewUrl(v: View) {
+  const p = new URLSearchParams({ view: "journal" });
+  if (v.kind === "me") p.set("u", "me");
+  if (v.kind === "user") p.set("u", v.handle);
+  if (v.kind === "feed" && v.scope === "following") p.set("akis", "takip");
+  return "?" + p.toString();
+}
+
 export default function Community({
-  uid,
-  games,
+  identity,
+  signedIn,
+  checked,
+  library,
+  open,
+  find,
+  signIn,
 }: {
-  uid: string;
-  games: string[];
+  identity: string | null;
+  signedIn: boolean;
+  /** Whether the session check has answered; until then nothing is asked. */
+  checked: boolean;
+  library: Library;
+  open: (game: Game, tab?: "journal") => void;
+  find: () => void;
+  signIn: () => void;
 }) {
-  const [posts, setPosts] = useState<Post[]>([]),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  const seq = useRef(0);
-  const load = useCallback(
-    async (body?: object) => {
-      const op = ++seq.current;
-      setBusy(true);
-      setError("");
+  const api = useCommunity(identity);
+  const [view, setView] = useState<View>({ kind: "feed", scope: "all" });
+  const [me, setMe] = useState<Me>(null),
+    [status, setStatus] = useState<Status>("loading"),
+    [editing, setEditing] = useState(false),
+    [saving, setSaving] = useState(false),
+    [formError, setFormError] = useState("");
+  const top = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const sync = () => setView(readView());
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  const go = useCallback((next: View) => {
+    history.pushState(history.state, "", viewUrl(next));
+    setView(next);
+    top.current?.scrollIntoView({ block: "start" });
+  }, []);
+
+  useEffect(() => {
+    if (!checked) return;
+    if (!signedIn) {
+      setStatus("anon");
+      return;
+    }
+    let live = true;
+    setStatus("loading");
+    api<{ me: Me }>("me")
+      .then((r) => {
+        if (!live) return;
+        setMe(r.me);
+        setStatus("ready");
+      })
+      .catch((e: CommunityError) => {
+        if (!live) return;
+        setStatus(e.status === 401 ? "anon" : "unavailable");
+      });
+    return () => {
+      live = false;
+    };
+  }, [api, signedIn, checked]);
+
+  const byId = useMemo(
+    () => new Map(allEntries(library).map((e) => [e.game.id, e.game])),
+    [library],
+  );
+  const onGame = useCallback(
+    (g: GameRef) => {
+      const game = byId.get(g.id);
+      return game ? () => open(game) : undefined;
+    },
+    [byId, open],
+  );
+  const saveProfile = async (p: ProfileInput) => {
+    setSaving(true);
+    setFormError("");
+    try {
+      const r = await api<{ me: Me }>(null, { type: "profile", profile: p });
+      setMe(r.me);
+      setEditing(false);
+    } catch (e) {
+      setFormError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const ready = status === "ready";
+  const canWrite = ready && !!me;
+
+  const join =
+    status === "anon" ? (
+      <div className="community-note">
+        <Users size={22} aria-hidden />
+        <div>
+          <h2>Topluluğa katıl</h2>
+          <p className="muted">
+            Giriş yaptığında oyuncuların paylaşımlarını görür, puanlarını ve
+            koleksiyonlarını incelersin. Kendi profilin bu cihazdaki arşivden
+            okunur.
+          </p>
+        </div>
+        <button className="button primary" onClick={signIn}>
+          <LogIn size={16} /> Giriş yap
+        </button>
+      </div>
+    ) : status === "unavailable" ? (
+      <div className="community-note" role="status">
+        <Users size={22} aria-hidden />
+        <div>
+          <h2>Topluluk şu an açılamıyor</h2>
+          <p className="muted">
+            Bağlantı kurulamadı ya da topluluk henüz hazırlanıyor. Profilin ve
+            incelemelerin bu cihazda kullanılabilir.
+          </p>
+        </div>
+      </div>
+    ) : null;
+
+  const onboarding =
+    ready && !me ? (
+      <div className="community-onboard">
+        <ProfileForm
+          me={null}
+          intro
+          busy={saving}
+          error={formError}
+          onSave={saveProfile}
+        />
+      </div>
+    ) : null;
+
+  return (
+    <section className="community-page" ref={top}>
+      <header className="community-head">
+        <h1>Topluluk</h1>
+        {ready && (
+          <MemberSearch
+            api={api}
+            onOpen={(h) => go({ kind: "user", handle: h })}
+          />
+        )}
+      </header>
+      <div
+        className="segments community-tabs"
+        role="group"
+        aria-label="Topluluk"
+      >
+        <button
+          aria-pressed={view.kind === "feed" && view.scope === "all"}
+          onClick={() => go({ kind: "feed", scope: "all" })}
+        >
+          Akış
+        </button>
+        <button
+          aria-pressed={view.kind === "feed" && view.scope === "following"}
+          onClick={() => go({ kind: "feed", scope: "following" })}
+        >
+          Takip
+        </button>
+        <button
+          aria-pressed={
+            view.kind === "me" ||
+            (view.kind === "user" && view.handle === me?.handle)
+          }
+          onClick={() => go({ kind: "me" })}
+        >
+          Profilim
+        </button>
+      </div>
+      <div className="community-layout">
+        <div className="community-main">
+          {view.kind === "feed" &&
+            (ready ? (
+              <>
+                {onboarding}
+                <Feed
+                  key={view.scope}
+                  api={api}
+                  scope={view.scope}
+                  me={me}
+                  canWrite={canWrite}
+                  library={library}
+                  onAuthor={(h) => go({ kind: "user", handle: h })}
+                  onGame={onGame}
+                  empty={
+                    view.scope === "following"
+                      ? "Takip ettiğin oyuncuların paylaşımları burada akar. Sağdaki listeden ya da aramadan birini bul."
+                      : "Akış henüz sessiz. İlk paylaşımı sen yap."
+                  }
+                />
+              </>
+            ) : status === "loading" ? (
+              <FeedSkeleton />
+            ) : (
+              join
+            ))}
+          {view.kind === "me" && (
+            <SelfProfile
+              api={api}
+              me={me}
+              ready={ready}
+              library={library}
+              onGame={onGame}
+              onEdit={() => setEditing(true)}
+              posts={
+                me && ready ? (
+                  <Feed
+                    api={api}
+                    scope={"user:" + me.handle}
+                    me={me}
+                    canWrite={canWrite}
+                    library={library}
+                    onAuthor={(h) => go({ kind: "user", handle: h })}
+                    onGame={onGame}
+                    empty="Henüz paylaşımın yok."
+                  />
+                ) : undefined
+              }
+              reviews={<Reviews library={library} open={open} find={find} />}
+              invite={onboarding ?? join}
+            />
+          )}
+          {view.kind === "user" &&
+            !ready &&
+            (status === "loading" ? <FeedSkeleton /> : join)}
+          {view.kind === "user" && ready && (
+            <OtherProfile
+              key={view.handle}
+              api={api}
+              handle={view.handle}
+              canWrite={canWrite}
+              me={me}
+              library={library}
+              onAuthor={(h) =>
+                go(
+                  h === me?.handle
+                    ? { kind: "me" }
+                    : { kind: "user", handle: h },
+                )
+              }
+              onGame={onGame}
+              onSelf={() => go({ kind: "me" })}
+            />
+          )}
+        </div>
+        {ready && (
+          <aside className="community-aside" aria-label="Oyuncular">
+            <Members
+              api={api}
+              me={me}
+              onOpen={(h) => go({ kind: "user", handle: h })}
+            />
+          </aside>
+        )}
+      </div>
+      {editing && me && (
+        <Dialog title="Profili düzenle" onClose={() => setEditing(false)}>
+          <div className="settings-content">
+            <h2>Profili düzenle</h2>
+            <ProfileForm
+              me={me}
+              busy={saving}
+              error={formError}
+              onSave={saveProfile}
+              onCancel={() => setEditing(false)}
+            />
+          </div>
+        </Dialog>
+      )}
+    </section>
+  );
+}
+
+function FeedSkeleton() {
+  return (
+    <div className="feed" aria-busy="true" aria-label="Akış yükleniyor">
+      {[0, 1, 2].map((i) => (
+        <div className="post post-skeleton" key={i}>
+          <span className="person" />
+          <div className="post-main">
+            <i />
+            <i />
+            <i />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A scrolling feed: newest first, more on reaching the end, new posts
+ *  offered rather than pushed under the reader, likes answered at once. */
+function Feed({
+  api,
+  scope,
+  me,
+  canWrite,
+  library,
+  onAuthor,
+  onGame,
+  empty,
+}: {
+  api: Api;
+  scope: string;
+  me: Me;
+  canWrite: boolean;
+  library: Library;
+  onAuthor: (handle: string) => void;
+  onGame: (g: GameRef) => (() => void) | undefined;
+  empty: string;
+}) {
+  const [posts, setPosts] = useState<Post[] | null>(null),
+    [fresh, setFresh] = useState<Post[]>([]),
+    [done, setDone] = useState(false),
+    [loading, setLoading] = useState(false),
+    [error, setError] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  const state = useRef({ posts: [] as Post[], loading: false, done: false });
+  state.current = { posts: posts ?? [], loading, done };
+  const query = (before?: string) =>
+    new URLSearchParams({
+      scope,
+      ...(before ? { before } : {}),
+    }).toString();
+
+  const more = useCallback(async () => {
+    const s = state.current;
+    if (s.loading || s.done) return;
+    setLoading(true);
+    setError("");
+    try {
+      const last = s.posts.at(-1)?.createdAt;
+      const page = await api<Post[]>(query(last));
+      setPosts((old) => {
+        const seen = new Set((old ?? []).map((p) => p.id));
+        return [...(old ?? []), ...page.filter((p) => !seen.has(p.id))];
+      });
+      if (page.length < 20) setDone(true);
+    } catch (e) {
+      setError((e as Error).message);
+      setPosts((old) => old ?? []);
+    } finally {
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, scope]);
+
+  useEffect(() => {
+    void more();
+  }, [more]);
+  useEffect(() => {
+    const node = end.current;
+    if (!node) return;
+    const io = new IntersectionObserver(
+      (es) => es.some((e) => e.isIntersecting) && void more(),
+      { rootMargin: "800px 0px" },
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, [more, posts === null]);
+  // New posts wait above the feed until asked for.
+  useEffect(() => {
+    if (scope.startsWith("user:")) return;
+    const id = window.setInterval(async () => {
+      if (document.hidden || !state.current.posts.length) return;
       try {
-        const r = await fetch("/api/community", {
-          method: body ? "POST" : "GET",
-          headers: {
-            "x-ludex-account": uid,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(body),
-          cache: "no-store",
-        });
-        if (!r.ok)
-          throw new Error(
-            r.status === 429
-              ? "Biraz bekleyip yeniden dene."
-              : r.status === 401
-                ? "Oturum değişti. Sayfayı yenile."
-                : "İşlem tamamlanamadı. Tekrar dene.",
-          );
-        const data = await r.json();
-        if (seq.current === op) setPosts(data);
-        return true;
-      } catch (e) {
-        if (seq.current === op) setError((e as Error).message);
-        return false;
-      } finally {
-        if (seq.current === op) setBusy(false);
+        const page = await api<Post[]>(query());
+        const newest = state.current.posts[0]?.createdAt ?? "";
+        const seen = new Set(state.current.posts.map((p) => p.id));
+        setFresh(page.filter((p) => !seen.has(p.id) && p.createdAt > newest));
+      } catch {}
+    }, 45000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, scope]);
+
+  const patch = (id: string, f: (p: Post) => Post) =>
+    setPosts((old) => old?.map((p) => (p.id === id ? f(p) : p)) ?? old);
+  const onLike = useCallback(
+    async (p: Post) => {
+      const liked = !p.liked;
+      const flip = (x: Post) => ({
+        ...x,
+        liked,
+        likes: Math.max(0, x.likes + (liked ? 1 : -1)),
+      });
+      patch(p.id, flip);
+      try {
+        await api(null, { type: "like", id: p.id, liked });
+      } catch {
+        patch(p.id, (x) => ({
+          ...x,
+          liked: !liked,
+          likes: Math.max(0, x.likes + (liked ? -1 : 1)),
+        }));
       }
     },
-    [uid],
+    [api],
   );
-  useEffect(() => {
-    void load();
-    return () => {
-      seq.current++;
-    };
-  }, [load]);
+  const onRemove = useCallback(
+    async (p: Post) => {
+      setPosts((old) => old?.filter((x) => x.id !== p.id) ?? old);
+      try {
+        await api(null, { type: "remove", id: p.id });
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    },
+    [api],
+  );
+  const loadComments = useCallback(
+    (p: Post) => api<Comment[]>("comments=" + p.id),
+    [api],
+  );
+  const sendComment = useCallback(
+    async (p: Post, body: string) => {
+      const list = await api<Comment[]>(null, {
+        type: "comment",
+        id: p.id,
+        body,
+      });
+      patch(p.id, (x) => ({ ...x, comments: list.length }));
+      return list;
+    },
+    [api],
+  );
+  const removeComment = useCallback(
+    async (p: Post, c: Comment) => {
+      await api(null, { type: "uncomment", id: c.id });
+      patch(p.id, (x) => ({ ...x, comments: Math.max(0, x.comments - 1) }));
+    },
+    [api],
+  );
+
   return (
-    <section className="community">
-      <form
-        className="info-card glass"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const f = e.currentTarget;
-          const data = new FormData(f);
-          if (await load({ type: "publish", ...Object.fromEntries(data) }))
-            f.reset();
-        }}
-      >
-        <h2>Topluluk</h2>
-        <p className="muted">
-          Burada paylaştıklarını tüm Ludex üyeleri görebilir. Günlüğün sana özel
-          kalır.
+    <div className="feed">
+      {canWrite && !scope.startsWith("user:") && me && (
+        <Composer
+          api={api}
+          me={me}
+          library={library}
+          onPosted={(p) => setPosts((old) => [p, ...(old ?? [])])}
+        />
+      )}
+      {fresh.length > 0 && (
+        <button
+          className="feed-fresh"
+          onClick={() => {
+            setPosts((old) => {
+              const seen = new Set(fresh.map((p) => p.id));
+              return [...fresh, ...(old ?? []).filter((p) => !seen.has(p.id))];
+            });
+            setFresh([]);
+            end.current
+              ?.closest(".community-page")
+              ?.scrollIntoView({ block: "start", behavior: "smooth" });
+          }}
+        >
+          <ArrowUp size={16} /> {fresh.length} yeni gönderi
+        </button>
+      )}
+      {posts === null ? (
+        <FeedSkeleton />
+      ) : (
+        posts.map((p) => (
+          <PostCard
+            key={p.id}
+            post={p}
+            canWrite={canWrite}
+            onAuthor={onAuthor}
+            onGame={onGame}
+            onLike={onLike}
+            onRemove={onRemove}
+            loadComments={loadComments}
+            sendComment={sendComment}
+            removeComment={removeComment}
+          />
+        ))
+      )}
+      {posts?.length === 0 && !error && !loading && (
+        <p className="feed-empty">{empty}</p>
+      )}
+      {error && (
+        <p className="feed-error" role="alert">
+          {error}{" "}
+          <button className="text-button" onClick={() => void more()}>
+            Tekrar dene
+          </button>
         </p>
-        <input
-          required
-          name="nickname"
-          placeholder="Takma adın"
-          aria-label="Takma adın"
-          minLength={2}
-          maxLength={28}
-        />
-        <input
-          required
-          name="title"
-          list="titles"
-          placeholder="Oyun adı"
-          aria-label="Oyun adı"
-          maxLength={160}
-        />
-        <datalist id="titles">
-          {games.map((g, i) => (
-            <option key={i} value={g} />
-          ))}
-        </datalist>
+      )}
+      <div ref={end} className="feed-end" aria-hidden />
+      {loading && posts !== null && (
+        <p className="muted small feed-loading">Yükleniyor…</p>
+      )}
+    </div>
+  );
+}
+
+function Composer({
+  api,
+  me,
+  library,
+  onPosted,
+}: {
+  api: Api;
+  me: NonNullable<Me>;
+  library: Library;
+  onPosted: (p: Post) => void;
+}) {
+  const [body, setBody] = useState(""),
+    [gameId, setGameId] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const games = useMemo(
+    () =>
+      library.entries
+        .map((e) => ({ id: e.game.id, title: e.game.title, entry: e }))
+        .sort((a, b) => a.title.localeCompare(b.title, "tr")),
+    [library],
+  );
+  return (
+    <form
+      className="composer"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!body.trim() || busy) return;
+        setBusy(true);
+        setError("");
+        const entry = games.find((g) => g.id === gameId)?.entry;
+        try {
+          const post = await api<Post>(null, {
+            type: "publish",
+            body: body.trim(),
+            game: entry ? gameRefOf(entry) : null,
+          });
+          onPosted(post);
+          setBody("");
+          setGameId("");
+        } catch (err) {
+          setError((err as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <Avatar author={{ name: me.name, handle: me.handle }} />
+      <div className="composer-main">
         <textarea
-          required
-          name="body"
-          aria-label="Gönderi"
-          placeholder="Bu oyunda aklında kalan neydi?"
+          value={body}
+          rows={body ? 3 : 1}
           maxLength={1400}
-          disabled={busy}
+          placeholder="Ne oynuyorsun?"
+          aria-label="Gönderi yaz"
+          onChange={(e) => setBody(e.target.value)}
         />
-        <button disabled={busy} className="button primary">
-          <Send size={16} />
-          Toplulukta paylaş
-        </button>
-      </form>
-      <div className="feed">
-        <button className="button glass" disabled={busy} onClick={() => load()}>
-          <RefreshCw size={15} /> Akışı yenile
-        </button>
+        <div className="composer-tools">
+          <select
+            value={gameId}
+            aria-label="Oyun etiketle"
+            onChange={(e) => setGameId(e.target.value)}
+          >
+            <option value="">Oyun etiketle</option>
+            {games.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.title}
+              </option>
+            ))}
+          </select>
+          {body.length > 1200 && (
+            <small className="muted">{1400 - body.length}</small>
+          )}
+          <button className="button primary" disabled={busy || !body.trim()}>
+            <Send size={16} /> Paylaş
+          </button>
+        </div>
         {error && <p role="alert">{error}</p>}
-        {!busy && !posts.length && !error && (
-          <p>İlk oyun yorumunu sen paylaş.</p>
-        )}
-        {posts.map((p) => (
-          <article className="info-card glass" key={p.id}>
-            <small>
-              {p.nickname} ·{" "}
-              {new Date(p.created_at).toLocaleDateString("tr-TR")}
-            </small>
-            <h3>{p.title}</h3>
-            <p>{p.body}</p>
-            <div className="button-row">
-              <button
-                className="button glass"
-                disabled={busy}
-                aria-label="Beğen"
-                aria-pressed={p.liked}
-                onClick={() =>
-                  load({ type: "like", id: p.id, liked: !p.liked })
-                }
-              >
-                <Heart size={17} fill={p.liked ? "#fb938f" : "none"} />
-                {p.likes}
-              </button>
-              {p.mine && (
-                <button
-                  className="button glass"
-                  disabled={busy}
-                  onClick={() =>
-                    confirm("Gönderin kaldırılsın mı?") &&
-                    load({ type: "remove", id: p.id })
-                  }
-                >
-                  <Trash2 size={15} />
-                  Kaldır
-                </button>
-              )}
-            </div>
-          </article>
-        ))}
       </div>
+    </form>
+  );
+}
+
+function MemberSearch({
+  api,
+  onOpen,
+}: {
+  api: Api;
+  onOpen: (handle: string) => void;
+}) {
+  const [q, setQ] = useState(""),
+    [results, setResults] = useState<MemberSummary[] | null>(null);
+  useEffect(() => {
+    const term = q.trim();
+    if (!term) {
+      setResults(null);
+      return;
+    }
+    let live = true;
+    const t = window.setTimeout(() => {
+      api<MemberSummary[]>("search=" + encodeURIComponent(term))
+        .then((r) => live && setResults(r))
+        .catch(() => live && setResults([]));
+    }, 220);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [api, q]);
+  const pick = (h: string) => {
+    setQ("");
+    setResults(null);
+    onOpen(h);
+  };
+  return (
+    <div className="member-search" role="search">
+      <label className="field">
+        <Search size={17} aria-hidden />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && results?.[0]) pick(results[0].handle);
+            if (e.key === "Escape") setQ("");
+          }}
+          placeholder="Oyuncu ara"
+          aria-label="Oyuncu ara"
+          autoComplete="off"
+        />
+        {q && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Aramayı temizle"
+            onClick={() => setQ("")}
+          >
+            <X size={16} />
+          </button>
+        )}
+      </label>
+      {results && (
+        <ul className="member-results" aria-label="Oyuncular">
+          {results.length ? (
+            results.map((m) => (
+              <li key={m.handle}>
+                <MemberRow member={m} onOpen={() => pick(m.handle)} />
+              </li>
+            ))
+          ) : (
+            <li className="muted small">Bu adla bir oyuncu yok.</li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function MemberRow({
+  member: m,
+  onOpen,
+}: {
+  member: MemberSummary;
+  onOpen: () => void;
+}) {
+  return (
+    <button className="member-row" onClick={onOpen}>
+      <Avatar author={{ name: m.name, handle: m.handle }} size="sm" />
+      <span>
+        <b>{m.name}</b>
+        <small>
+          @{m.handle}
+          {m.games ? ` · ${m.games} oyun` : ""}
+        </small>
+      </span>
+    </button>
+  );
+}
+
+function Members({
+  api,
+  me,
+  onOpen,
+}: {
+  api: Api;
+  me: Me;
+  onOpen: (handle: string) => void;
+}) {
+  const [list, setList] = useState<MemberSummary[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    api<MemberSummary[]>("search=")
+      .then((r) => live && setList(r))
+      .catch(() => live && setList([]));
+    return () => {
+      live = false;
+    };
+  }, [api]);
+  const others = (list ?? []).filter((m) => m.handle !== me?.handle);
+  if (!others.length) return null;
+  return (
+    <section className="members">
+      <h2>Oyuncuları keşfet</h2>
+      <ul>
+        {others.slice(0, 8).map((m) => (
+          <li key={m.handle}>
+            <MemberRow member={m} onOpen={() => onOpen(m.handle)} />
+          </li>
+        ))}
+      </ul>
     </section>
+  );
+}
+
+function SelfProfile({
+  api,
+  me,
+  ready,
+  library,
+  onGame,
+  onEdit,
+  posts,
+  reviews,
+  invite,
+}: {
+  api: Api;
+  me: Me;
+  ready: boolean;
+  library: Library;
+  onGame: (g: GameRef) => (() => void) | undefined;
+  onEdit: () => void;
+  posts?: ReactNode;
+  reviews: ReactNode;
+  invite: ReactNode;
+}) {
+  const [counts, setCounts] = useState({ followers: 0, following: 0 });
+  useEffect(() => {
+    if (!me || !ready) return;
+    let live = true;
+    api<ProfileView>("profile=" + me.handle)
+      .then(
+        (p) =>
+          live &&
+          setCounts({ followers: p.followers, following: p.followingCount }),
+      )
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [api, me, ready]);
+  // Your own page reads this device's archive: current, and private
+  // until you choose to share it.
+  const profile = useMemo<ProfileView>(() => {
+    const items = libraryItems(library);
+    const entries = allEntries(library);
+    const find = (id: string) => entries.find((e) => e.game.id === id);
+    const current = library.bestHistory.filter((b) => !b.endedAt).at(-1);
+    const bestEntry = current && find(current.gameId);
+    const awards = [
+      ...library.ceremonies.flatMap((c) =>
+        c.categories
+          .filter((k) => k.winner)
+          .map((k) => ({ year: c.year, title: k.title, id: k.winner! })),
+      ),
+      ...library.awards.map((a) => ({
+        year: a.year,
+        title: a.title,
+        id: a.gameId,
+      })),
+    ]
+      .map((a) => {
+        const e = find(a.id);
+        return e && { year: a.year, title: a.title, game: gameRefOf(e) };
+      })
+      .filter((a): a is NonNullable<typeof a> => !!a)
+      .sort((a, b) => b.year - a.year);
+    return {
+      handle: me?.handle ?? "",
+      name: me?.name ?? "Profilim",
+      bio: me?.bio ?? "",
+      joinedAt: "",
+      self: true,
+      following: false,
+      followers: counts.followers,
+      followingCount: counts.following,
+      stats: libraryStats(items),
+      best: bestEntry
+        ? { ...gameRefOf(bestEntry), reason: current!.reason }
+        : null,
+      awards,
+      library: items,
+    };
+  }, [library, me, counts]);
+  return (
+    <ProfilePage
+      profile={profile}
+      posts={posts}
+      reviews={reviews}
+      onEdit={me ? onEdit : undefined}
+      onGame={onGame}
+      invite={me ? undefined : invite}
+    />
+  );
+}
+
+function OtherProfile({
+  api,
+  handle,
+  canWrite,
+  me,
+  library,
+  onAuthor,
+  onGame,
+  onSelf,
+}: {
+  api: Api;
+  handle: string;
+  canWrite: boolean;
+  me: Me;
+  library: Library;
+  onAuthor: (handle: string) => void;
+  onGame: (g: GameRef) => (() => void) | undefined;
+  onSelf: () => void;
+}) {
+  const [profile, setProfile] = useState<ProfileView | null>(null),
+    [error, setError] = useState("");
+  useEffect(() => {
+    if (handle === me?.handle) {
+      onSelf();
+      return;
+    }
+    let live = true;
+    api<ProfileView>("profile=" + encodeURIComponent(handle))
+      .then((p) => live && setProfile(p))
+      .catch((e: Error) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+  }, [api, handle, me, onSelf]);
+  if (error)
+    return (
+      <p className="feed-error" role="alert">
+        {error}
+      </p>
+    );
+  if (!profile) return <FeedSkeleton />;
+  return (
+    <ProfilePage
+      profile={profile}
+      onGame={onGame}
+      onFollow={
+        canWrite
+          ? async (on) => {
+              setProfile(
+                (p) =>
+                  p && {
+                    ...p,
+                    following: on,
+                    followers: p.followers + (on ? 1 : -1),
+                  },
+              );
+              try {
+                await api(null, { type: "follow", handle, on });
+              } catch {
+                setProfile(
+                  (p) =>
+                    p && {
+                      ...p,
+                      following: !on,
+                      followers: p.followers + (on ? -1 : 1),
+                    },
+                );
+              }
+            }
+          : undefined
+      }
+      posts={
+        <Feed
+          api={api}
+          scope={"user:" + handle}
+          me={me}
+          canWrite={canWrite}
+          library={library}
+          onAuthor={onAuthor}
+          onGame={onGame}
+          empty={profile.name + " henüz paylaşım yapmadı."}
+        />
+      }
+    />
   );
 }

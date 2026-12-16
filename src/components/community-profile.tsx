@@ -1,0 +1,377 @@
+"use client";
+import { useState } from "react";
+import { Pencil, Star, Trophy, UserCheck, UserPlus } from "lucide-react";
+import CoverArt from "./cover-art";
+import { Avatar } from "./community-post";
+import {
+  handleSchema,
+  score,
+  suggestHandle,
+  type GameRef,
+  type LibraryItem,
+  type Me,
+  type ProfileInput,
+  type ProfileView,
+} from "@/lib/community";
+import { statusLabels } from "@/lib/model";
+
+type Tab = "posts" | "reviews" | "library" | "ratings" | "podium";
+
+export function ProfilePage({
+  profile,
+  posts,
+  reviews,
+  onFollow,
+  onEdit,
+  onGame,
+  invite,
+}: {
+  profile: ProfileView;
+  posts?: React.ReactNode;
+  reviews?: React.ReactNode;
+  onFollow?: (on: boolean) => void;
+  onEdit?: () => void;
+  onGame: (g: GameRef) => (() => void) | undefined;
+  invite?: React.ReactNode;
+}) {
+  const tabs: [Tab, string][] = [
+    ...(reviews ? [["reviews", "İncelemeler"] as [Tab, string]] : []),
+    ...(posts ? [["posts", "Gönderiler"] as [Tab, string]] : []),
+    ["library", "Koleksiyon"],
+    ["ratings", "Puanlar"],
+    ["podium", "Podyum"],
+  ];
+  const [tab, setTab] = useState<Tab>(tabs[0][0]);
+  const library = profile.library;
+  const rated = (library ?? [])
+    .filter((g) => g.rating != null)
+    .sort((a, b) => b.rating! - a.rating!);
+  const s = profile.stats;
+  return (
+    <section className="profile" aria-label={profile.name + " profili"}>
+      <header className="profile-head">
+        <Avatar
+          author={{ name: profile.name, handle: profile.handle || null }}
+          size="lg"
+        />
+        <div className="profile-id">
+          <h2>{profile.name}</h2>
+          {profile.handle && <p className="muted">@{profile.handle}</p>}
+          {profile.bio && <p className="profile-bio">{profile.bio}</p>}
+        </div>
+        <div className="profile-action">
+          {onEdit && (
+            <button className="button" onClick={onEdit}>
+              <Pencil size={16} /> Profili düzenle
+            </button>
+          )}
+          {onFollow && (
+            <button
+              className={profile.following ? "button" : "button primary"}
+              aria-pressed={profile.following}
+              onClick={() => onFollow(!profile.following)}
+            >
+              {profile.following ? (
+                <>
+                  <UserCheck size={16} /> Takip ediliyor
+                </>
+              ) : (
+                <>
+                  <UserPlus size={16} /> Takip et
+                </>
+              )}
+            </button>
+          )}
+        </div>
+        <dl className="profile-stats">
+          <div>
+            <dt>Oyun</dt>
+            <dd>{s.games}</dd>
+          </div>
+          <div>
+            <dt>Puanlanan</dt>
+            <dd>{s.rated}</dd>
+          </div>
+          <div>
+            <dt>Ortalama</dt>
+            <dd>{s.average == null ? "—" : score(s.average)}</dd>
+          </div>
+          {profile.handle && (
+            <>
+              <div>
+                <dt>Takipçi</dt>
+                <dd>{profile.followers}</dd>
+              </div>
+              <div>
+                <dt>Takip</dt>
+                <dd>{profile.followingCount}</dd>
+              </div>
+            </>
+          )}
+        </dl>
+      </header>
+      {invite}
+      {profile.best && (
+        <Best best={profile.best} onOpen={onGame(profile.best)} />
+      )}
+      <div className="segments profile-tabs" role="group" aria-label="Profil">
+        {tabs.map(([id, label]) => (
+          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "posts" && posts}
+      {tab === "reviews" && reviews}
+      {tab !== "posts" && tab !== "reviews" && library === null && (
+        <p className="profile-private">
+          {profile.name} koleksiyonunu gizli tutuyor.
+        </p>
+      )}
+      {tab === "library" && library && (
+        <LibraryGrid items={library} onGame={onGame} />
+      )}
+      {tab === "ratings" &&
+        library &&
+        (rated.length ? (
+          <ol className="profile-ratings">
+            {rated.map((g, i) => (
+              <li key={g.id}>
+                <span className="rank">{i + 1}</span>
+                <CoverArt src={g.cover} alt="" />
+                <b>{g.title}</b>
+                <i
+                  style={{ "--share": g.rating! / 10 } as React.CSSProperties}
+                />
+                <span className="value">
+                  <Star size={14} fill="currentColor" aria-hidden />
+                  {score(g.rating!)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="profile-private">Henüz puanlanan oyun yok.</p>
+        ))}
+      {tab === "podium" &&
+        library &&
+        (profile.awards.length ? (
+          <ul className="profile-awards">
+            {profile.awards.map((a, i) => (
+              <li key={i}>
+                <CoverArt src={a.game.cover} alt="" />
+                <span>
+                  <small>
+                    <Trophy size={13} aria-hidden /> Podyum {a.year}
+                  </small>
+                  <b>{a.title}</b>
+                  <span>{a.game.title}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="profile-private">Henüz mühürlenmiş ödül yok.</p>
+        ))}
+    </section>
+  );
+}
+
+function Best({
+  best,
+  onOpen,
+}: {
+  best: NonNullable<ProfileView["best"]>;
+  onOpen?: () => void;
+}) {
+  const inner = (
+    <>
+      <CoverArt src={best.cover} alt="" large />
+      <span>
+        <small>
+          <Trophy size={14} aria-hidden /> Best for Me
+        </small>
+        <b>{best.title}</b>
+        {best.reason && <q>{best.reason}</q>}
+      </span>
+    </>
+  );
+  return onOpen ? (
+    <button className="profile-best" onClick={onOpen}>
+      {inner}
+    </button>
+  ) : (
+    <div className="profile-best">{inner}</div>
+  );
+}
+
+function LibraryGrid({
+  items,
+  onGame,
+}: {
+  items: LibraryItem[];
+  onGame: (g: GameRef) => (() => void) | undefined;
+}) {
+  if (!items.length)
+    return <p className="profile-private">Koleksiyon henüz boş.</p>;
+  return (
+    <ul className="profile-library">
+      {items.map((g) => {
+        const open = onGame(g);
+        const inner = (
+          <>
+            <CoverArt src={g.cover} alt="" />
+            {g.rating != null && (
+              <span className="profile-badge">{score(g.rating)}</span>
+            )}
+            <span className="profile-caption">
+              <b>{g.title}</b>
+              <small>{statusLabels[g.status]}</small>
+            </span>
+          </>
+        );
+        return (
+          <li key={g.id}>
+            {open ? (
+              <button onClick={open} aria-label={g.title + " ayrıntıları"}>
+                {inner}
+              </button>
+            ) : (
+              <div>{inner}</div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function ProfileForm({
+  me,
+  busy,
+  error,
+  onSave,
+  onCancel,
+  intro,
+}: {
+  me: Me;
+  busy: boolean;
+  error: string;
+  onSave: (p: ProfileInput) => void;
+  onCancel?: () => void;
+  intro?: boolean;
+}) {
+  const [name, setName] = useState(me?.name ?? ""),
+    [handle, setHandle] = useState(me?.handle ?? ""),
+    [touched, setTouched] = useState(!!me),
+    [bio, setBio] = useState(me?.bio ?? ""),
+    [share, setShare] = useState(me?.shareActivity ?? true),
+    [pub, setPub] = useState(me?.publicLibrary ?? true);
+  const valid = handleSchema.safeParse(handle);
+  return (
+    <form
+      className="profile-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!valid.success || !name.trim()) return;
+        onSave({
+          handle: valid.data,
+          name: name.trim(),
+          bio: bio.trim(),
+          shareActivity: share,
+          publicLibrary: pub,
+        });
+      }}
+    >
+      {intro && (
+        <div>
+          <h2>Topluluk profilini oluştur</h2>
+          <p className="muted">
+            Gönderi paylaşmak, yorum yapmak ve takip etmek için bir ad seç.
+          </p>
+        </div>
+      )}
+      <label>
+        Görünen ad
+        <input
+          required
+          value={name}
+          maxLength={40}
+          autoComplete="nickname"
+          onChange={(e) => {
+            setName(e.target.value);
+            if (!touched) setHandle(suggestHandle(e.target.value));
+          }}
+        />
+      </label>
+      <label>
+        Kullanıcı adı
+        <span className="handle-field">
+          <span aria-hidden>@</span>
+          <input
+            required
+            value={handle}
+            maxLength={20}
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-invalid={!!handle && !valid.success}
+            aria-describedby="handle-rule"
+            onChange={(e) => {
+              setTouched(true);
+              setHandle(e.target.value.toLowerCase());
+            }}
+          />
+        </span>
+        <small id="handle-rule" className="muted">
+          3–20 karakter: küçük harf, rakam, nokta veya alt çizgi.
+        </small>
+      </label>
+      {!intro && (
+        <label>
+          Hakkında
+          <textarea
+            value={bio}
+            maxLength={280}
+            rows={3}
+            onChange={(e) => setBio(e.target.value)}
+          />
+        </label>
+      )}
+      <label className="check-label">
+        <input
+          type="checkbox"
+          checked={share}
+          onChange={(e) => setShare(e.target.checked)}
+        />
+        Puanlarım, koleksiyon eklemelerim ve Best for Me seçimim akışta otomatik
+        paylaşılsın
+      </label>
+      <label className="check-label">
+        <input
+          type="checkbox"
+          checked={pub}
+          onChange={(e) => setPub(e.target.checked)}
+        />
+        Koleksiyonum, puanlarım ve ödüllerim profilimde görünsün
+      </label>
+      <p className="muted small">
+        Notların, oynama oturumların, kopya ayrıntıların ve incelemelerin her
+        zaman sana özel kalır.
+      </p>
+      {error && <p role="alert">{error}</p>}
+      <div className="button-row">
+        <button
+          className="button primary"
+          disabled={busy || !valid.success || !name.trim()}
+        >
+          {me ? "Kaydet" : "Profili oluştur"}
+        </button>
+        {onCancel && (
+          <button type="button" className="button" onClick={onCancel}>
+            Vazgeç
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}

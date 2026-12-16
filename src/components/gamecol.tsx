@@ -12,7 +12,7 @@ import {
 import {
   ArrowDownWideNarrow,
   ArrowRight,
-  BookOpen,
+  Users,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -79,7 +79,7 @@ import GameDetail from "./game-detail";
 import Collection from "./collection";
 import Settings, { Appearance } from "./settings";
 import Podium from "./podium";
-import Reviews from "./reviews";
+import Community from "./community";
 import Dialog from "./dialog";
 import { FluidNav } from "./optical/fluid-nav";
 
@@ -90,7 +90,7 @@ const previewHero = catalog.find((g) => g.id === "demo-valhalla") ?? catalog[0];
 const navigation = [
   { id: "discover", label: "Keşfet", icon: House },
   { id: "collection", label: "Koleksiyonum", icon: Layers3 },
-  { id: "journal", label: "İncelemeler", icon: BookOpen },
+  { id: "journal", label: "Topluluk", icon: Users },
   { id: "podium", label: "Podyum", icon: Trophy },
 ] as const;
 function Art({
@@ -414,6 +414,17 @@ function CatalogEntry({ open }: { open: (s: Subview) => void }) {
     </section>
   );
 }
+/** The open game rides on the page's own address, so a page's inner
+ *  place (a Topluluk profile, say) survives opening and closing it. */
+function withGame(page: string, id: string | null) {
+  const q = new URLSearchParams(location.search);
+  if (q.get("view") !== page) for (const k of [...q.keys()]) q.delete(k);
+  q.set("view", page);
+  if (id) q.set("game", id);
+  else q.delete("game");
+  return "?" + q.toString();
+}
+
 export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   const store = useLibrary(liveOnly);
   const [sound, setSound] = useUiSound();
@@ -772,13 +783,13 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       setDetail(game);
 
       setSearchOpen(false);
-      history.replaceState(history.state, "", `?view=${page}&game=${game.id}`);
+      history.replaceState(history.state, "", withGame(page, game.id));
     },
     [library, page],
   );
   function closeGame() {
     setDetail(null);
-    history.replaceState(history.state, "", `?view=${page}`);
+    history.replaceState(history.state, "", withGame(page, null));
   }
   function add(game: Game) {
     const previous = allEntries(library).find(
@@ -1459,11 +1470,14 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           />
         )}
         {page === "journal" && (
-          <Reviews
+          <Community
             identity={store.identity}
+            signedIn={mode === "cloud"}
+            checked={store.ready}
             library={library}
             open={openGame}
             find={() => setSearchOpen(true)}
+            signIn={() => setSettings(true)}
           />
         )}
         <footer className="footer">
