@@ -325,3 +325,41 @@ test("private accounts, follow requests and notifications", async () => {
     await db.close();
   }
 });
+
+test("push jobs are per recipient device and disappear on undo", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(
+      "CREATE TABLE public.libraries(owner_id text PRIMARY KEY,data jsonb,version int,updated_at timestamptz)",
+    );
+    for (const file of (await readdir("migrations")).sort())
+      await db.exec(await readFile("migrations/" + file, "utf8"));
+    await db.exec(await readFile("migrations/010_web_push.sql", "utf8"));
+    await db.exec(
+      "INSERT INTO ludex.push_devices(owner_id,endpoint,p256dh,auth) VALUES ('a','d1','p','k'),('a','d2','p','k'),('b','d3','p','k'); INSERT INTO ludex.posts(author,body) VALUES ('a','post');INSERT INTO ludex.likes(post,member) SELECT id,'b' FROM ludex.posts",
+    );
+    const jobs = async () =>
+      (
+        await db.query(
+          "select owner_id from ludex.push_jobs join ludex.push_devices on device=id",
+        )
+      ).rows;
+    assert.deepEqual(await jobs(), [{ owner_id: "a" }, { owner_id: "a" }]);
+    await db.exec("DELETE FROM ludex.likes");
+    assert.equal((await jobs()).length, 0);
+  } finally {
+    await db.close();
+  }
+});
+test("device push accepts only known HTTPS gateways", async () => {
+  const { endpoint } = await import("../src/lib/push-schema");
+  assert.ok(
+    endpoint.safeParse("https://fcm.googleapis.com/fcm/send/device").success,
+  );
+  for (const bad of [
+    "http://localhost/",
+    "https://fcm.googleapis.com.example.org/path",
+    "https://user@web.push.apple.com/path",
+  ])
+    assert.equal(endpoint.safeParse(bad).success, false);
+});
