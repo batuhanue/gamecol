@@ -42,8 +42,9 @@ test("collection edits persist, ranking moves, awards are custom", async ({
   await page.reload();
   await page
     .getByRole("navigation", { name: "Ana gezinme" })
-    .getByRole("button", { name: "İncelemeler", exact: true })
+    .getByRole("button", { name: "Topluluk", exact: true })
     .click();
+  await page.getByRole("button", { name: "Profilim", exact: true }).click();
   await expect(
     page.getByText("Test yolculuğu — kaydedilen kişisel inceleme."),
   ).toBeVisible();

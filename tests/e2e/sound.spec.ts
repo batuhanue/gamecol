@@ -71,10 +71,11 @@ test("interface sounds follow navigation and stay off when turned off", async ({
   await page.getByRole("button", { name: "Kapat", exact: true }).click();
   await page.waitForTimeout(200);
   const before = await voices(page);
-  await nav.getByRole("button", { name: "İncelemeler" }).click();
-  await expect(
-    nav.getByRole("button", { name: "İncelemeler" }),
-  ).toHaveAttribute("aria-current", "page");
+  await nav.getByRole("button", { name: "Topluluk" }).click();
+  await expect(nav.getByRole("button", { name: "Topluluk" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await page.waitForTimeout(300);
   expect(await voices(page)).toBe(before);
 
@@ -117,7 +118,7 @@ test("the dock rings when the lens lands, at once without motion", async ({
   await page.getByRole("button", { name: "Kapat", exact: true }).click();
   // The sheet's close sound keeps weaker cues back for one micro beat.
   await page.waitForTimeout(250);
-  await nav.getByRole("button", { name: "İncelemeler" }).click();
+  await nav.getByRole("button", { name: "Topluluk" }).click();
   await expect
     .poll(async () => (await struck(page, dock(4 / 3))).length)
     .toBe(1);

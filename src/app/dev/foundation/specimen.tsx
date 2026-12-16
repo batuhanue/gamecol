@@ -24,7 +24,7 @@ export default function Specimen() {
         label="Örnek gezinme"
         active={active}
       >
-        {["Keşfet", "Koleksiyonum", "İncelemeler", "Podyum"].map((n, i) => {
+        {["Keşfet", "Koleksiyonum", "Topluluk", "Podyum"].map((n, i) => {
           const Icon = [House, Layers3, BookOpen, Trophy][i];
           return (
             <button

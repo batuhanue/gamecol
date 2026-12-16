@@ -49,7 +49,7 @@ test("fast retargeting, reduced motion and responsive lab", async ({
   await page.goto("/dev/optical-lab");
   const nav = page.getByRole("navigation", { name: "Optik test navigasyonu" });
   await nav.getByRole("button", { name: "Podyum" }).click();
-  await nav.getByRole("button", { name: "İncelemeler" }).click();
+  await nav.getByRole("button", { name: "Topluluk" }).click();
   await nav.getByRole("button", { name: "Keşfet" }).click();
   const target = nav.getByRole("button", { name: "Koleksiyonum" });
   await target.click();
@@ -63,10 +63,11 @@ test("fast retargeting, reduced motion and responsive lab", async ({
     )
     .toBeLessThan(2);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await nav.getByRole("button", { name: "İncelemeler" }).click();
-  await expect(
-    nav.getByRole("button", { name: "İncelemeler" }),
-  ).toHaveAttribute("aria-current", "page");
+  await nav.getByRole("button", { name: "Topluluk" }).click();
+  await expect(nav.getByRole("button", { name: "Topluluk" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   for (const width of [390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(

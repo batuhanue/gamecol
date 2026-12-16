@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { recordActivity } from "@/lib/social";
 import { preferCatalog } from "@/lib/catalog-data";
 import { currentUser, sameOrigin } from "@/lib/auth";
 import { apiError } from "@/lib/api-errors";
@@ -79,13 +80,9 @@ export async function PUT(request: Request) {
     const sql = db();
     const [prior] =
       await sql`SELECT ludex.account_read_library(${uid}) data FROM ludex.users WHERE id=${uid}`;
-    if (prior?.data) {
-      const byId = new Map(
-        allEntries(librarySchema.parse(prior.data)).map((e) => [
-          e.game.id,
-          e.game,
-        ]),
-      );
+    const before = prior?.data ? librarySchema.parse(prior.data) : null;
+    if (before) {
+      const byId = new Map(allEntries(before).map((e) => [e.game.id, e.game]));
       for (const entry of allEntries(result.data)) {
         const old = byId.get(entry.game.id);
         if (old?.igdbId === entry.game.igdbId && old?.igdbId)
@@ -102,6 +99,8 @@ export async function PUT(request: Request) {
         },
         { status: 409 },
       );
+    // Saved: the public moments of this change follow the response.
+    after(() => recordActivity(uid, before, result.data));
     return NextResponse.json({ version: Number(rows[0].version) });
   } catch (error) {
     if ((error as { code?: string }).code === "40001")
@@ -184,6 +183,7 @@ export async function PATCH(request: Request) {
       );
     const result =
       await sql`SELECT ludex.account_patch_entry(${uid},${body.version},${JSON.stringify(parsed.data)}::jsonb,${body.active},${JSON.stringify(body.ranking)}::jsonb) version`;
+    after(() => recordActivity(uid, current, verified.data));
     return NextResponse.json({ version: Number(result[0].version) });
   } catch (e) {
     if ((e as { code?: string }).code === "40001")

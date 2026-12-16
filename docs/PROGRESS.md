@@ -261,3 +261,10 @@ Arama, ayarlar, istatistik, boş durumlar ve bildirimler ortak ölçülere bağl
 ### 09 Exercise journal integrity, brand alignment and responsive portfolio · 16 Aralık 2026
 
 Node 78/78, Chromium 63/63, TypeScript, Next build ve Prettier geçti. İlk kayıt testinde test verisi her yüklemede yerel arşivi sıfırlıyordu. Yalnız ilk açılışta kurulumla tekrar doğrulandı. Karşılaştırma 96 görsel, altı yüzey, sekiz genişlik. Canlı kullanıcı verisine yazma yok.
+
+## Topluluk (2026-12-16)
+
+İncelemeler bölümü Topluluk sosyal ağına dönüştü. Akış, Takip ve Profilim sekmeleri; oyuncu arama; profil sayfasında istatistik, Best for Me, Gönderiler, Koleksiyon, Puanlar ve Podyum. Puanlar, koleksiyon eklemeleri ve Best for Me seçimi kayıttan sonra otomatik gönderi olur; üye isterse kendi gönderisini yazar, oyun etiketler, beğenir, yorum yapar, takip eder. Kişisel incelemeler Profilim › İncelemeler'de, paylaşılmadan.
+
+Veri: migration 007 (ekleyici), `/api/community` okuma ve eylemler, `/api/library` kaydından sonra `after()` ile etkinlik. Doğrulama: Node testleri (PGlite ile tüm migration'lar ve sosyal SQL), TypeScript, Next build, Chromium e2e (yeni community.spec dahil; drafts, app, reviews, sound, shell, optical, foundation testleri yeni gezinme adına güncellendi). 320–1920 px ekran görüntüleri sahte API ile alındı. Migration 007 henüz hiçbir veritabanına uygulanmadı; Preview'da gerçek iki hesapla doğrulama ve Production yayını onay bekliyor.
+

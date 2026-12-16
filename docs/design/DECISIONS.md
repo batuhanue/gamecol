@@ -20,3 +20,14 @@ Depo kökünde `sh scripts/design-sources.sh` incelenen Git nesnelerini yalnız 
 ## Design Engine 1.0
 
 Yeni düzenlerde [ölçüm ve bileşen sözleşmesini](ENGINE.md) uygula. Koleksiyonun filtreleri aynı hizayı ve alanı paylaşır. Kapaklar aynı çerçeveye yerleşir. Kullanıcının oyun geçmişi, topluluk sürelerinden ayrı gösterilir. Düzenleme işlemleri aynı taslağı kullanır. Uygulamaya özgü gezinme, ses, Podyum sahnesi ve Best for Me korunur.
+
+## Topluluk
+
+İncelemeler bölümü Topluluk oldu: akış, takip, üye arama ve profil. Kişisel incelemeler Profilim altında, cihazdaki arşivden okunur ve sunucuya gönderilmez.
+
+- Akış bir okuma sütunudur. Gönderiler kart değil, ince çizgiyle ayrılmış satırlardır; uzun akış tek yüzey gibi okunur. [Düzen](https://developer.apple.com/design/human-interface-guidelines/layout) ve [listeler](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables) gereği tek sütun, okunur ölçü (42rem). Geniş ekranda üye listesi ve arama sağda, yapışkan; dar ekranda tek sütun.
+- Akıcılık: beğeni ve takip anında görünür, sunucu reddederse geri alınır. Akış sonuna 800 px kala devamı yüklenir (`before` imleci). Yeni gönderiler okuyanın altına itilmez; 45 sn'de bir ve yalnız sekme görünürken bakılır, "N yeni gönderi" düğmesiyle eklenir. İlk yükte iskelet, gönderilerde `content-visibility: auto`. Giriş hareketi ve beğeni vurgusu azaltılmış harekette kapanır. Akıcılık ölçülmedi; gerçek cihazda kaydırma ölçümü sırada.
+- Kimlik rengi yeni bir belirteç değildir: profil fotoğrafı toplanmasın diye avatar, kullanıcı adından türetilen tonla (`--hue`) boyanmış baş harflerdir. Doygunluk ve açıklık sabit, metin kontrastı her tonda 4,5:1 üstünde.
+- Gizlilik varsayılanı (kullanıcı kararı): profil oluşturan üyede otomatik paylaşım ve herkese açık koleksiyon açık gelir, ikisi de profil formundan kapatılır. Paylaşımı kapatmak geçmiş otomatik gönderileri siler. Profil yoksa hiçbir etkinlik kaydedilmez. Puan, koleksiyon ekleme ve Best for Me otomatik gönderi olur; inceleme, not, oynama oturumu ve kopya ayrıntısı hiçbir zaman.
+- Sel önleme: ilk yükleme ve 6+ oyunluk toplu ekleme tek gönderi olur; aynı oyuna 30 dk içinde verilen yeni puan öncekinin yerini alır; aynı ekleme bir gün içinde tekrarlanmaz.
+- Sınıf adları: mevcut `.avatar` (üst çubuk) ve `.game-card` (koleksiyon) ile çakışmamak için Topluluk `.person` ve `.post-game` kullanır. Stil sahibi src/app/community.css; eski `.community` kuralları reference.css'ten kaldırıldı.

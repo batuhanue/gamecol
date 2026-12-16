@@ -9,21 +9,18 @@ import {
   Library,
   statusLabels,
 } from "@/lib/model";
-import Community from "./community";
 import Dialog from "./dialog";
 
+/** Your written reviews: private, read from this device's archive. */
 export default function Reviews({
-  identity,
   library,
   open,
   find,
 }: {
-  identity?: string | null;
   library: Library;
   open: (game: Game, tab?: "journal") => void;
   find: () => void;
 }) {
-  const [community, setCommunity] = useState(false);
   const [picker, setPicker] = useState(false);
   const [revealed, setRevealed] = useState<string[]>([]);
   const reviews = useMemo(
@@ -33,37 +30,19 @@ export default function Reviews({
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [library],
   );
-  const social = identity && community;
   return (
     <section className="reviews">
       <div className="review-heading">
-        <h1>İncelemeler</h1>
-        {!social && (
-          <button
-            className="button primary"
-            onClick={() => (library.entries.length ? setPicker(true) : find())}
-          >
-            <Plus size={16} />
-            {library.entries.length ? "İnceleme yaz" : "Oyun bul"}
-          </button>
-        )}
+        <h3>İncelemelerim</h3>
+        <button
+          className="button primary"
+          onClick={() => (library.entries.length ? setPicker(true) : find())}
+        >
+          <Plus size={16} />
+          {library.entries.length ? "İnceleme yaz" : "Oyun bul"}
+        </button>
       </div>
-      {identity && (
-        <div className="segments" role="group" aria-label="İnceleme kaynağı">
-          <button aria-pressed={!community} onClick={() => setCommunity(false)}>
-            Yazdıklarım
-          </button>
-          <button aria-pressed={community} onClick={() => setCommunity(true)}>
-            Topluluk
-          </button>
-        </div>
-      )}
-      {social ? (
-        <Community
-          uid={identity}
-          games={library.entries.map((e) => e.game.title)}
-        />
-      ) : reviews.length ? (
+      {reviews.length ? (
         <div className="journal-grid">
           {reviews.map((e) => (
             <article className="journal-card" key={e.game.id}>
