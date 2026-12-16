@@ -230,3 +230,7 @@ Before (ölçüldü, kod üzerinden): 3 canlı raf (gündem ≤24, yeni ≤20, y
 ### 01 Audit Design Engine baseline · 16 Aralık 2026
 
 feature/ludex-revision-1-1, ana dal 913859e. Build geçti. 48 başlangıç görüntüsü ve taşma ölçümleri alındı. docs/design/ENGINE.md. Sırada ortak ölçüler.
+
+### 02 Centralize spatial roles and interaction geometry · 16 Aralık 2026
+
+Foundation ve globals içindeki ortak roller, filtre, sekme ve giriş ölçüleri birleştirildi. Prettier ve diff denetimi geçti. Sırada optik marka yuvaları.

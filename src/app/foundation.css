@@ -51,6 +51,15 @@
   --meta: 0.8125rem;
   --caption: 0.75rem;
   --hit: 44px;
+  --control-icon: 18px;
+  --control-inset: var(--s-sm);
+  --control-gap: var(--s-xs);
+  --pair: var(--s-2xs);
+  --group: var(--s-sm);
+  --section-space: var(--s-xl);
+  --poster: 3 / 4;
+  --support: var(--meta);
+  --context: var(--caption);
   --bar: 64px;
   --dock-clear: calc(100px + env(safe-area-inset-bottom));
   --z-nav: 30;
@@ -78,7 +87,8 @@
   :root {
     --columns: 12;
     --page-edge: clamp(24px, 2.75vw, 40px);
-    --gap: 20px;
+    --gap: var(--s-lg);
+    --section-space: var(--s-2xl);
     --title: 2rem;
     --display: 2.5rem;
     --body: 0.9375rem;
@@ -149,14 +159,24 @@ p {
   font-size: var(--callout);
   font-weight: 550;
   line-height: 1.35;
-  gap: var(--s-xs);
-  padding: var(--s-xs) var(--s-md);
+  gap: var(--control-gap);
+  padding: var(--s-xs) var(--control-inset);
   --press-scale: 0.975;
 }
 .icon-button,
 .vault-tool {
   padding: var(--s-xs);
   --press-scale: 0.95;
+}
+:where(.button, .icon-button, .vault-tool, .vault-add, .chip, .field) > svg {
+  width: var(--control-icon);
+  height: var(--control-icon);
+}
+:where(button, a)[aria-busy="true"] {
+  cursor: progress;
+}
+:where(.button, .vault-tool, .chip):disabled {
+  cursor: not-allowed;
 }
 .button.primary,
 .vault-add {

@@ -17,3 +17,7 @@
 Basış, hover, klavye odağı, seçili ve devre dışı durumları ortak tut. Beklerken ilgili işlemi belirt, başarıyı sunucu onayından sonra göster, hatada düzeltme veya yeniden deneme sun. Kaydetmeyi animasyona bağlama. Semantik CSS sınıflarını ve yerleşik kontrolleri kullan. Kararlı bağımsız ihtiyaç olmadan yeni React sarmalayıcısı veya token ekleme.
 
 Örnek sayfa /dev/foundation, optik ölçüm /dev/optical-lab. İkisi de Vercel Production ortamında kapalıdır.
+
+## Design Engine 1.0
+
+Başlığın ve ana işlemin ardından bölüm başlığı gelir. Destek bilgileri için --support, gerektiğinde açılan açıklama için --context kullan. Etiketle değer arasına --pair, aynı gruptaki satırlara --group, bağımsız bölümlere --section-space ver. Kontrol iç boşluğu, ikon ve aralık foundation.css içinde belirlenir. --hit dış kutunun asgari ölçüsüdür. İçindeki yerel alan bu ölçüye bir daha kenar ve boşluk eklemez. Kapak çerçevesi tüm raflarda --poster değerini izler.
