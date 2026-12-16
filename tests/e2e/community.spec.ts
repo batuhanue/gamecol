@@ -252,8 +252,8 @@ test("a new member picks a name before posting; reviews stay on the own profile"
     type: "profile",
     profile: {
       handle: "deniz_yildiz",
-      shareActivity: true,
-      publicLibrary: true,
+      shareActivity: false,
+      publicLibrary: false,
     },
   });
   await expect(page.getByLabel("Gönderi yaz")).toBeVisible();
@@ -263,4 +263,127 @@ test("a new member picks a name before posting; reviews stay on the own profile"
     page.getByRole("heading", { name: "İncelemelerim" }),
   ).toBeVisible();
   await expect(page.locator(".journal-card").first()).toBeVisible();
+});
+
+for (const width of [390, 768, 1440]) {
+  test("community layout " + width, async ({ page }) => {
+    const library = demoLibrary().entries.map((e) => ({
+      ...e.game,
+      rating: e.rating,
+      status: e.status,
+      favorite: true,
+    }));
+    await page.setViewportSize({ width, height: 900 });
+    await signedIn(page, me);
+    await page.route("**/api/community**", (r) => {
+      const q = new URL(r.request().url()).searchParams;
+      if (q.has("profile"))
+        return r.fulfill({
+          json: {
+            ...profile,
+            library,
+            best: library[1],
+            bannerId: library[0].id,
+            avatarId: library[2].id,
+            stats: { games: library.length, rated: 2, average: 9.25 },
+          },
+        });
+      if (q.has("scope"))
+        return r.fulfill({
+          json:
+            q.get("scope") === "following"
+              ? []
+              : q.has("before")
+                ? []
+                : Array.from({ length: 20 }, (_, i) => ({
+                    ...feed[i % 3],
+                    id: "post-" + i,
+                    game: library[i % library.length],
+                    body:
+                      i === 0
+                        ? "Bu dünyanın atmosferi inanılmaz."
+                        : feed[i % 3].body,
+                  })),
+        });
+      return r.fallback();
+    });
+    await page.goto("/?view=journal");
+    await expect(page.locator(".feed > .post")).toHaveCount(20);
+    async function check(name: string) {
+      await page.evaluate(async () => {
+        await Promise.all(
+          [...document.images]
+            .filter(
+              (i) =>
+                i.getBoundingClientRect().left < innerWidth &&
+                i.getBoundingClientRect().top < innerHeight &&
+                i.width > 0,
+            )
+            .map((i) => i.decode().catch(() => {})),
+        );
+      });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      if (process.env.SOCIAL_SHOT)
+        await page.screenshot({
+          path: "/tmp/" + name + width + ".png",
+          animations: "disabled",
+        });
+    }
+    await check("feed");
+    await page.getByRole("button", { name: "Oyun ekle", exact: true }).click();
+    await page.locator(".tag-picker input").fill("Red Dead");
+    await page.locator(".tag-picker button").first().click();
+    await expect(page.locator(".tag-preview")).toContainText("Red Dead");
+    await page.locator(".community-tabs button").last().click();
+    await page.getByText("Oyuncu keşfet", { exact: true }).click();
+    await expect(page.getByLabel("Oyuncu ara")).toBeFocused();
+    await page.locator(".community-tabs button").first().click();
+    await page.locator(".post-name").first().click();
+    await expect(page.locator(".favorites")).toBeVisible();
+    await check("profile");
+  });
+}
+
+test("a lone player can publish into an empty stream without fabricated discovery", async ({
+  page,
+}) => {
+  await signedIn(page, me);
+  await page.route("**/api/community**", (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    if (q.has("scope")) return r.fulfill({ json: [] });
+    if (q.has("search")) return r.fulfill({ json: [me] });
+    if (
+      r.request().method() === "POST" &&
+      r.request().postDataJSON().type === "remove"
+    )
+      return r.fulfill({ status: 503, json: { error: "Silinemedi" } });
+    return r.fallback();
+  });
+  await page.goto("/?view=journal");
+  await expect(page.locator(".feed-empty")).toBeVisible();
+  await expect(page.locator(".members")).toHaveCount(0);
+  await page.getByLabel("Gönderi yaz").fill("Yeni bir başlangıç");
+  await page.getByRole("button", { name: "Paylaş", exact: true }).click();
+  await expect(page.locator(".feed > .post")).toHaveCount(1);
+  await page.getByLabel("Gönderi seçenekleri").click();
+  await page.getByText("Gönderiyi sil", { exact: true }).click();
+  await page.locator(".post-confirm").getByText("Sil", { exact: true }).click();
+  await expect(page.locator(".feed-error")).toContainText("Silinemedi");
+  await expect(page.locator(".post-text")).toContainText("Yeni bir başlangıç");
+});
+
+test("post detail opens and closes without losing the thread", async ({
+  page,
+}) => {
+  await signedIn(page, me);
+  await page.goto("/?view=journal");
+  await page.getByLabel("Gönderi ayrıntıları").first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Katılıyorum!");
+  await expect(dialog).toContainText("Outer Wilds");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".feed > .post")).toHaveCount(3);
 });

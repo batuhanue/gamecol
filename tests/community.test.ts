@@ -31,6 +31,7 @@ test("activity: additions, score changes and Best for Me, never private fields",
   const kinds = events.map((e) => e.kind).sort();
   assert.deepEqual(kinds, ["add", "best", "rating", "rating"]);
   const text = JSON.stringify(events);
+  assert.ok(!text.includes("Çünkü"));
   for (const secret of ["notes", "playSessions", "copies", "review"])
     assert.ok(!text.includes(`"${secret}"`), secret);
 });
@@ -152,6 +153,16 @@ test("social SQL: profiles, feed scopes, privacy and coalescing", async () => {
     assert.equal((await view("owner", "ayse")).followers, 1);
     assert.ok((await view("u_b", "batu")).library!.length > 0);
     assert.equal((await view("owner", "batu")).self, true);
+    const bannerId = demoLibrary().entries[0].game.id;
+    const style = async (uid: string, handle: string) =>
+      db.query<{ r: { bannerId: string } }>(
+        "select ludex.social_style($1,$2::jsonb) r",
+        [uid, JSON.stringify({ ...JSON.parse(profile(handle)), bannerId })],
+      );
+    assert.equal((await style("owner", "batu")).rows[0].r.bannerId, bannerId);
+    await assert.rejects(style("u_b", "ayse"), /Unavailable showcase game/);
+    assert.equal((await view("owner", "ayse")).library, null);
+    await db.exec(await readFile("migrations/008_showcase.sql", "utf8"));
     // turning sharing off removes automatic posts, keeps written ones
     await db.query("SELECT ludex.social_save_profile('owner',$1::jsonb)", [
       profile("batu", false),
@@ -161,4 +172,13 @@ test("social SQL: profiles, feed scopes, privacy and coalescing", async () => {
   } finally {
     await db.close();
   }
+});
+
+test("editing fixture artwork cannot mutate the catalogue or other accounts", () => {
+  const first = demoLibrary().entries[0].game;
+  const original = first.cover;
+  first.cover = "";
+  assert.ok(original);
+  assert.equal(demoLibrary().entries[0].game.cover, original);
+  assert.equal(catalog[0].cover, original);
 });

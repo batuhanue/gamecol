@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   allEntries,
   displayGame,
+  gameSchema,
+  sgdbImageSchema,
   type Entry,
   type Library,
   type Status,
@@ -40,10 +42,15 @@ export function suggestHandle(name: string) {
   return base.length >= 3 ? base : "oyuncu_" + base;
 }
 
+const art = gameSchema.shape.cover.or(sgdbImageSchema);
+export function publicArt(value?: string) {
+  return art.safeParse(value).data || undefined;
+}
 const gameRef = z.object({
   id: z.string().min(1).max(80),
   title: z.string().min(1).max(200),
-  cover: z.string().max(500).optional(),
+  cover: art.optional(),
+  hero: art.optional(),
   year: z.number().int().nullable().optional(),
   color: z
     .string()
@@ -53,6 +60,8 @@ const gameRef = z.object({
 export type GameRef = z.infer<typeof gameRef>;
 
 export const profileInput = z.object({
+  bannerId: z.string().min(1).max(80).nullable().optional(),
+  avatarId: z.string().min(1).max(80).nullable().optional(),
   handle: handleSchema,
   name: z.string().trim().min(1).max(40),
   bio: z.string().trim().max(280).default(""),
@@ -119,6 +128,8 @@ export type MemberSummary = {
   games: number;
 };
 export type LibraryItem = {
+  hero?: string;
+  genre?: string;
   id: string;
   title: string;
   cover?: string;
@@ -127,7 +138,12 @@ export type LibraryItem = {
   status: Status;
   favorite: boolean;
 };
-export type ProfileView = {
+type Style = {
+  styling?: boolean;
+  bannerId?: string | null;
+  avatarId?: string | null;
+};
+export type ProfileView = Style & {
   handle: string;
   name: string;
   bio: string;
@@ -143,13 +159,15 @@ export type ProfileView = {
   shareActivity?: boolean;
   publicLibrary?: boolean;
 };
-export type Me = {
-  handle: string;
-  name: string;
-  bio: string;
-  shareActivity: boolean;
-  publicLibrary: boolean;
-} | null;
+export type Me =
+  | (Style & {
+      handle: string;
+      name: string;
+      bio: string;
+      shareActivity: boolean;
+      publicLibrary: boolean;
+    })
+  | null;
 
 export function gameRefOf(entry: Entry): GameRef {
   const g = displayGame(entry.game, entry);
@@ -157,6 +175,7 @@ export function gameRefOf(entry: Entry): GameRef {
     id: g.id,
     title: g.title,
     cover: g.cover || undefined,
+    hero: g.hero || undefined,
     year: g.year,
     color: g.color,
   };
@@ -207,7 +226,7 @@ export function activityFrom(
         out.push({
           kind: "best",
           game: gameRefOf(e),
-          reason: b.reason.slice(0, 280),
+          reason: "",
         });
     }
   return out.slice(0, 40);
@@ -222,6 +241,8 @@ export function libraryItems(library: Library): LibraryItem[] {
       id: g.id,
       title: g.title,
       cover: g.cover,
+      hero: g.hero,
+      genre: e.game.genre,
       color: g.color,
       rating: e.rating,
       status: e.status,

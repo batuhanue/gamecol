@@ -268,3 +268,19 @@ Node 78/78, Chromium 63/63, TypeScript, Next build ve Prettier geçti. İlk kay�
 
 Veri: migration 007 (ekleyici), `/api/community` okuma ve eylemler, `/api/library` kaydından sonra `after()` ile etkinlik. Doğrulama: Node testleri (PGlite ile tüm migration'lar ve sosyal SQL), TypeScript, Next build, Chromium e2e (yeni community.spec dahil; drafts, app, reviews, sound, shell, optical, foundation testleri yeni gezinme adına güncellendi). 320–1920 px ekran görüntüleri sahte API ile alındı. Migration 007 henüz hiçbir veritabanına uygulanmadı; Preview'da gerçek iki hesapla doğrulama ve Production yayını onay bekliyor.
 
+
+### Protect private social fields and retain posts on failed deletion · 16 Aralık 2026
+
+feature/ludex-revision-1-1 · main c6506e2. Başlangıç Chromium 3/3. Typecheck ve community.test.ts 4/4 geçti. Yeni hesapta paylaşım isteğe bağlı. Migration değişmedi. Sırada akış ve vitrin.
+
+### Build responsive social stream and visual game picker · 16 Aralık 2026
+
+Herkes ve Takip, bağlamsal silme, katalog kimliği ile oyun açma, görsel etiketleme. Typecheck, production build ve yerel Chromium topluluk 3/3 başarılı. Sırada profil.
+
+### Introduce cinematic player showcases and optional game artwork preferences · 16 Aralık 2026
+
+Genel bakış, favoriler, Podyum, türler ve gerçek paylaşımlardan oyun keşfi. 008_showcase.sql PGlite ortamında tekrar çalıştı. Önceki SQL dosyaları değişmedi. Build ve 82 test geçti. Chromium API fixture ile 6/6, 390, 768 ve 1440 px. Neon ludex-preview üzerinde profiles tablosu bulunmadı. Canlı ortam değişmedi.
+
+### Add post detail and isolate artwork fixtures across accounts · 16 Aralık 2026
+
+Profil ve gönderi ayrıntıları, portre görseller, boş akış ve silme hatası kontrolleri. Önceki tam koşularda ortak katalog görseli testler arasında değişti. Kopyalama düzeltmesi ve regresyon testi eklendi. 83/83, build ve biçim kontrolü geçti. ludex-preview-before-008 ve main-before-008 yedekleri doğrulandı. Preview 006–008, Production 008 uygulandı. Her iki ortamda 8 checksum, 3 tablo, 3 sütun, akış ve arama doğrulandı. Gönderi sayıları sabit. Geri dönüş gerekirse ilgili ortamın yedeği ve sonrasındaki yazmalar karşılaştırılmalı.
