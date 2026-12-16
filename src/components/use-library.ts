@@ -459,6 +459,9 @@ export function useLibrary(liveOnly = false) {
       !persistDraft(current.current, version.current)
     )
       throw new Error("Taslak güvenle saklanmadı. Önce dışa aktar.");
+    await import("./device-push")
+      .then((m) => m.disablePush(uid.current))
+      .catch(() => {});
     const r = await fetch("/api/auth", { method: "DELETE" });
     if (!r.ok) throw new Error("Çıkış yapılamadı.");
     if (liveOnly) {

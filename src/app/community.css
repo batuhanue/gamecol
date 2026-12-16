@@ -1433,3 +1433,12 @@ button.post-game:hover {
   font-size: var(--meta);
   line-height: 1.45;
 }
+.device-push {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-xs);
+  padding-block: var(--s-sm);
+}
+.device-push small {
+  color: var(--muted);
+}

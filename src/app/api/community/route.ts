@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { deliver } from "@/lib/web-push";
 import { currentUser, sameOrigin } from "@/lib/auth";
 import { db, databaseUrl, takeLimit } from "@/lib/db";
 import { communityAction, handleSchema } from "@/lib/community";
@@ -211,9 +213,15 @@ async function handle(req: Request) {
   if (!uid) return fail(401, "Topluluğa katılmak için giriş yap.", "AUTH");
   if (!databaseUrl()) return fail(503, "Bulut hazır değil.", "NOT_READY");
   try {
-    if (req.method === "GET") return await read(uid, new URL(req.url));
+    if (req.method === "GET") {
+      const url = new URL(req.url);
+      if (url.searchParams.has("unread")) after(deliver);
+      return await read(uid, url);
+    }
     if (!sameOrigin(req)) return fail(403, "Geçersiz kaynak.");
-    return await write(uid, req);
+    const result = await write(uid, req);
+    if (result.ok) after(deliver);
+    return result;
   } catch (e) {
     if (e instanceof SyntaxError) return fail(400, "Geçersiz istek.");
     if (socialMissing(e))

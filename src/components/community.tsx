@@ -1,4 +1,5 @@
 "use client";
+import DevicePush from "./device-push";
 import {
   useCallback,
   useEffect,
@@ -382,6 +383,7 @@ export default function Community({
             (status === "loading" ? <FeedSkeleton /> : (join ?? onboarding))}
           {view.kind === "notifications" && canWrite && (
             <Notifications
+              identity={identity}
               api={api}
               onUnread={onUnread}
               onAuthor={(h) => go({ kind: "user", handle: h })}
@@ -1217,11 +1219,13 @@ function OtherProfile({
 /** What happened to you in Topluluk, newest first. Opening the list marks it
  *  read; a request is answered in place. */
 function Notifications({
+  identity,
   api,
   onUnread,
   onAuthor,
   onPost,
 }: {
+  identity: string | null;
   api: Api;
   onUnread?: (n: number) => void;
   onAuthor: (handle: string) => void;
@@ -1315,6 +1319,7 @@ function Notifications({
   return (
     <section className="notices" aria-label="Bildirimler">
       <h2>Bildirimler</h2>
+      <DevicePush identity={identity} />
       {error && (
         <p className="feed-error" role="alert">
           {error}

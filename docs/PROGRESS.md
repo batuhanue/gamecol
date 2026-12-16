@@ -289,3 +289,7 @@ Profil ve gönderi ayrıntıları, portre görseller, boş akış ve silme hatas
 
 Gizli hesap yalnız onaylı takipçilere açılır; takip isteği, onay/silme, beğeni, yorum ve takip bildirimleri; zil, bildirim listesi, tek gönderi görünümü ve gezinmede okunmamış noktası. Migration 009 ekleyici, PGlite'ta tüm migration'larla sınandı. Node 84/84, TypeScript, build ve Chromium 74/74 (yeni community-privacy.spec dahil) geçti. Yeni profil varsayılanı herkese açık olarak değiştirildi; ilgili e2e beklentisi güncellendi. Migration 009 hiçbir veritabanına uygulanmadı.
 
+
+### Queue encrypted Web Push for opted-in Ludex devices · 16 Aralık 2026
+
+PR #26 tabanlı. Abonelikler cihaz bazında, bildirim içeriği genel, izin sadece düğmede. 010 PGlite üzerinde iki kez uygulandı. Typecheck ve Topluluk 8/8 geçti. Gerçek cihaz izni henüz denenmedi.
