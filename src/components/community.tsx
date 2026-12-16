@@ -453,9 +453,9 @@ function Feed({
   );
   const onRemove = useCallback(
     async (p: Post) => {
-      setPosts((old) => old?.filter((x) => x.id !== p.id) ?? old);
       try {
         await api(null, { type: "remove", id: p.id });
+        setPosts((old) => old?.filter((x) => x.id !== p.id) ?? old);
       } catch (e) {
         setError((e as Error).message);
       }

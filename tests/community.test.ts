@@ -31,6 +31,7 @@ test("activity: additions, score changes and Best for Me, never private fields",
   const kinds = events.map((e) => e.kind).sort();
   assert.deepEqual(kinds, ["add", "best", "rating", "rating"]);
   const text = JSON.stringify(events);
+  assert.ok(!text.includes("Çünkü"));
   for (const secret of ["notes", "playSessions", "copies", "review"])
     assert.ok(!text.includes(`"${secret}"`), secret);
 });

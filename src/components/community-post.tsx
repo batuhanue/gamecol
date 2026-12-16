@@ -279,7 +279,12 @@ export const PostCard = memo(function PostCard({
                       <button
                         className="text-button"
                         onClick={async () => {
-                          await removeComment(p, c).catch(() => {});
+                          try {
+                            await removeComment(p, c);
+                          } catch (e) {
+                            setError((e as Error).message);
+                            return;
+                          }
                           setThread(
                             (t) => t?.filter((x) => x.id !== c.id) ?? t,
                           );

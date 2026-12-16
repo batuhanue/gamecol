@@ -265,8 +265,8 @@ export function ProfileForm({
     [handle, setHandle] = useState(me?.handle ?? ""),
     [touched, setTouched] = useState(!!me),
     [bio, setBio] = useState(me?.bio ?? ""),
-    [share, setShare] = useState(me?.shareActivity ?? true),
-    [pub, setPub] = useState(me?.publicLibrary ?? true);
+    [share, setShare] = useState(me?.shareActivity ?? false),
+    [pub, setPub] = useState(me?.publicLibrary ?? false);
   const valid = handleSchema.safeParse(handle);
   return (
     <form

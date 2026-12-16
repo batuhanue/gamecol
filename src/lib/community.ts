@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   allEntries,
   displayGame,
+  gameSchema,
+  sgdbImageSchema,
   type Entry,
   type Library,
   type Status,
@@ -40,10 +42,15 @@ export function suggestHandle(name: string) {
   return base.length >= 3 ? base : "oyuncu_" + base;
 }
 
+const art = gameSchema.shape.cover.or(sgdbImageSchema);
+export function publicArt(value?: string) {
+  return art.safeParse(value).data || undefined;
+}
 const gameRef = z.object({
   id: z.string().min(1).max(80),
   title: z.string().min(1).max(200),
-  cover: z.string().max(500).optional(),
+  cover: art.optional(),
+  hero: art.optional(),
   year: z.number().int().nullable().optional(),
   color: z
     .string()
@@ -119,6 +126,8 @@ export type MemberSummary = {
   games: number;
 };
 export type LibraryItem = {
+  hero?: string;
+  genre?: string;
   id: string;
   title: string;
   cover?: string;
@@ -157,6 +166,7 @@ export function gameRefOf(entry: Entry): GameRef {
     id: g.id,
     title: g.title,
     cover: g.cover || undefined,
+    hero: g.hero || undefined,
     year: g.year,
     color: g.color,
   };
@@ -207,7 +217,7 @@ export function activityFrom(
         out.push({
           kind: "best",
           game: gameRefOf(e),
-          reason: b.reason.slice(0, 280),
+          reason: "",
         });
     }
   return out.slice(0, 40);
@@ -222,6 +232,8 @@ export function libraryItems(library: Library): LibraryItem[] {
       id: g.id,
       title: g.title,
       cover: g.cover,
+      hero: g.hero,
+      genre: e.game.genre,
       color: g.color,
       rating: e.rating,
       status: e.status,

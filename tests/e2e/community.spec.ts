@@ -252,8 +252,8 @@ test("a new member picks a name before posting; reviews stay on the own profile"
     type: "profile",
     profile: {
       handle: "deniz_yildiz",
-      shareActivity: true,
-      publicLibrary: true,
+      shareActivity: false,
+      publicLibrary: false,
     },
   });
   await expect(page.getByLabel("Gönderi yaz")).toBeVisible();

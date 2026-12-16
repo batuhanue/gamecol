@@ -268,3 +268,7 @@ Node 78/78, Chromium 63/63, TypeScript, Next build ve Prettier geçti. İlk kay�
 
 Veri: migration 007 (ekleyici), `/api/community` okuma ve eylemler, `/api/library` kaydından sonra `after()` ile etkinlik. Doğrulama: Node testleri (PGlite ile tüm migration'lar ve sosyal SQL), TypeScript, Next build, Chromium e2e (yeni community.spec dahil; drafts, app, reviews, sound, shell, optical, foundation testleri yeni gezinme adına güncellendi). 320–1920 px ekran görüntüleri sahte API ile alındı. Migration 007 henüz hiçbir veritabanına uygulanmadı; Preview'da gerçek iki hesapla doğrulama ve Production yayını onay bekliyor.
 
+
+### Protect private social fields and retain posts on failed deletion · 16 Aralık 2026
+
+feature/ludex-revision-1-1 · main c6506e2. Başlangıç Chromium 3/3. Typecheck ve community.test.ts 4/4 geçti. Yeni hesapta paylaşım isteğe bağlı. Migration değişmedi. Sırada akış ve vitrin.

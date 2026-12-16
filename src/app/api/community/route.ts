@@ -37,6 +37,7 @@ async function read(uid: string, url: URL) {
     if (!handle.success) return fail(404, "Profil bulunamadı.");
     const [row] =
       await sql`SELECT ludex.social_profile(${uid},${handle.data}) r`;
+    if (row?.r?.best && !row.r.self) row.r.best.reason = "";
     return row?.r ? json(row.r) : fail(404, "Profil bulunamadı.");
   }
   if (p.has("search")) {
@@ -64,6 +65,9 @@ async function read(uid: string, url: URL) {
     return fail(400, "Geçersiz akış isteği.");
   const [row] =
     await sql`SELECT ludex.social_feed(${uid},${scope},${user?.data ?? null},${before.data},${20}) r`;
+  for (const item of row.r ?? [])
+    if (item.kind === "best" && !item.mine && item.payload)
+      delete item.payload.reason;
   return json(row.r);
 }
 
