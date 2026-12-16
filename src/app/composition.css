@@ -276,7 +276,7 @@ dialog.sheet.ceremony-dialog {
 }
 .hero-selector button {
   width: var(--hit);
-  min-height: var(--hit);
+  min-height: var(--control-h);
   padding: 0;
   display: grid;
   place-items: center;
@@ -302,7 +302,7 @@ dialog.sheet.ceremony-dialog {
 .section-heading,
 .shelf-toolbar {
   justify-content: space-between;
-  min-height: var(--hit);
+  min-height: var(--control-h);
   margin-bottom: var(--s-xs);
 }
 .section-heading h2 {
@@ -317,7 +317,7 @@ dialog.sheet.ceremony-dialog {
   max-width: 62ch;
 }
 .section-heading .text-button {
-  min-height: var(--hit);
+  min-height: var(--control-h);
   font-size: var(--meta);
   color: var(--muted);
   white-space: nowrap;
@@ -368,8 +368,7 @@ dialog.sheet.ceremony-dialog {
   text-align: left;
   align-items: end;
 }
-.continue-card > img,
-.cover-button > img {
+.continue-card > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -407,23 +406,61 @@ dialog.sheet.ceremony-dialog {
   width: 60%;
   accent-color: white;
 }
+/* Cover Rendering Engine (src/components/cover-art.tsx): one frame, the
+   artwork fills it; far-off proportions are shown whole on the game's
+   colour; no artwork keeps the frame and names the game. */
 .cover-button {
-  aspect-ratio: 2/3;
+  aspect-ratio: var(--cover-ratio);
 }
-:is(.game-shelf, .discover-grid) .cover-button {
-  aspect-ratio: 3/4;
-  background: transparent;
-}
-.cover-button > img {
-  object-fit: contain;
+.cover-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
   border-radius: inherit;
+  background: var(--surface);
 }
-:is(.game-shelf, .discover-grid) .cover-button > img {
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  margin: auto;
+.cover-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cover-art[data-fit="fit"] {
+  background: color-mix(in srgb, var(--cover-tint) 42%, var(--canvas));
+}
+.cover-art[data-fit="fit"] img {
+  object-fit: contain;
+  object-position: center;
+}
+.cover-art[data-fit="none"] {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--cover-tint) 70%, var(--raised)),
+    color-mix(in srgb, var(--cover-tint) 30%, var(--canvas))
+  );
+}
+.cover-fallback {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-related);
+  padding: var(--s-md);
+  color: var(--ink);
+  font-size: var(--meta);
+  font-weight: 550;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.cover-fallback span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.cover-fallback svg {
+  color: var(--muted);
 }
 :is(.game-shelf, .discover-grid) .game-card {
   position: relative;
@@ -491,7 +528,7 @@ dialog.sheet.ceremony-dialog {
 }
 .mood-chips button {
   white-space: nowrap;
-  min-height: var(--hit);
+  min-height: var(--control-h);
 }
 /* Keşfet's second layer: a shelf continued, or the filterable catalogue.
    It replaces the hero, so it clears the bar like an inner page. */
@@ -542,7 +579,7 @@ dialog.sheet.ceremony-dialog {
   gap: var(--s-xs);
 }
 .catalog-entries .chip {
-  min-height: var(--hit);
+  min-height: var(--control-h);
   background: var(--surface);
   border-color: var(--divider);
   color: var(--ink);
@@ -598,7 +635,7 @@ dialog.sheet.ceremony-dialog {
   display: grid;
   gap: var(--s-2xs);
   width: 100%;
-  min-height: var(--hit);
+  min-height: var(--control-h);
   padding: var(--s-sm) var(--s-md);
   text-align: left;
   border-radius: var(--r-field);
@@ -627,7 +664,7 @@ dialog.sheet.ceremony-dialog {
   text-align: center;
 }
 .catalog-sort {
-  min-height: var(--hit);
+  min-height: var(--control-h);
   font-size: var(--callout);
   padding: 0 var(--s-sm);
   color: var(--ink);
@@ -801,7 +838,7 @@ dialog.sheet.ceremony-dialog {
   text-align: left;
   border-bottom: 1px solid var(--divider);
   width: 100%;
-  min-height: var(--hit);
+  min-height: var(--control-h);
   overflow-wrap: anywhere;
 }
 .review-empty {

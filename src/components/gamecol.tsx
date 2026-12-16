@@ -79,6 +79,7 @@ import Settings, { Appearance } from "./settings";
 import Podium from "./podium";
 import Reviews from "./reviews";
 import Dialog from "./dialog";
+import CoverArt from "./cover-art";
 import { FluidNav } from "./optical/fluid-nav";
 
 import CrossfadeScene from "./optical/crossfade-scene";
@@ -179,7 +180,11 @@ function Cover({
         onClick={() => onOpen(game)}
         aria-label={`${game.title} ayrıntıları`}
       >
-        <Art src={displayGame(game, entry).cover} alt={game.title} />
+        <CoverArt
+          sources={[displayGame(game, entry).cover, game.cover]}
+          title={game.title}
+          color={game.color}
+        />
       </button>
       <div className="card-caption">
         <div>
