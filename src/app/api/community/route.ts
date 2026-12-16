@@ -29,14 +29,20 @@ async function read(uid: string, url: URL) {
   const sql = db();
   const p = url.searchParams;
   if (p.has("me")) {
-    const [row] = await sql`SELECT ludex.social_me(${uid}) r`;
+    const [row] =
+      await sql`SELECT ludex.social_me(p.user_id) || jsonb_build_object(
+ 'styling',to_regprocedure('ludex.social_style(text,jsonb)') is not null,
+ 'avatarId',to_jsonb(p)->'avatar_id','bannerId',to_jsonb(p)->'banner_id') r
+ FROM ludex.profiles p WHERE p.user_id=${uid}`;
     return json({ me: row?.r ?? null });
   }
   if (p.has("profile")) {
     const handle = handleSchema.safeParse(p.get("profile"));
     if (!handle.success) return fail(404, "Profil bulunamadı.");
-    const [row] =
-      await sql`SELECT ludex.social_profile(${uid},${handle.data}) r`;
+    const [row] = await sql`SELECT ludex.social_profile(${uid},p.handle) ||
+ CASE WHEN p.public_library OR p.user_id=${uid} THEN jsonb_build_object(
+ 'avatarId',to_jsonb(p)->'avatar_id','bannerId',to_jsonb(p)->'banner_id') ELSE '{}'::jsonb END r
+ FROM ludex.profiles p WHERE p.handle=${handle.data}`;
     if (row?.r?.best && !row.r.self) row.r.best.reason = "";
     return row?.r ? json(row.r) : fail(404, "Profil bulunamadı.");
   }
@@ -84,7 +90,9 @@ async function write(uid: string, req: Request) {
     case "profile": {
       try {
         const [row] =
-          await sql`SELECT ludex.social_save_profile(${uid},${JSON.stringify(a.profile)}::jsonb) r`;
+          a.profile.bannerId !== undefined || a.profile.avatarId !== undefined
+            ? await sql`SELECT ludex.social_style(${uid},${JSON.stringify(a.profile)}::jsonb) r`
+            : await sql`SELECT ludex.social_save_profile(${uid},${JSON.stringify(a.profile)}::jsonb) r`;
         return json({ me: row.r });
       } catch (e) {
         if ((e as { code?: string }).code === "23505")

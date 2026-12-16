@@ -276,3 +276,7 @@ feature/ludex-revision-1-1 · main c6506e2. Başlangıç Chromium 3/3. Typecheck
 ### Build responsive social stream and visual game picker · 16 Aralık 2026
 
 Herkes ve Takip, bağlamsal silme, katalog kimliği ile oyun açma, görsel etiketleme. Typecheck, production build ve yerel Chromium topluluk 3/3 başarılı. Sırada profil.
+
+### Introduce cinematic player showcases and optional game artwork preferences · 16 Aralık 2026
+
+Genel bakış, favoriler, Podyum, türler ve gerçek paylaşımlardan oyun keşfi. 008_showcase.sql PGlite ortamında tekrar çalıştı. Önceki SQL dosyaları değişmedi. Build ve 82 test geçti. Chromium API fixture ile 6/6, 390, 768 ve 1440 px. Neon ludex-preview üzerinde profiles tablosu bulunmadı. Canlı ortam değişmedi.

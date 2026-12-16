@@ -60,6 +60,8 @@ const gameRef = z.object({
 export type GameRef = z.infer<typeof gameRef>;
 
 export const profileInput = z.object({
+  bannerId: z.string().min(1).max(80).nullable().optional(),
+  avatarId: z.string().min(1).max(80).nullable().optional(),
   handle: handleSchema,
   name: z.string().trim().min(1).max(40),
   bio: z.string().trim().max(280).default(""),
@@ -136,7 +138,12 @@ export type LibraryItem = {
   status: Status;
   favorite: boolean;
 };
-export type ProfileView = {
+type Style = {
+  styling?: boolean;
+  bannerId?: string | null;
+  avatarId?: string | null;
+};
+export type ProfileView = Style & {
   handle: string;
   name: string;
   bio: string;
@@ -152,13 +159,15 @@ export type ProfileView = {
   shareActivity?: boolean;
   publicLibrary?: boolean;
 };
-export type Me = {
-  handle: string;
-  name: string;
-  bio: string;
-  shareActivity: boolean;
-  publicLibrary: boolean;
-} | null;
+export type Me =
+  | (Style & {
+      handle: string;
+      name: string;
+      bio: string;
+      shareActivity: boolean;
+      publicLibrary: boolean;
+    })
+  | null;
 
 export function gameRefOf(entry: Entry): GameRef {
   const g = displayGame(entry.game, entry);

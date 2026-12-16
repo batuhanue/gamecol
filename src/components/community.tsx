@@ -86,6 +86,7 @@ export default function Community({
   signIn: () => void;
 }) {
   const api = useCommunity(identity);
+  const [talk, setTalk] = useState<GameRef[]>([]);
   const [view, setView] = useState<View>({ kind: "feed", scope: "all" });
   const [me, setMe] = useState<Me>(null),
     [status, setStatus] = useState<Status>("loading"),
@@ -170,6 +171,7 @@ export default function Community({
       setSaving(false);
     }
   };
+  const self = useCallback(() => go({ kind: "me" }), [go]);
   const ready = status === "ready";
   const canWrite = ready && !!me;
 
@@ -216,7 +218,11 @@ export default function Community({
     ) : null;
 
   return (
-    <section className="community-page" ref={top}>
+    <section
+      data-profile={view.kind !== "feed" || undefined}
+      className="community-page"
+      ref={top}
+    >
       <div className="community-layout">
         <nav className="social-nav" aria-label="Oyuncu menüsü">
           <button
@@ -250,7 +256,16 @@ export default function Community({
         )}
         <div className="community-main">
           <header className="community-head">
-            <h1>Topluluk</h1>
+            {view.kind === "feed" ? (
+              <h1>Topluluk</h1>
+            ) : (
+              <button
+                className="back-social"
+                onClick={() => go({ kind: "feed", scope: "all" })}
+              >
+                ‹ Topluluk
+              </button>
+            )}
             <div
               className="segments community-tabs"
               role="group"
@@ -279,6 +294,7 @@ export default function Community({
                 {onboarding}
                 <Feed
                   key={view.scope}
+                  reportGames={setTalk}
                   api={api}
                   scope={view.scope}
                   me={me}
@@ -343,7 +359,7 @@ export default function Community({
                 )
               }
               onGame={onGame}
-              onSelf={() => go({ kind: "me" })}
+              onSelf={self}
             />
           )}
         </div>
@@ -354,6 +370,14 @@ export default function Community({
               me={me}
               onOpen={(h) => go({ kind: "user", handle: h })}
             />
+            {view.kind === "feed" && view.scope === "all" && !!talk.length && (
+              <section className="members">
+                <h2>Akışta konuşulanlar</h2>
+                {talk.map((g) => (
+                  <GameCard key={g.id} game={g} onOpen={onGame(g)} />
+                ))}
+              </section>
+            )}
           </aside>
         )}
       </div>
@@ -363,6 +387,7 @@ export default function Community({
             <h2>Profili düzenle</h2>
             <ProfileForm
               me={me}
+              items={libraryItems(library)}
               busy={saving}
               error={formError}
               onSave={saveProfile}
@@ -395,6 +420,7 @@ function FeedSkeleton() {
 /** A scrolling feed: newest first, more on reaching the end, new posts
  *  offered rather than pushed under the reader, likes answered at once. */
 function Feed({
+  reportGames,
   api,
   scope,
   me,
@@ -405,6 +431,7 @@ function Feed({
   empty,
 }: {
   api: Api;
+  reportGames?: (games: GameRef[]) => void;
   scope: string;
   me: Me;
   canWrite: boolean;
@@ -418,6 +445,27 @@ function Feed({
     [done, setDone] = useState(false),
     [loading, setLoading] = useState(false),
     [error, setError] = useState("");
+  useEffect(() => {
+    if (!reportGames) return;
+    const mentions = new Map<string, { game: GameRef; people: Set<string> }>();
+    for (const p of posts ?? []) {
+      if (!p.game || !p.author.handle || !p.body?.trim() || p.kind !== "text")
+        continue;
+      const item = mentions.get(p.game.id) ?? {
+        game: p.game,
+        people: new Set<string>(),
+      };
+      item.people.add(p.author.handle);
+      mentions.set(p.game.id, item);
+    }
+    reportGames(
+      [...mentions.values()]
+        .filter((i) => i.people.size >= 2)
+        .sort((a, b) => b.people.size - a.people.size)
+        .slice(0, 4)
+        .map((i) => i.game),
+    );
+  }, [posts, reportGames]);
   const end = useRef<HTMLDivElement>(null);
   const state = useRef({ posts: [] as Post[], loading: false, done: false });
   state.current = { posts: posts ?? [], loading, done };
@@ -959,6 +1007,8 @@ function SelfProfile({
       bio: me?.bio ?? "",
       joinedAt: counts.joinedAt,
       self: true,
+      bannerId: me?.bannerId,
+      avatarId: me?.avatarId,
       following: false,
       followers: counts.followers,
       followingCount: counts.following,
@@ -1001,6 +1051,8 @@ function OtherProfile({
   onGame: (g: GameRef) => (() => void) | undefined;
   onSelf: () => void;
 }) {
+  const [followingBusy, pending] = useState(false),
+    [failure, report] = useState("");
   const [profile, setProfile] = useState<ProfileView | null>(null),
     [error, setError] = useState("");
   useEffect(() => {
@@ -1026,10 +1078,14 @@ function OtherProfile({
   return (
     <ProfilePage
       profile={profile}
+      invite={failure ? <p role="alert">{failure}</p> : undefined}
+      pending={followingBusy}
       onGame={onGame}
       onFollow={
         canWrite
           ? async (on) => {
+              pending(true);
+              report("");
               setProfile(
                 (p) =>
                   p && {
@@ -1041,6 +1097,7 @@ function OtherProfile({
               try {
                 await api(null, { type: "follow", handle, on });
               } catch {
+                report("Takip tercihi kaydedilemedi.");
                 setProfile(
                   (p) =>
                     p && {
@@ -1049,6 +1106,8 @@ function OtherProfile({
                       followers: p.followers + (on ? -1 : 1),
                     },
                 );
+              } finally {
+                pending(false);
               }
             }
           : undefined

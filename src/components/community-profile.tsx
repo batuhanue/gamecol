@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { Pencil, Star, Trophy, UserCheck, UserPlus } from "lucide-react";
 import CoverArt from "./cover-art";
-import { Avatar } from "./community-post";
+import { Avatar, Scene } from "./community-post";
 import {
+  publicArt,
   handleSchema,
   score,
   suggestHandle,
@@ -15,10 +16,11 @@ import {
 } from "@/lib/community";
 import { statusLabels } from "@/lib/model";
 
-type Tab = "posts" | "reviews" | "library" | "ratings" | "podium";
+type Tab = "overview" | "posts" | "reviews" | "library" | "ratings" | "podium";
 
 export function ProfilePage({
   profile,
+  pending,
   posts,
   reviews,
   onFollow,
@@ -27,6 +29,7 @@ export function ProfilePage({
   invite,
 }: {
   profile: ProfileView;
+  pending?: boolean;
   posts?: React.ReactNode;
   reviews?: React.ReactNode;
   onFollow?: (on: boolean) => void;
@@ -35,6 +38,7 @@ export function ProfilePage({
   invite?: React.ReactNode;
 }) {
   const tabs: [Tab, string][] = [
+    ["overview", "Genel Bakış"],
     ...(reviews ? [["reviews", "İncelemeler"] as [Tab, string]] : []),
     ...(posts ? [["posts", "Gönderiler"] as [Tab, string]] : []),
     ["library", "Koleksiyon"],
@@ -47,16 +51,54 @@ export function ProfilePage({
     .filter((g) => g.rating != null)
     .sort((a, b) => b.rating! - a.rating!);
   const s = profile.stats;
+  const favorites = library?.filter((g) => g.favorite) ?? [];
+  const banner =
+    library?.find((g) => g.id === profile.bannerId) ??
+    profile.best ??
+    favorites[0] ??
+    rated[0] ??
+    library?.[0];
+  const face = library?.find((g) => g.id === profile.avatarId);
+  const genres = new Map<string, number>();
+  for (const game of library ?? [])
+    for (const genre of new Set(
+      game.genre
+        ?.split(/[,·/]/)
+        .map((t) => t.trim())
+        .filter(Boolean),
+    ))
+      genres.set(genre, (genres.get(genre) ?? 0) + 1);
+  const overview = tab === "overview";
   return (
     <section className="profile" aria-label={profile.name + " profili"}>
       <header className="profile-head">
-        <Avatar
-          author={{ name: profile.name, handle: profile.handle || null }}
-          size="lg"
-        />
+        {banner && (publicArt(banner.hero) || publicArt(banner.cover)) && (
+          <div className="profile-scene">
+            <Scene game={banner} />
+          </div>
+        )}
+        {face && publicArt(face.cover) ? (
+          <span className="profile-icon">
+            <CoverArt src={publicArt(face.cover)} />
+          </span>
+        ) : (
+          <Avatar
+            author={{ name: profile.name, handle: profile.handle || null }}
+            size="lg"
+          />
+        )}
         <div className="profile-id">
           <h2>{profile.name}</h2>
           {profile.handle && <p className="muted">@{profile.handle}</p>}
+          {profile.joinedAt && (
+            <small className="muted">
+              {new Date(profile.joinedAt).toLocaleDateString("tr-TR", {
+                month: "long",
+                year: "numeric",
+              })}{" "}
+              tarihinde katıldı
+            </small>
+          )}
           {profile.bio && <p className="profile-bio">{profile.bio}</p>}
         </div>
         <div className="profile-action">
@@ -68,6 +110,7 @@ export function ProfilePage({
           {onFollow && (
             <button
               className={profile.following ? "button" : "button primary"}
+              disabled={pending}
               aria-pressed={profile.following}
               onClick={() => onFollow(!profile.following)}
             >
@@ -111,9 +154,6 @@ export function ProfilePage({
         </dl>
       </header>
       {invite}
-      {profile.best && (
-        <Best best={profile.best} onOpen={onGame(profile.best)} />
-      )}
       <div className="segments profile-tabs" role="group" aria-label="Profil">
         {tabs.map(([id, label]) => (
           <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
@@ -121,6 +161,34 @@ export function ProfilePage({
           </button>
         ))}
       </div>
+      {overview && profile.best && library && (
+        <Best best={profile.best} onOpen={onGame(profile.best)} />
+      )}
+      {overview && !!favorites.length && (
+        <section className="favorites">
+          <h3>Favoriler</h3>
+          <LibraryGrid items={favorites} onGame={onGame} />
+        </section>
+      )}
+      {overview && !!genres.size && (
+        <section className="taste">
+          <h3>Oyun zevki</h3>
+          {[...genres]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(([label, n]) => (
+              <span key={label}>
+                {label} · {n}
+              </span>
+            ))}
+        </section>
+      )}
+      {overview && !!library?.length && !favorites.length && (
+        <section className="favorites">
+          <h3>Koleksiyondan</h3>
+          <LibraryGrid items={library.slice(0, 6)} onGame={onGame} />
+        </section>
+      )}
       {tab === "posts" && posts}
       {tab === "reviews" && reviews}
       {tab !== "posts" && tab !== "reviews" && library === null && (
@@ -138,7 +206,7 @@ export function ProfilePage({
             {rated.map((g, i) => (
               <li key={g.id}>
                 <span className="rank">{i + 1}</span>
-                <CoverArt src={g.cover} alt="" />
+                <CoverArt src={publicArt(g.cover)} alt="" />
                 <b>{g.title}</b>
                 <i
                   style={{ "--share": g.rating! / 10 } as React.CSSProperties}
@@ -153,13 +221,14 @@ export function ProfilePage({
         ) : (
           <p className="profile-private">Henüz puanlanan oyun yok.</p>
         ))}
-      {tab === "podium" &&
+      {overview && !!profile.awards.length && library && <h3>Podyum</h3>}
+      {(tab === "podium" || (overview && profile.awards.length > 0)) &&
         library &&
         (profile.awards.length ? (
           <ul className="profile-awards">
-            {profile.awards.map((a, i) => (
+            {profile.awards.slice(0, overview ? 3 : undefined).map((a, i) => (
               <li key={i}>
-                <CoverArt src={a.game.cover} alt="" />
+                <CoverArt src={publicArt(a.game.cover)} alt="" />
                 <span>
                   <small>
                     <Trophy size={13} aria-hidden /> Podyum {a.year}
@@ -173,6 +242,13 @@ export function ProfilePage({
         ) : (
           <p className="profile-private">Henüz mühürlenmiş ödül yok.</p>
         ))}
+      {overview && reviews}
+      {overview && posts && (
+        <>
+          <h3>Son etkinlikler</h3>
+          {posts}
+        </>
+      )}
     </section>
   );
 }
@@ -186,10 +262,10 @@ function Best({
 }) {
   const inner = (
     <>
-      <CoverArt src={best.cover} alt="" large />
+      <Scene game={best} />
       <span>
         <small>
-          <Trophy size={14} aria-hidden /> Best for Me
+          <Trophy size={16} aria-hidden /> Best for Me
         </small>
         <b>{best.title}</b>
         {best.reason && <q>{best.reason}</q>}
@@ -220,7 +296,7 @@ function LibraryGrid({
         const open = onGame(g);
         const inner = (
           <>
-            <CoverArt src={g.cover} alt="" />
+            <CoverArt src={publicArt(g.cover)} alt="" />
             {g.rating != null && (
               <span className="profile-badge">{score(g.rating)}</span>
             )}
@@ -247,6 +323,7 @@ function LibraryGrid({
 }
 
 export function ProfileForm({
+  items = [],
   me,
   busy,
   error,
@@ -255,6 +332,7 @@ export function ProfileForm({
   intro,
 }: {
   me: Me;
+  items?: LibraryItem[];
   busy: boolean;
   error: string;
   onSave: (p: ProfileInput) => void;
@@ -267,6 +345,10 @@ export function ProfileForm({
     [bio, setBio] = useState(me?.bio ?? ""),
     [share, setShare] = useState(me?.shareActivity ?? false),
     [pub, setPub] = useState(me?.publicLibrary ?? false);
+  const [style, change] = useState({
+    bannerId: items.find((i) => i.id === me?.bannerId)?.id ?? null,
+    avatarId: items.find((i) => i.id === me?.avatarId)?.id ?? null,
+  });
   const valid = handleSchema.safeParse(handle);
   return (
     <form
@@ -280,6 +362,7 @@ export function ProfileForm({
           bio: bio.trim(),
           shareActivity: share,
           publicLibrary: pub,
+          ...(me?.styling ? style : {}),
         });
       }}
     >
@@ -354,6 +437,38 @@ export function ProfileForm({
         />
         Koleksiyonum, puanlarım ve ödüllerim profilimde görünsün
       </label>
+      {me?.styling &&
+        pub &&
+        !!items.length &&
+        (["bannerId", "avatarId"] as const).map((key) => (
+          <fieldset className="style-picker" key={key}>
+            <legend>
+              {key === "bannerId" ? "Profil kapağı" : "Oyuncu simgesi"}
+            </legend>
+            <div>
+              <button
+                type="button"
+                aria-pressed={!style[key]}
+                onClick={() => change({ ...style, [key]: null })}
+              >
+                Otomatik
+              </button>
+              {items
+                .filter((i) => publicArt(i.cover))
+                .map((i) => (
+                  <button
+                    key={i.id}
+                    type="button"
+                    aria-label={i.title}
+                    aria-pressed={style[key] === i.id}
+                    onClick={() => change({ ...style, [key]: i.id })}
+                  >
+                    <CoverArt src={publicArt(i.cover)} />
+                  </button>
+                ))}
+            </div>
+          </fieldset>
+        ))}
       <p className="muted small">
         Notların, oynama oturumların, kopya ayrıntıların ve incelemelerin her
         zaman sana özel kalır.
