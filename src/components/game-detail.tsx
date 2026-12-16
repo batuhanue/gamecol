@@ -515,22 +515,28 @@ export default function GameDetail({
           )}
           {tab === "stats" && (
             <div className="detail-stats">
-              <div className="info-card glass">
+              <section className="detail-section">
                 <h3>Oyun İstatistiklerim</h3>
-                <div className="detail-score-strip">
-                  <div>
-                    <b>{draft.hours} sa</b>
-                    <small>Oynama süresi</small>
+                <div className="score-group">
+                  <div className="score">
+                    <span>
+                      <b>{draft.hours} sa</b>
+                      <small>Oynama süresi</small>
+                    </span>
                   </div>
-                  <div>
-                    <b>
-                      {draft.progress === null ? "—" : `%${draft.progress}`}
-                    </b>
-                    <small>Tamamlama</small>
+                  <div className="score">
+                    <span>
+                      <b>
+                        {draft.progress === null ? "—" : `%${draft.progress}`}
+                      </b>
+                      <small>Tamamlama</small>
+                    </span>
                   </div>
-                  <div>
-                    <b>{draft.rating?.toFixed(1).replace(".", ",") ?? "—"}</b>
-                    <small>Benim puanım</small>
+                  <div className="score">
+                    <span>
+                      <b>{draft.rating?.toFixed(1).replace(".", ",") ?? "—"}</b>
+                      <small>Benim puanım</small>
+                    </span>
                   </div>
                 </div>
                 {draft.progress !== null && (
@@ -540,40 +546,42 @@ export default function GameDetail({
                     aria-label="Oyun ilerlemesi"
                   />
                 )}
-              </div>
-              <h3>Ödüllerim</h3>
-              {[
-                ...awards,
-                ...best.map((b) => ({
-                  title: "Best for Me",
-                  type: "best-for-me" as const,
-                  year: new Date(b.selectedAt).getFullYear(),
-                })),
-              ].map((a, i) => (
-                <div className="detail-award glass" key={i}>
-                  <Trophy size={26} />
-                  <img
-                    className={`award-mini ${a.type}`}
-                    alt=""
-                    src={awardAssets[a.type].poster}
-                    loading="lazy"
-                  />
-                  <span>
-                    <small>
-                      {a.type === "best-for-me"
-                        ? "Tüm zamanlar"
-                        : "Podyum " + a.year}
-                    </small>
-                    <b>{a.title}</b>
-                  </span>
-                </div>
-              ))}
-              {!awards.length && !best.length && (
-                <p className="muted">Bu oyun için henüz ödül yok.</p>
-              )}
-              <h3>Kişisel Notlarım</h3>
-              <div className="info-card glass">
-                <p>
+              </section>
+              <section className="detail-section">
+                <h3>Ödüllerim</h3>
+                {[
+                  ...awards,
+                  ...best.map((b) => ({
+                    title: "Best for Me",
+                    type: "best-for-me" as const,
+                    year: new Date(b.selectedAt).getFullYear(),
+                  })),
+                ].map((a, i) => (
+                  <div className="detail-award glass" key={i}>
+                    <Trophy size={26} />
+                    <img
+                      className={`award-mini ${a.type}`}
+                      alt=""
+                      src={awardAssets[a.type].poster}
+                      loading="lazy"
+                    />
+                    <span>
+                      <small>
+                        {a.type === "best-for-me"
+                          ? "Tüm zamanlar"
+                          : "Podyum " + a.year}
+                      </small>
+                      <b>{a.title}</b>
+                    </span>
+                  </div>
+                ))}
+                {!awards.length && !best.length && (
+                  <p className="muted">Bu oyun için henüz ödül yok.</p>
+                )}
+              </section>
+              <section className="detail-section">
+                <h3>Kişisel Notlarım</h3>
+                <p className="stats-note">
                   {draft.notes ||
                     (draft.spoiler ? "" : draft.review) ||
                     "Henüz not eklemedin."}
@@ -584,7 +592,7 @@ export default function GameDetail({
                 >
                   Notları düzenle
                 </button>
-              </div>
+              </section>
               {relatedControl}
             </div>
           )}

@@ -558,6 +558,11 @@ p {
   color: var(--muted);
   vertical-align: middle;
 }
+/* Beside a count or words the slot keeps its height and closes around the
+   ink, so the gap from what is drawn to what follows never changes. */
+:is(.vault-platforms, .vault-copy, .inventory-row, .brand-credit) .brand-icon {
+  width: auto;
+}
 .brand-icon svg {
   display: block;
 }

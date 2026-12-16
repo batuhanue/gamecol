@@ -89,7 +89,7 @@
 .detail-media,
 .detail-stats {
   display: grid;
-  gap: 14px;
+  gap: var(--space-group);
   animation: detail-fade var(--micro) ease-out both;
 }
 @keyframes detail-fade {
@@ -102,7 +102,7 @@
 }
 .detail-media h3,
 .detail-stats h3 {
-  font-size: 18px;
+  font-size: var(--headline);
 }
 .media-feature {
   display: grid;
@@ -149,13 +149,6 @@
 }
 .detail-facts b {
   text-align: end;
-}
-.detail-stats .info-card {
-  background: linear-gradient(145deg, #2e2727, #201d21);
-}
-.detail-stats progress {
-  width: 100%;
-  accent-color: var(--ludex-gold);
 }
 .detail-award {
   display: flex;
@@ -521,40 +514,6 @@ dialog.detail-sheet {
 .detail-actions .detail-collection-button {
   min-width: 14rem;
 }
-.detail-score-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-block: var(--s-xs);
-  padding: var(--s-xs) 0;
-}
-.detail-score-strip > div {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2xs);
-  justify-content: center;
-  text-align: center;
-  padding-inline: var(--s-2xs);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.detail-score-strip > div + div {
-  border-left: 1px solid var(--divider);
-}
-.detail-score-strip svg {
-  color: var(--gold);
-}
-.detail-score-strip b,
-.detail-score-strip small {
-  display: block;
-  font-variant-numeric: tabular-nums;
-}
-.detail-score-strip b {
-  font-size: var(--section);
-}
-.detail-score-strip small {
-  font-size: var(--caption);
-  color: var(--muted);
-}
 .detail-sheet .tab-line {
   display: flex;
   gap: 4px;
@@ -633,9 +592,6 @@ dialog.detail-sheet {
   .detail-actions .detail-collection-button {
     flex: 1;
     --press-scale: 0.985;
-  }
-  .detail-score-strip > div {
-    flex-wrap: wrap;
   }
 }
 /* One ceremony stage within the common content columns. */

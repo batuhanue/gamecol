@@ -264,9 +264,15 @@
 .inventory-row > svg:last-child {
   color: var(--muted);
 }
+.inventory-row b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-tight);
+  flex-wrap: wrap;
+}
 .inventory-row > img {
   width: 56px;
-  aspect-ratio: 2/3;
+  aspect-ratio: var(--cover-ratio);
   object-fit: cover;
   border-radius: var(--r-field);
 }
@@ -401,9 +407,6 @@
   flex-direction: column;
   align-items: flex-end;
   gap: var(--s-xs);
-}
-.brand-credit .brand-icon {
-  width: auto;
 }
 .brand-credit {
   display: inline-flex;

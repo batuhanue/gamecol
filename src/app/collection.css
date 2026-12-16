@@ -82,11 +82,6 @@
   text-align: start;
   font-variant-numeric: tabular-nums;
 }
-/* Beside a count or words the slot keeps its height and closes around the
-   ink, so the gap from what is drawn to what follows never changes. */
-:is(.vault-platforms, .vault-copy) .brand-icon {
-  width: auto;
-}
 .vault button[aria-pressed="true"],
 .vault-tool[data-selected="true"] {
   background: var(--raised);

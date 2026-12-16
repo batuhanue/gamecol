@@ -60,9 +60,13 @@
   min-height: var(--control-h);
   padding: 0 var(--space-group) 0 0;
   text-align: start;
+}
+/* Only a score that acts is a control; a divider never bends. */
+button.score {
   border-radius: var(--r-control);
 }
 .score + .score {
+  border-radius: 0;
   padding-inline-start: var(--space-group);
   border-inline-start: 1px solid var(--divider);
 }
@@ -74,6 +78,19 @@
   font-size: var(--section);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
+}
+@media (min-width: 360px) {
+  .score small {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 399px) {
+  .score {
+    padding-inline-end: var(--space-related);
+  }
+  .score + .score {
+    padding-inline-start: var(--space-related);
+  }
 }
 /* Label and count break as whole phrases: stacked on phones, joined by a
    middle dot where the row has room. */
@@ -90,7 +107,6 @@
   }
 }
 .score small {
-  white-space: nowrap;
   font-size: var(--meta);
   color: var(--muted);
 }
@@ -489,4 +505,28 @@
   .play-row {
     grid-template-columns: 5.5rem minmax(0, 1fr) auto;
   }
+}
+
+/* İstatistikler: the same compact value group, then awards and the note,
+   as open sections rather than nested cards. */
+.detail-stats {
+  gap: var(--space-section);
+}
+.detail-stats progress {
+  width: 100%;
+  height: 6px;
+}
+.detail-stats .detail-section > .text-button {
+  justify-self: start;
+  min-height: var(--control-h);
+  font-size: var(--meta);
+}
+.stats-note {
+  max-width: 66ch;
+  margin: 0;
+  padding-inline-start: var(--space-group);
+  border-inline-start: 2px solid var(--divider);
+  font-size: var(--body);
+  line-height: 1.65;
+  white-space: pre-line;
 }
