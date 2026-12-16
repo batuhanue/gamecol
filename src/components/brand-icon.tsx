@@ -1,11 +1,20 @@
 "use client";
-import { ReactNode, useState, useSyncExternalStore } from "react";
+import {
+  CSSProperties,
+  ReactNode,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Gamepad2, Store } from "lucide-react";
 import {
   Brand,
   LogoAsset,
+  LogoLevel,
+  fitLogo,
+  logoLevels,
   logoUrl,
-  logoSize,
+  markInk,
   showsLogo,
   validLogo,
 } from "@/lib/brands";
@@ -73,10 +82,97 @@ export function withLogo(b: Brand | undefined, l: Record<number, LogoAsset>) {
   return logo ? { ...b, logo } : b;
 }
 
-// Three densities: micro (metadata, filters), functional (pickers, copies,
-// credits) and editorial. A shown logo stands in for the name, which stays
-// for assistive technology and as a tooltip; without a logo the name shows.
-// Sizes come from the registry's metadata, so loading never moves the row.
+// Raster logos carry transparent margins the file box does not show. When
+// the image host allows it, the drawn bounds and density are measured once
+// per image and kept on the device; otherwise the file box is used as is.
+type Ink = { x: number; y: number; w: number; h: number; density: number };
+const inkKey = "ludex.logo-ink.v1";
+let inks: Record<string, Ink | null> | null = null;
+const inkListeners = new Set<() => void>();
+function readInks() {
+  if (inks) return inks;
+  try {
+    inks = JSON.parse(localStorage.getItem(inkKey) || "{}");
+  } catch {
+    inks = {};
+  }
+  return inks!;
+}
+function measureInk(logo: LogoAsset) {
+  const all = readInks();
+  if (logo.imageId in all) return;
+  all[logo.imageId] = null;
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.decoding = "async";
+  img.onload = () => {
+    try {
+      const k = Math.min(
+          1,
+          160 / Math.max(img.naturalWidth, img.naturalHeight),
+        ),
+        cw = Math.max(1, Math.round(img.naturalWidth * k)),
+        ch = Math.max(1, Math.round(img.naturalHeight * k)),
+        c = document.createElement("canvas");
+      c.width = cw;
+      c.height = ch;
+      const g = c.getContext("2d", { willReadFrequently: true })!;
+      g.drawImage(img, 0, 0, cw, ch);
+      const d = g.getImageData(0, 0, cw, ch).data;
+      let n = 0,
+        x0 = cw,
+        y0 = ch,
+        x1 = -1,
+        y1 = -1;
+      for (let j = 0; j < ch; j++)
+        for (let i = 0; i < cw; i++)
+          if (d[(j * cw + i) * 4 + 3] > 24) {
+            n++;
+            if (i < x0) x0 = i;
+            if (i > x1) x1 = i;
+            if (j < y0) y0 = j;
+            if (j > y1) y1 = j;
+          }
+      if (x1 < 0) return;
+      const w = x1 - x0 + 1,
+        h = y1 - y0 + 1;
+      all[logo.imageId] = {
+        x: x0 / cw,
+        y: y0 / ch,
+        w: w / cw,
+        h: h / ch,
+        density: Math.round((n / (w * h)) * 1000) / 1000,
+      };
+      localStorage.setItem(inkKey, JSON.stringify(all));
+      inkListeners.forEach((l) => l());
+    } catch {
+      // The host did not allow reading pixels: keep the file box.
+    }
+  };
+  img.src = logoUrl(logo);
+}
+function useInk(logo: LogoAsset | null) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!logo || !logo.alpha) return;
+    const l = () => tick((n) => n + 1);
+    inkListeners.add(l);
+    measureInk(logo);
+    return () => {
+      inkListeners.delete(l);
+    };
+  }, [logo]);
+  return logo && typeof window !== "undefined"
+    ? readInks()[logo.imageId]
+    : null;
+}
+
+// Four levels (micro: filters and copies; functional: credits and pickers;
+// editorial; one grid cell). Each level is one slot: the mark is fitted
+// inside it by optical weight, never stretched, and the slot keeps its size
+// whichever brand sits in it. A shown logo stands in for the name, which
+// stays for assistive technology and as a tooltip; without a logo the name
+// shows on its own.
 export function BrandIcon({
   brand,
   level = 2,
@@ -84,7 +180,7 @@ export function BrandIcon({
   fallback = "none",
 }: {
   brand?: Brand;
-  level?: 1 | 2 | 3 | "cell";
+  level?: LogoLevel;
   label?: ReactNode;
   fallback?: "none" | "mark";
 }) {
@@ -95,14 +191,27 @@ export function BrandIcon({
     mark = shown ? b.mark : undefined,
     logo =
       shown && !mark && b.logo && failed !== b.logo.imageId ? b.logo : null,
-    name = typeof label === "string" ? label : b?.name;
+    ink = useInk(logo),
+    name = typeof label === "string" ? label : b?.name,
+    [W, H] = logoLevels[level].slot,
+    slot = { "--slot-w": W + "px", "--slot-h": H + "px" } as CSSProperties;
   if (mark) {
-    const [x, y, w, h] = mark.box;
+    const {
+        box: [x, y, w, h],
+        density,
+      } = markInk(mark),
+      size = fitLogo({ width: w, height: h }, level, density);
     return (
-      <span className="brand-icon" data-kind="glyph" title={name}>
+      <span
+        className="brand-icon"
+        data-kind="glyph"
+        data-level={level}
+        title={name}
+        style={slot}
+      >
         <svg
           viewBox={`${x} ${y} ${w} ${h}`}
-          {...logoSize({ width: w, height: h }, level)}
+          {...size}
           aria-hidden="true"
           focusable="false"
         >
@@ -112,26 +221,65 @@ export function BrandIcon({
       </span>
     );
   }
-  if (logo)
+  if (logo) {
+    // The ink is weighed like any mark; the light tile is a margin around
+    // it, and the whole tile stays inside the slot.
+    const padY = level === 1 ? 2 : 3,
+      padX = padY * 2,
+      box = ink
+        ? { width: logo.width * ink.w, height: logo.height * ink.h }
+        : logo,
+      fit = fitLogo(box, level, ink ? ink.density : 0.6),
+      k = Math.min(1, (W - padX * 2) / fit.width, (H - padY * 2) / fit.height),
+      drawn = { width: fit.width * k, height: fit.height * k },
+      tile = { width: drawn.width + padX * 2, height: drawn.height + padY * 2 },
+      scale = drawn.width / box.width,
+      full = { width: logo.width * scale, height: logo.height * scale };
     return (
-      <span className="brand-icon" data-kind="logo" title={name}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={logoUrl(logo)}
-          alt=""
-          {...logoSize(logo, level)}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(logo.imageId)}
-        />
+      <span
+        className="brand-icon"
+        data-kind="logo"
+        data-level={level}
+        title={name}
+        style={slot}
+      >
+        <span className="brand-tile" style={tile}>
+          <span className="brand-ink" style={drawn}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={logoUrl(logo)}
+              alt=""
+              width={Math.round(full.width * 10) / 10}
+              height={Math.round(full.height * 10) / 10}
+              style={
+                ink
+                  ? {
+                      marginLeft: -ink.x * full.width,
+                      marginTop: -ink.y * full.height,
+                    }
+                  : undefined
+              }
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setFailed(logo.imageId)}
+            />
+          </span>
+        </span>
         {label != null && <span className="sr-only">{label}</span>}
       </span>
     );
+  }
   if (fallback === "none") return label ?? null;
   return (
     <>
-      <span className="brand-icon" data-kind="fallback" aria-hidden="true">
+      <span
+        className="brand-icon"
+        data-kind="fallback"
+        data-level={level}
+        aria-hidden="true"
+        style={slot}
+      >
         {b?.category === "store" ? (
           <Store size={level === 1 ? 14 : 16} />
         ) : b && b.category !== "company" ? (
@@ -150,7 +298,10 @@ export function BrandIcon({
 export function StoreTile({ store, href }: { store: Brand; href: string }) {
   const m = showsLogo(store) ? store.mark : undefined;
   if (!m?.color) return null;
-  const [x, y, w, h] = m.box;
+  const {
+    box: [x, y, w, h],
+    density,
+  } = markInk(m);
   return (
     <a
       className="store-tile"
@@ -162,7 +313,7 @@ export function StoreTile({ store, href }: { store: Brand; href: string }) {
     >
       <svg
         viewBox={`${x} ${y} ${w} ${h}`}
-        {...logoSize({ width: w, height: h }, 2)}
+        {...fitLogo({ width: w, height: h }, 2, density)}
         aria-hidden="true"
         focusable="false"
       >

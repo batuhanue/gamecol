@@ -395,7 +395,7 @@ svg {
   font-size: var(--caption);
   color: #a7bcc3;
   white-space: nowrap;
-  min-height: 44px;
+  min-height: var(--control-h);
 }
 /* One look for the chosen place in a local strip: the selected tab of a
    view switcher, or the current step of a workflow. */
@@ -681,48 +681,22 @@ svg {
 :where(label) {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  font-size: var(--caption);
-  color: #c7d6d8;
+  gap: var(--space-related);
+  font-size: var(--meta);
+  color: var(--muted);
 }
 label > span {
   display: flex;
   align-items: center;
-  gap: 7px;
-}
-:where(input:not([type="checkbox"]):not([type="range"])),
-select,
-textarea {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid #d1e6e32b;
-  border-radius: var(--r-control);
-  background: var(--canvas);
-  color: #edf3f0;
-  outline-offset: 2px;
-  min-height: 44px;
+  gap: var(--space-tight);
 }
 input::placeholder,
 textarea::placeholder {
   color: var(--muted);
-  font-size: var(--caption);
-}
-select {
-  font-size: var(--caption);
-  width: auto;
-  max-width: 100%;
-  cursor: pointer;
-}
-label select {
-  width: 100%;
 }
 select option {
-  background: #203541;
-  color: #e4ebea;
-}
-textarea {
-  resize: vertical;
-  line-height: 1.8;
+  background: var(--surface);
+  color: var(--ink);
 }
 input[type="checkbox"] {
   accent-color: #bbdac8;
@@ -1506,7 +1480,7 @@ input[type="range"] {
   font-size: 15px;
 }
 .nominee button {
-  min-height: 44px;
+  min-height: var(--control-h);
 }
 .winner-stage {
   position: relative;

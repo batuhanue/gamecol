@@ -51,6 +51,21 @@
   --meta: 0.8125rem;
   --caption: 0.75rem;
   --hit: 44px;
+  /* Design Engine roles (docs/design/ENGINE.md). Components use the role,
+     never a raw step: related things sit tight, groups apart, sections
+     further, and the scale moves with the layout in one place. */
+  --space-tight: var(--s-2xs);
+  --space-related: var(--s-xs);
+  --space-group: var(--s-md);
+  --space-section: var(--s-2xl);
+  /* One geometry per control role; only the width follows the content. */
+  --control-h: var(--hit);
+  --control-pad: var(--s-sm);
+  --control-font: var(--callout);
+  --control-weight: 550;
+  --control-icon: 18px;
+  /* Cover: one frame for collection and catalogue, IGDB's cover box. */
+  --cover-ratio: 264 / 374;
   --bar: 64px;
   --dock-clear: calc(100px + env(safe-area-inset-bottom));
   --z-nav: 30;
@@ -72,6 +87,8 @@
     --display: 2.25rem;
     --bar: 76px;
     --dock-clear: 0px;
+    --space-group: var(--s-lg);
+    --space-section: var(--s-3xl);
   }
 }
 @media (min-width: 1120px) {
@@ -83,6 +100,7 @@
     --display: 2.5rem;
     --body: 0.9375rem;
     --bar: 80px;
+    --space-group: var(--s-xl);
   }
 }
 @media (pointer: fine) and (min-width: 768px) {
@@ -139,18 +157,18 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--hit);
-  min-width: var(--hit);
+  min-height: var(--control-h);
+  min-width: var(--control-h);
   max-width: 100%;
   border-radius: var(--r-control);
   background: var(--raised);
   color: var(--ink);
   border: 1px solid var(--divider);
-  font-size: var(--callout);
-  font-weight: 550;
+  font-size: var(--control-font);
+  font-weight: var(--control-weight);
   line-height: 1.35;
-  gap: var(--s-xs);
-  padding: var(--s-xs) var(--s-md);
+  gap: var(--space-related);
+  padding: var(--s-2xs) var(--s-md);
   --press-scale: 0.975;
 }
 .icon-button,
@@ -231,19 +249,62 @@ p {
   border: 1px solid var(--divider);
   background: var(--surface);
   border-radius: var(--r-control);
-  min-height: var(--hit);
+  min-height: var(--control-h);
   min-width: 0;
-  padding-inline: var(--s-sm);
+  padding-inline: var(--control-pad);
+}
+.field {
+  height: var(--control-h);
 }
 .field input {
   width: 100%;
   min-width: 0;
-  min-height: calc(var(--hit) - 2px);
+  height: 100%;
+  min-height: 0;
   padding: 0;
   background: none;
   color: inherit;
   border: 0;
   font-size: 1rem;
+}
+/* Form controls: the same height as a button of the same role. Text
+   inputs stay at 16 px so phones never zoom; multi-line text grows. */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"]), select) {
+  height: var(--control-h);
+  min-height: var(--control-h);
+  padding: 0 var(--control-pad);
+}
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea
+) {
+  width: 100%;
+  border: 1px solid var(--divider);
+  border-radius: var(--r-control);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 1rem;
+}
+:where(textarea) {
+  min-height: calc(var(--control-h) * 2);
+  padding: var(--s-xs) var(--control-pad);
+  resize: vertical;
+  line-height: 1.55;
+}
+:where(select) {
+  width: auto;
+  max-width: 100%;
+  font-size: var(--control-font);
+  cursor: pointer;
+}
+:where(label) select {
+  width: 100%;
+}
+@media (max-width: 767px) {
+  :where(select) {
+    font-size: 1rem;
+  }
 }
 /* The field draws the one focus ring; its input never adds a second. */
 .field:focus-within {
@@ -261,7 +322,7 @@ p {
   gap: var(--s-2xs);
 }
 .segments button {
-  min-height: var(--hit);
+  min-height: var(--control-h);
   padding: 0 var(--s-sm);
   border-radius: calc(var(--r-control) - var(--s-2xs));
   color: var(--muted);
@@ -329,7 +390,7 @@ p {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   justify-self: start;
-  min-height: var(--hit);
+  min-height: var(--control-h);
   padding: 0;
   text-shadow: 0 1px 7px #0009;
 }
@@ -375,7 +436,7 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--hit);
+  min-height: var(--control-h);
   color: #e5e8ee;
   padding: 0 clamp(12px, 1.25vw, 22px);
   font-size: 0.875rem;
@@ -482,15 +543,18 @@ p {
   display: grid;
   gap: var(--s-md);
 }
-/* Brand Asset Registry (docs/design/BRAND.md). A shown logo replaces the
-   name and is sized from registry metadata. Mono marks take the text ink;
-   IGDB rasters carry no dark variant, so they sit on one light tile, never
-   a per-brand colour. Without a logo the name shows on its own. */
+/* Logo Engine (docs/design/ENGINE.md). One slot per level: the mark is
+   fitted inside by optical weight and centred, so whatever brand sits in
+   it, the slot and the text beside it keep their place. Mono marks take the
+   text ink; IGDB rasters carry no dark variant, so they sit on one light
+   tile, never a per-brand colour. Without a logo the name shows on its own. */
 .brand-icon {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
+  width: var(--slot-w);
+  height: var(--slot-h);
   color: var(--muted);
   vertical-align: middle;
 }
@@ -500,14 +564,19 @@ p {
 .brand-icon[data-kind="glyph"] svg {
   fill: var(--ink);
 }
-.brand-icon[data-kind="logo"] {
-  padding: 3px 5px;
-  border-radius: 6px;
+.brand-tile {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
   background: #f2f3f5;
 }
-.brand-icon[data-kind="logo"] img {
+.brand-ink {
   display: block;
-  object-fit: contain;
+  overflow: hidden;
+}
+.brand-ink img {
+  display: block;
+  max-width: none;
 }
 .brand-mark {
   max-width: 100%;

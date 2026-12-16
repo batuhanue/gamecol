@@ -2,6 +2,7 @@
 // its identity. Components never hold logo URLs; they ask the registry.
 // Rules and sources: docs/design/BRAND.md.
 import { Mark, platformMarks, storeMarks } from "./brand-marks";
+import { markOptics } from "./brand-optics";
 
 export type BrandCategory = "platform" | "store" | "company";
 // api: served by an authorised API (IGDB) and shown with attribution.
@@ -340,27 +341,52 @@ export function byFamily(a?: Brand, b?: Brand) {
   return f(a) - f(b) || Number(b?.generation ?? 0) - Number(a?.generation ?? 0);
 }
 
-// Optical sizing: a wide wordmark and a square emblem get the same visual
-// area, not the same width, within the level's height and width limits.
-// The size is known before the image loads, so nothing shifts.
+// Logo Engine (docs/design/ENGINE.md). Every level has one slot: a fixed
+// box the mark is centred in, so a count or label beside it always starts
+// at the same place. Inside the slot a mark gets the same optical weight,
+// not the same width: weight is the area its ink covers, softened by how
+// dense that ink is (a thin wordmark looks lighter than a filled emblem of
+// the same box). Sizes are known before anything loads, so nothing shifts.
+// `square` is the edge of a half-dense square mark at that level.
 export const logoLevels = {
-  1: { height: 20, maxWidth: 84 },
-  2: { height: 28, maxWidth: 120 },
-  3: { height: 40, maxWidth: 160 },
-  // One cell of a platform grid: every logo fits the same box.
-  cell: { height: 24, maxWidth: 52 },
+  1: { slot: [48, 20], square: 18 },
+  2: { slot: [72, 26], square: 22 },
+  3: { slot: [128, 40], square: 32 },
+  // One cell of a platform grid.
+  cell: { slot: [56, 24], square: 20 },
 } as const;
-export function logoSize(
-  l: { width: number; height: number },
-  level: keyof typeof logoLevels,
+export type LogoLevel = keyof typeof logoLevels;
+export function fitLogo(
+  ink: { width: number; height: number },
+  level: LogoLevel,
+  density = 0.5,
 ) {
-  const { height: H, maxWidth } = logoLevels[level],
-    ratio = l.width / l.height;
-  let h = Math.min(H, H * Math.sqrt(1.5 / ratio)),
+  const {
+      slot: [W, H],
+      square,
+    } = logoLevels[level],
+    ratio = ink.width / ink.height,
+    d = Math.min(1, Math.max(0.1, density));
+  // Equal weight: w·h·√d is the same for every mark at a level.
+  const weight = square * square * Math.SQRT1_2;
+  let h = Math.sqrt(weight / (ratio * Math.sqrt(d))),
     w = h * ratio;
-  if (w > maxWidth) {
-    h *= maxWidth / w;
-    w = maxWidth;
-  }
+  const k = Math.min(1, W / w, H / h);
+  h *= k;
+  w *= k;
   return { width: Math.round(w * 10) / 10, height: Math.round(h * 10) / 10 };
+}
+// Older callers: a box without density is weighed as a half-dense mark.
+export const logoSize = (
+  l: { width: number; height: number },
+  level: LogoLevel,
+) => fitLogo(l, level);
+const markKeys = new Map<Mark, string>(
+  Object.entries({ ...platformMarks, ...storeMarks }).map(([k, m]) => [m, k]),
+);
+// The measured ink of a registered mark: its drawn bounds and density.
+export function markInk(m: Mark) {
+  const o = markOptics[markKeys.get(m) ?? ""];
+  if (!o) return { box: m.box, density: 0.5 };
+  return { box: o.ink, density: o.density };
 }

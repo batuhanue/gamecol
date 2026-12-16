@@ -2,7 +2,7 @@
 
 Ölçülerin kaynağı src/app/foundation.css. Bunlar Ludex kararlarıdır. Kök yazı boyutunu sabitleme. Metin rolleri rem, sayfa başlığı 26–32, bölüm 20–22, metin 15–16, ikincil bilgi 12–13 piksel karşılığı. Büyük başlıklarda hafif negatif harf aralığı, uzun metinde 1,55 satır oranı. Sistem yazısı kullan. Optik logonun mürekkep alanını kontrol et.
 
-4 tabanlı boşluklar 4, 8, 12, 16, 20, 24, 32, 40, 48. Dar düzen 4 kolon ve 16 kenar, 768'den itibaren 8 ve 24, 1120'den itibaren 12 ve 24–40. İçerik sınırı 1600. Kapak 2:3, köşe 12. Alan 8, panel 16, diyalog 24. İç yarıçapı boşluk kadar azalt. Yoğunluk değiştiğinde hedef boylarını koru. Kontrollerde ince işaretçide 40, dar veya dokunmatik düzende 44 hedefle.
+4 tabanlı boşluklar 4, 8, 12, 16, 20, 24, 32, 40, 48. Dar düzen 4 kolon ve 16 kenar, 768'den itibaren 8 ve 24, 1120'den itibaren 12 ve 24–40. İçerik sınırı 1600. Kapak çerçevesi IGDB kutusu 264:374, köşe 12; rol, kontrol, logo ve kapak kuralları [ENGINE](ENGINE.md) içinde. Alan 8, panel 16, diyalog 24. İç yarıçapı boşluk kadar azalt. Yoğunluk değiştiğinde hedef boylarını koru. Kontrollerde ince işaretçide 40, dar veya dokunmatik düzende 44 hedefle.
 
 |Parça ve işi|Yapı ve davranış|Kaçın|
 |---|---|---|

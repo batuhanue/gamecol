@@ -566,7 +566,7 @@ dialog.detail-sheet {
 }
 .detail-sheet .tab-line button {
   flex: none;
-  min-height: var(--hit);
+  min-height: var(--control-h);
   font-size: var(--meta);
   border-radius: var(--r-field);
   padding: var(--s-xs) var(--s-sm);
@@ -712,7 +712,7 @@ dialog.detail-sheet {
 .podium-world > .tab-line button {
   flex-shrink: 0;
   font-size: var(--callout);
-  min-height: var(--hit);
+  min-height: var(--control-h);
   outline-offset: -2px;
 }
 /* The open view keeps the stage's flow: same column, same gap. */
@@ -824,7 +824,7 @@ dialog.detail-sheet {
 }
 .ceremony-tools summary {
   cursor: pointer;
-  min-height: var(--hit);
+  min-height: var(--control-h);
   font-size: var(--callout);
   padding-block: var(--s-xs);
 }

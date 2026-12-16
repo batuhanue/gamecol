@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Ludex UI
 
-Before UI edits read docs/design/CONSTITUTION.md, FOUNDATION.md and DECISIONS.md. Check the relevant HIG and pinned references linked there. Inspect the existing component and its responsive states. Justify new tokens. Change the owner of a rule instead of stacking overrides. Preserve storage, authentication, archive data and existing actions. Follow docs/design/QUALITY-GATES.md. Supply comparable before/after evidence, test results and a Preview link in the handoff. Never promote without explicit approval.
+Before UI edits read docs/design/CONSTITUTION.md, FOUNDATION.md, ENGINE.md and DECISIONS.md. Use the Design Engine roles (spacing, control geometry, logo slots, CoverArt) instead of new one-off values. Check the relevant HIG and pinned references linked there. Inspect the existing component and its responsive states. Justify new tokens. Change the owner of a rule instead of stacking overrides. Preserve storage, authentication, archive data and existing actions. Follow docs/design/QUALITY-GATES.md. Supply comparable before/after evidence, test results and a Preview link in the handoff. Never promote without explicit approval.
 
 ## Keşfet (Discovery Engine)
 

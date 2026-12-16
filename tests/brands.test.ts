@@ -2,13 +2,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   companyBrand,
-  logoSize,
+  fitLogo,
+  logoLevels,
+  markInk,
   platformBrand,
   platforms,
   showsLogo,
   storeOf,
   stores,
 } from "../src/lib/brands";
+import { platformMarks } from "../src/lib/brand-marks";
 import { createIgdbClient, mapGame, readLogo } from "../src/lib/igdb-client";
 
 test("every registry entry is traceable and unique", () => {
@@ -62,19 +65,39 @@ test("a store comes only from a real shop link", () => {
   assert.equal(storeOf("https://example.org"), undefined);
 });
 
-test("logos share an optical area within their level", () => {
-  const wide = logoSize({ width: 600, height: 100 }, 2),
-    square = logoSize({ width: 200, height: 200 }, 2);
-  // Never taller than the level, never wider than its limit.
-  for (const s of [wide, square]) {
-    assert.ok(s.height <= 28 && s.width <= 120);
-  }
+test("logos share one slot and one optical weight within their level", () => {
+  const [W, H] = logoLevels[2].slot;
+  const wide = fitLogo({ width: 600, height: 100 }, 2),
+    square = fitLogo({ width: 200, height: 200 }, 2),
+    dense = fitLogo({ width: 200, height: 200 }, 2, 0.9),
+    thin = fitLogo({ width: 200, height: 200 }, 2, 0.2);
+  // Never outside the level's slot.
+  for (const s of [wide, square, dense, thin])
+    assert.ok(s.height <= H && s.width <= W);
   // Proportions are kept: no stretching.
   assert.ok(Math.abs(wide.width / wide.height - 6) < 0.05);
   assert.ok(Math.abs(square.width / square.height - 1) < 0.05);
-  // A wordmark is not shrunk to an emblem's height: similar visual area.
-  const ratio = (wide.width * wide.height) / (square.width * square.height);
-  assert.ok(ratio > 1 && ratio < 1.6);
+  // A filled emblem draws smaller than a light one of the same box.
+  assert.ok(dense.width < square.width && square.width < thin.width);
+  // Unclamped marks carry the same weight: w·h·√density is constant.
+  const weight = (s: { width: number; height: number }, d: number) =>
+    s.width * s.height * Math.sqrt(d);
+  const a = fitLogo({ width: 300, height: 100 }, 3, 0.3),
+    b = fitLogo({ width: 100, height: 100 }, 3, 0.8);
+  assert.ok(Math.abs(weight(a, 0.3) / weight(b, 0.8) - 1) < 0.02);
+});
+
+test("registered marks are fitted by their measured ink", () => {
+  const ps5 = markInk(platformMarks.playstation5),
+    win = markInk(platformMarks.windows);
+  assert.ok(ps5.density > 0 && ps5.density < win.density);
+  const a = fitLogo({ width: ps5.box[2], height: ps5.box[3] }, 1, ps5.density),
+    b = fitLogo({ width: win.box[2], height: win.box[3] }, 1, win.density);
+  // Same slot height budget, very different shapes, both inside the slot.
+  for (const s of [a, b])
+    assert.ok(
+      s.width <= logoLevels[1].slot[0] && s.height <= logoLevels[1].slot[1],
+    );
 });
 
 test("a platform mark names one model; shared family marks are not used", () => {
