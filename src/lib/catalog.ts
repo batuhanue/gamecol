@@ -183,7 +183,7 @@ export const catalog: Game[] = [
 export function demoLibrary(): Library {
   const entries = catalog.slice(0, 8).map((g, i) => ({
     ...newEntry(
-      g,
+      structuredClone(g),
       (
         [
           "playing",

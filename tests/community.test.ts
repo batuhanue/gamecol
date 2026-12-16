@@ -173,3 +173,12 @@ test("social SQL: profiles, feed scopes, privacy and coalescing", async () => {
     await db.close();
   }
 });
+
+test("editing fixture artwork cannot mutate the catalogue or other accounts", () => {
+  const first = demoLibrary().entries[0].game;
+  const original = first.cover;
+  first.cover = "";
+  assert.ok(original);
+  assert.equal(demoLibrary().entries[0].game.cover, original);
+  assert.equal(catalog[0].cover, original);
+});

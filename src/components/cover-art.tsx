@@ -32,6 +32,10 @@ function Poster({ src, fallback, alt = "", large = false }: Props) {
           onLoad={({ currentTarget: img }) => {
             // Near matches can lose at most 3% per edge. Preserve all other
             // compositions over an extension of their own outer colours.
+            img.toggleAttribute(
+              "data-portrait",
+              img.naturalHeight > img.naturalWidth,
+            );
             const ratio = img.naturalWidth / img.naturalHeight / (3 / 4);
             if (Math.min(ratio, 1 / ratio) < 0.94) {
               img.style.objectFit = "contain";

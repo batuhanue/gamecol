@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
   Trophy,
 } from "lucide-react";
+import Dialog from "./dialog";
 import CoverArt from "./cover-art";
 import {
   publicArt,
@@ -153,6 +154,7 @@ export const PostCard = memo(function PostCard({
   sendComment,
   removeComment,
 }: Props) {
+  const [detail, showDetail] = useState(false);
   const [thread, setThread] = useState<Comment[] | null>(null),
     [open, setOpen] = useState(false),
     [draft, setDraft] = useState(""),
@@ -176,6 +178,132 @@ export const PostCard = memo(function PostCard({
         setError((e as Error).message);
       }
   }
+  const content = (
+    <>
+      {" "}
+      {label && <p className="post-lead">{label}</p>}
+      {p.body && <p className="post-text">{p.body}</p>}
+      {p.kind === "bulk" && p.payload.games?.length ? (
+        <ul className="post-strip" aria-label="Eklenen oyunlar">
+          {p.payload.games.map((g) => (
+            <li key={g.id} title={g.title}>
+              {onGame(g) ? (
+                <button onClick={onGame(g)}>
+                  <CoverArt src={publicArt(g.cover)} alt={g.title} />
+                </button>
+              ) : (
+                <CoverArt src={publicArt(g.cover)} alt={g.title} />
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : p.game ? (
+        <GameCard
+          game={p.game}
+          large={
+            p.kind !== "add" &&
+            !!(publicArt(p.game.hero) || publicArt(p.game.cover))
+          }
+          onOpen={detail ? undefined : onGame(p.game)}
+          meta={
+            p.kind === "add" && p.payload.status
+              ? statusLabels[p.payload.status]
+              : undefined
+          }
+          aside={
+            p.kind === "rating" && p.payload.rating != null ? (
+              <span className="post-score" aria-label="Puan">
+                <Star size={16} fill="currentColor" aria-hidden />
+                {score(p.payload.rating)}
+              </span>
+            ) : p.kind === "best" ? (
+              <Trophy className="post-trophy" size={20} aria-hidden />
+            ) : undefined
+          }
+        />
+      ) : null}
+      {p.kind === "best" && p.payload.reason && (
+        <blockquote className="post-quote">{p.payload.reason}</blockquote>
+      )}
+    </>
+  );
+  const discussion = (
+    <div className="post-thread">
+      <h3>Yorumlar</h3>
+      {thread?.length === 0 && <p>Henüz yorum yok.</p>}
+      {error && <p role="alert">{error}</p>}
+      {thread === null && !error && (
+        <p className="muted small">Yorumlar yükleniyor…</p>
+      )}
+      {thread?.map((c) => (
+        <div className="comment" key={c.id}>
+          <Avatar
+            author={c.author}
+            size="sm"
+            onOpen={
+              c.author.handle ? () => onAuthor(c.author.handle!) : undefined
+            }
+          />
+          <p>
+            <b>{c.author.name}</b> {c.body}
+            <small>
+              {relativeTime(c.createdAt)}
+              {c.mine && (
+                <button
+                  className="text-button"
+                  onClick={async () => {
+                    try {
+                      await removeComment(p, c);
+                    } catch (e) {
+                      setError((e as Error).message);
+                      return;
+                    }
+                    setThread((t) => t?.filter((x) => x.id !== c.id) ?? t);
+                  }}
+                >
+                  Sil
+                </button>
+              )}
+            </small>
+          </p>
+        </div>
+      ))}
+      {canWrite && (
+        <form
+          className="comment-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!draft.trim() || busy) return;
+            setBusy(true);
+            setError("");
+            try {
+              setThread(await sendComment(p, draft.trim()));
+              setDraft("");
+            } catch (err) {
+              setError((err as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <input
+            value={draft}
+            maxLength={600}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Yorum yaz…"
+            aria-label="Yorum yaz"
+          />
+          <button
+            className="icon-button"
+            aria-label="Yorumu gönder"
+            disabled={busy || !draft.trim()}
+          >
+            <Send size={17} />
+          </button>
+        </form>
+      )}
+    </div>
+  );
   return (
     <article className="post" data-kind={p.kind}>
       <Avatar author={p.author} onOpen={toAuthor} />
@@ -193,8 +321,11 @@ export const PostCard = memo(function PostCard({
           <button
             className="post-time"
             aria-label="Gönderi ayrıntıları"
-            aria-expanded={open}
-            onClick={toggleThread}
+            aria-haspopup="dialog"
+            onClick={() => {
+              showDetail(true);
+              if (!open) void toggleThread();
+            }}
           >
             <time
               dateTime={p.createdAt}
@@ -204,50 +335,7 @@ export const PostCard = memo(function PostCard({
             </time>
           </button>
         </header>
-        {label && <p className="post-lead">{label}</p>}
-        {p.body && <p className="post-text">{p.body}</p>}
-        {p.kind === "bulk" && p.payload.games?.length ? (
-          <ul className="post-strip" aria-label="Eklenen oyunlar">
-            {p.payload.games.map((g) => (
-              <li key={g.id} title={g.title}>
-                {onGame(g) ? (
-                  <button onClick={onGame(g)}>
-                    <CoverArt src={publicArt(g.cover)} alt={g.title} />
-                  </button>
-                ) : (
-                  <CoverArt src={publicArt(g.cover)} alt={g.title} />
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : p.game ? (
-          <GameCard
-            game={p.game}
-            large={
-              p.kind !== "add" &&
-              !!(publicArt(p.game.hero) || publicArt(p.game.cover))
-            }
-            onOpen={onGame(p.game)}
-            meta={
-              p.kind === "add" && p.payload.status
-                ? statusLabels[p.payload.status]
-                : undefined
-            }
-            aside={
-              p.kind === "rating" && p.payload.rating != null ? (
-                <span className="post-score" aria-label="Puan">
-                  <Star size={16} fill="currentColor" aria-hidden />
-                  {score(p.payload.rating)}
-                </span>
-              ) : p.kind === "best" ? (
-                <Trophy className="post-trophy" size={20} aria-hidden />
-              ) : undefined
-            }
-          />
-        ) : null}
-        {p.kind === "best" && p.payload.reason && (
-          <blockquote className="post-quote">{p.payload.reason}</blockquote>
-        )}
+        {content}{" "}
         <footer className="post-actions">
           <button
             aria-pressed={p.liked}
@@ -303,87 +391,25 @@ export const PostCard = memo(function PostCard({
             <button onClick={() => menu(false)}>Vazgeç</button>
           </div>
         )}
-        {open && (
-          <div className="post-thread">
-            <h3>Yorumlar</h3>
-            {thread?.length === 0 && <p>Henüz yorum yok.</p>}
-            {error && <p role="alert">{error}</p>}
-            {thread === null && !error && (
-              <p className="muted small">Yorumlar yükleniyor…</p>
-            )}
-            {thread?.map((c) => (
-              <div className="comment" key={c.id}>
-                <Avatar
-                  author={c.author}
-                  size="sm"
-                  onOpen={
-                    c.author.handle
-                      ? () => onAuthor(c.author.handle!)
-                      : undefined
-                  }
-                />
-                <p>
-                  <b>{c.author.name}</b> {c.body}
-                  <small>
-                    {relativeTime(c.createdAt)}
-                    {c.mine && (
-                      <button
-                        className="text-button"
-                        onClick={async () => {
-                          try {
-                            await removeComment(p, c);
-                          } catch (e) {
-                            setError((e as Error).message);
-                            return;
-                          }
-                          setThread(
-                            (t) => t?.filter((x) => x.id !== c.id) ?? t,
-                          );
-                        }}
-                      >
-                        Sil
-                      </button>
-                    )}
-                  </small>
-                </p>
+        {open &&
+          (detail ? (
+            <Dialog
+              title="Gönderi"
+              onClose={() => {
+                showDetail(false);
+                setOpen(false);
+              }}
+            >
+              <div className="settings-content social-detail">
+                <h2>{p.author.name}</h2>
+                <small>{new Date(p.createdAt).toLocaleString("tr-TR")}</small>
+                {content}
+                {discussion}
               </div>
-            ))}
-            {canWrite && (
-              <form
-                className="comment-form"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (!draft.trim() || busy) return;
-                  setBusy(true);
-                  setError("");
-                  try {
-                    setThread(await sendComment(p, draft.trim()));
-                    setDraft("");
-                  } catch (err) {
-                    setError((err as Error).message);
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                <input
-                  value={draft}
-                  maxLength={600}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Yorum yaz…"
-                  aria-label="Yorum yaz"
-                />
-                <button
-                  className="icon-button"
-                  aria-label="Yorumu gönder"
-                  disabled={busy || !draft.trim()}
-                >
-                  <Send size={17} />
-                </button>
-              </form>
-            )}
-          </div>
-        )}
+            </Dialog>
+          ) : (
+            discussion
+          ))}
       </div>
     </article>
   );

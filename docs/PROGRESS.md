@@ -280,3 +280,7 @@ Herkes ve Takip, bağlamsal silme, katalog kimliği ile oyun açma, görsel etik
 ### Introduce cinematic player showcases and optional game artwork preferences · 16 Aralık 2026
 
 Genel bakış, favoriler, Podyum, türler ve gerçek paylaşımlardan oyun keşfi. 008_showcase.sql PGlite ortamında tekrar çalıştı. Önceki SQL dosyaları değişmedi. Build ve 82 test geçti. Chromium API fixture ile 6/6, 390, 768 ve 1440 px. Neon ludex-preview üzerinde profiles tablosu bulunmadı. Canlı ortam değişmedi.
+
+### Add post detail and isolate artwork fixtures across accounts · 16 Aralık 2026
+
+Profil ve gönderi ayrıntıları, portre görseller, boş akış ve silme hatası kontrolleri. Önceki tam koşularda ortak katalog görseli testler arasında değişti. Kopyalama düzeltmesi ve regresyon testi eklendi. 83/83, build ve biçim kontrolü geçti. ludex-preview-before-008 ve main-before-008 yedekleri doğrulandı. Preview 006–008, Production 008 uygulandı. Her iki ortamda 8 checksum, 3 tablo, 3 sütun, akış ve arama doğrulandı. Gönderi sayıları sabit. Geri dönüş gerekirse ilgili ortamın yedeği ve sonrasındaki yazmalar karşılaştırılmalı.

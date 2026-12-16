@@ -1225,3 +1225,31 @@ button.post-game:hover {
     grid-template-rows: auto auto 1fr;
   }
 }
+
+.community-page
+  :is(.post-game[data-large], .profile-best, .profile-scene)
+  > .poster-frame
+  img[data-portrait] {
+  object-fit: contain !important;
+  object-position: center;
+}
+.community-page
+  :is(.post-game[data-large], .profile-best, .profile-scene)
+  > .poster-frame:has(img[data-portrait]) {
+  background: var(--extension) center/cover;
+}
+.community-page
+  :is(.post-game[data-large], .profile-best, .profile-scene)
+  > .poster-frame
+  img[data-portrait] {
+  backdrop-filter: blur(25px) brightness(0.65);
+}
+.social-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.post:has(dialog[open]) {
+  content-visibility: visible;
+  animation: none;
+}

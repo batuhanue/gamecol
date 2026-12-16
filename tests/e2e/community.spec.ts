@@ -345,3 +345,45 @@ for (const width of [390, 768, 1440]) {
     await check("profile");
   });
 }
+
+test("a lone player can publish into an empty stream without fabricated discovery", async ({
+  page,
+}) => {
+  await signedIn(page, me);
+  await page.route("**/api/community**", (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    if (q.has("scope")) return r.fulfill({ json: [] });
+    if (q.has("search")) return r.fulfill({ json: [me] });
+    if (
+      r.request().method() === "POST" &&
+      r.request().postDataJSON().type === "remove"
+    )
+      return r.fulfill({ status: 503, json: { error: "Silinemedi" } });
+    return r.fallback();
+  });
+  await page.goto("/?view=journal");
+  await expect(page.locator(".feed-empty")).toBeVisible();
+  await expect(page.locator(".members")).toHaveCount(0);
+  await page.getByLabel("Gönderi yaz").fill("Yeni bir başlangıç");
+  await page.getByRole("button", { name: "Paylaş", exact: true }).click();
+  await expect(page.locator(".feed > .post")).toHaveCount(1);
+  await page.getByLabel("Gönderi seçenekleri").click();
+  await page.getByText("Gönderiyi sil", { exact: true }).click();
+  await page.locator(".post-confirm").getByText("Sil", { exact: true }).click();
+  await expect(page.locator(".feed-error")).toContainText("Silinemedi");
+  await expect(page.locator(".post-text")).toContainText("Yeni bir başlangıç");
+});
+
+test("post detail opens and closes without losing the thread", async ({
+  page,
+}) => {
+  await signedIn(page, me);
+  await page.goto("/?view=journal");
+  await page.getByLabel("Gönderi ayrıntıları").first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Katılıyorum!");
+  await expect(dialog).toContainText("Outer Wilds");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".feed > .post")).toHaveCount(3);
+});
