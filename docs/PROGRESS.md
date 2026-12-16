@@ -253,3 +253,7 @@ Koleksiyon kartlarında başlık satırları ve kopya erişimi hizalandı. 320�
 ### 07 Compose personal ratings, journey and journal · 16 Aralık 2026
 
 Deneyimim mevcut taslağı kullanıyor. Kişisel puan, yolculuk, not, spoiler, inceleme ve oturumlar korunuyor. Günlükte 320 px taşma 7 → 0. İlk Chromium turu 58/58. Son Türkçe tarih ve puan gösterimi tekrar sınanacak.
+
+### 08 Unify supporting surfaces, status notices and dialog navigation · 16 Aralık 2026
+
+Arama, ayarlar, istatistik, boş durumlar ve bildirimler ortak ölçülere bağlandı. Kaydırırken başlık altından metin görünmesi düzeltildi. Next build geçti. Sekiz genişlik ve regresyon testleri sırada.

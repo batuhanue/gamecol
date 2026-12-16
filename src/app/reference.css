@@ -89,7 +89,8 @@
 .detail-media,
 .detail-stats {
   display: grid;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-md);
   animation: detail-fade var(--micro) ease-out both;
 }
 @keyframes detail-fade {
@@ -151,7 +152,8 @@
   text-align: end;
 }
 .detail-stats .info-card {
-  background: linear-gradient(145deg, #2e2727, #201d21);
+  background: var(--surface);
+  border: none;
 }
 .detail-stats progress {
   width: 100%;
@@ -408,6 +410,15 @@ dialog.detail-sheet {
   z-index: 4;
   pointer-events: none;
 }
+.detail-sheet[data-scrolled] .detail-toolstrip::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * max(var(--s-sm), env(safe-area-inset-top))) 0
+    calc(-1 * var(--s-xs)) calc(-1 * (var(--hit) + var(--s-xl)));
+  background: var(--canvas);
+  border-bottom: 1px solid var(--divider);
+}
 .detail-toolstrip button {
   pointer-events: auto;
 }
@@ -501,8 +512,16 @@ dialog.detail-sheet {
   align-items: center;
   flex-wrap: wrap;
 }
+.detail-genre,
+.detail-meta {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .detail-genre .tag,
 .detail-platforms .tag {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: var(--meta);
   border-radius: var(--r-field);
   background: var(--raised);
@@ -592,7 +611,9 @@ dialog.detail-sheet {
 .detail-sheet:not(.detail-mode-overview) .detail-content {
   padding-top: calc(var(--bar) + env(safe-area-inset-top));
 }
-.detail-sheet:not(.detail-mode-overview) .detail-toolstrip strong {
+.detail-sheet:is([data-scrolled], :not(.detail-mode-overview))
+  .detail-toolstrip
+  strong {
   display: block;
   overflow: hidden;
   white-space: nowrap;

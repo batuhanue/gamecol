@@ -551,7 +551,20 @@ export default function GameDetail({
                 </p>
                 <button
                   className="text-button"
-                  onClick={() => replaceTab("journal")}
+                  onClick={() => {
+                    replaceTab("journal");
+                    requestAnimationFrame(() => {
+                      const note = Array.from(
+                        document.querySelectorAll<HTMLDetailsElement>(
+                          ".detail-mode-journal .notebook details:first-of-type",
+                        ),
+                      ).at(-1);
+                      if (note) {
+                        note.open = true;
+                        note.querySelector("textarea")?.focus();
+                      }
+                    });
+                  }}
                 >
                   Notları düzenle
                 </button>
