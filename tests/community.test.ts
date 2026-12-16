@@ -363,3 +363,27 @@ test("device push accepts only known HTTPS gateways", async () => {
   ])
     assert.equal(endpoint.safeParse(bad).success, false);
 });
+test("art selections are scoped to each event and to the matching game", async () => {
+  const { selectedActivity, postImages } = await import("../src/lib/community");
+  const base = demoLibrary(),
+    next = clone(base);
+  const entry = next.entries[0];
+  entry.rating = 3;
+  const id = entry.game.id,
+    images = postImages(entry);
+  const best = chooseBest(next, id, "");
+  const events = selectedActivity(base, best, [
+    { id, kind: "best", image: images[0] },
+    { id, kind: "rating", image: images[1] },
+  ]);
+  assert.equal(events.find((x) => x.kind === "best")?.game.hero, images[0]);
+  assert.equal(events.find((x) => x.kind === "rating")?.game.hero, images[1]);
+  const other = next.entries[1].game.cover;
+  assert.notEqual(
+    selectedActivity(base, next, [{ id, kind: "rating", image: other }]).find(
+      (x) => x.kind === "rating",
+    )?.game.hero,
+    other,
+  );
+  assert.deepEqual(postImages(entry), images);
+});

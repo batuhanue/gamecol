@@ -388,3 +388,75 @@ test("post detail opens and closes without losing the thread", async ({
   await expect(dialog).toHaveCount(0);
   await expect(page.locator(".feed > .post")).toHaveCount(3);
 });
+test("manual square keeps the chosen catalogue image", async ({ page }) => {
+  const sent = await signedIn(page, me);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?view=journal");
+  await page.getByRole("button", { name: "Oyun ekle", exact: true }).click();
+  await page.locator(".tag-picker input").fill("Red Dead");
+  await page.locator(".tag-picker button").first().click();
+  const choice = page.getByLabel("Görsel 2", { exact: true });
+  const url = await choice.locator("img").getAttribute("src");
+  await choice.click();
+  await page.getByRole("slider", { name: "Kadraj" }).press("End");
+  await page.getByLabel("Gönderi yaz").fill("Kare");
+  await page.getByRole("button", { name: "Paylaş", exact: true }).click();
+  await expect(page.locator(".post").first()).toContainText("Kare");
+  expect(sent.find((s) => s.type === "publish")?.game).toMatchObject({
+    hero: url,
+    focus: 100,
+  });
+  for (const selector of [".post-game[data-large]", ".text-square"]) {
+    const rect = await page.locator(selector).first().boundingBox();
+    expect(rect?.width).toBeCloseTo(rect!.height, 0);
+  }
+});
+test("automatic add waits for the selected picture before syncing", async ({
+  page,
+}) => {
+  await signedIn(page, me);
+  const bodies: unknown[] = [];
+  const lib = demoLibrary();
+  const entry = lib.entries[1];
+  await page.route("**/api/library", (r) => {
+    if (r.request().method() !== "GET") {
+      bodies.push(r.request().postDataJSON());
+      return r.fulfill({ json: { version: 2 } });
+    }
+    return r.fulfill({
+      json: {
+        data: {
+          ...lib,
+          entries: [],
+          ranking: [],
+          awards: [],
+          bestHistory: [],
+          ceremonies: [],
+        },
+        version: 1,
+      },
+    });
+  });
+  await page.route("**/api/games?*", (r) =>
+    r.fulfill({ json: { games: [entry.game], source: "igdb" } }),
+  );
+  await page.goto("/?view=journal");
+  await expect(page.getByLabel("Gönderi yaz")).toBeVisible();
+  await page.getByRole("button", { name: "Oyun ara", exact: true }).click();
+  await page.getByLabel("Oyun adı", { exact: true }).fill("Red Dead");
+  await page
+    .locator(".search-results")
+    .getByLabel(/Red Dead.* ekle/)
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Ekle", exact: true }).click();
+  const choice = page.getByLabel("Görsel 2", { exact: true });
+  const image = await choice.locator("img").getAttribute("src");
+  await choice.click();
+  expect(bodies.length).toBe(0);
+  await page.getByRole("button", { name: "Görseli kullan" }).click();
+  await expect.poll(() => bodies.length).toBe(1);
+  expect(bodies[0]).toMatchObject({
+    postImages: [{ kind: "add", image, id: entry.game.id }],
+  });
+});

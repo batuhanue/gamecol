@@ -1,4 +1,7 @@
 "use client";
+import { MomentPicker, type Moment } from "./post-art";
+import { activityFrom, type Me } from "@/lib/community";
+import { useCommunity } from "./use-community";
 import CoverArt from "./cover-art";
 import { BrandImage } from "./brand-image";
 import {
@@ -432,6 +435,40 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   const { library, mode } = store;
   // Unread Topluluk notices for the dock; Topluluk itself clears them.
   const notices = useUnread(store.identity, store.ready && mode === "cloud");
+  const socialApi = useCommunity(store.identity);
+  const [share, setShare] = useState(false),
+    [moments, promptArt] = useState<Moment[]>([]);
+  useEffect(() => {
+    let active = true;
+    setShare(false);
+    if (mode === "cloud")
+      socialApi<{ me: Me }>("me")
+        .then((r) => {
+          if (active) setShare(!!r.me?.shareActivity);
+        })
+        .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [mode, socialApi]);
+  function saveMoment(next: typeof library) {
+    if (!store.update(next)) return false;
+    if (mode === "cloud" && share) {
+      const batch: Moment[] = [];
+      for (const e of activityFrom(library, next, 6, true)) {
+        if (e.kind === "bulk") continue;
+        const entry = [...next.entries, ...next.archivedEntries].find(
+          (x) => x.game.id === e.game.id,
+        );
+        if (entry) batch.push({ entry, kind: e.kind });
+      }
+      if (batch.length) {
+        store.waitForImage();
+        promptArt(batch);
+      }
+    }
+    return true;
+  }
   const live = mode === "cloud" || (liveOnly && !!store.identity);
   const [page, setPage] = useState<Page>("discover"),
     [selectedHero, setHero] = useState(previewHero),
@@ -1469,7 +1506,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           <Podium
             key={page}
             library={library}
-            onChange={store.update}
+            onChange={saveMoment}
             onOpen={openGame}
             rankingOnly={page === "ranking"}
             waitingForCloud={mode === "cloud" && store.dirty}
@@ -1480,6 +1517,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         )}
         {page === "journal" && (
           <Community
+            onShare={setShare}
             navigate={navigate}
             unread={notices.unread}
             onUnread={notices.setUnread}
@@ -1555,7 +1593,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           }
           onClose={closeGame}
           onSave={(e) => {
-            if (!store.update(upsertEntry(library, e))) return false;
+            if (!saveMoment(upsertEntry(library, e))) return false;
             settled();
             setToast(
               mode === "cloud"
@@ -1577,10 +1615,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           cloud={live}
           onClose={() => setQuick(null)}
           onConfirm={(e) => {
-            if (
-              entries.has(e.game.id) ||
-              !store.update(upsertEntry(library, e))
-            )
+            if (entries.has(e.game.id) || !saveMoment(upsertEntry(library, e)))
               return false;
             settled();
             setSearchOpen(false);
@@ -1590,6 +1625,15 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                 : e.game.title + " koleksiyonuna eklendi.",
             );
             return true;
+          }}
+        />
+      )}
+      {!!moments.length && (
+        <MomentPicker
+          moments={moments}
+          finish={(images) => {
+            promptArt([]);
+            store.selectImages(images);
           }}
         />
       )}

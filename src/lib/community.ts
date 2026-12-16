@@ -46,7 +46,9 @@ const art = gameSchema.shape.cover.or(sgdbImageSchema);
 export function publicArt(value?: string) {
   return art.safeParse(value).data || undefined;
 }
+const focus = z.number().int().min(0).max(100).optional();
 const gameRef = z.object({
+  focus,
   id: z.string().min(1).max(80),
   title: z.string().min(1).max(200),
   cover: art.optional(),
@@ -209,6 +211,31 @@ export function gameRefOf(entry: Entry): GameRef {
   };
 }
 
+export const selectionSchema = z.object({
+  focus,
+  id: z.string().min(1).max(80),
+  kind: z.enum(["add", "rating", "best"]),
+  image: art.optional(),
+});
+export type Selection = z.infer<typeof selectionSchema>;
+export function postImages(e: Entry) {
+  const g = e.game;
+  return [
+    ...new Set(
+      [
+        e.artwork?.hero,
+        g.hero,
+        ...(g.artworks ?? []),
+        ...g.screenshots,
+        e.artwork?.landscape,
+        e.artwork?.cover,
+        g.cover,
+      ]
+        .map(publicArt)
+        .filter((v): v is string => !!v),
+    ),
+  ];
+}
 export type Activity =
   | { kind: "add"; game: GameRef; status: Status }
   | { kind: "rating"; game: GameRef; rating: number }
@@ -221,8 +248,9 @@ export function activityFrom(
   prior: Library | null,
   next: Library,
   bulkFrom = 6,
+  explicit = false,
 ): Activity[] {
-  if (!prior || !allEntries(prior).length) return [];
+  if (!prior || (!explicit && !allEntries(prior).length)) return [];
   const before = new Map(allEntries(prior).map((e) => [e.game.id, e]));
   const out: Activity[] = [];
   const added: Entry[] = [];
@@ -260,6 +288,41 @@ export function activityFrom(
   return out.slice(0, 40);
 }
 
+export function selectedActivity(
+  prior: Library | null,
+  next: Library,
+  raw: unknown,
+) {
+  const choices = selectionSchema.array().max(40).safeParse(raw).data ?? [];
+  const entries = allEntries(next);
+  const initial = choices.some(
+    (c) =>
+      c.kind === "add" &&
+      next.entries.length === 1 &&
+      next.entries[0].game.id === c.id,
+  );
+  return activityFrom(
+    prior ?? { ...next, entries: [], archivedEntries: [], bestHistory: [] },
+    next,
+    6,
+    initial,
+  ).map((event) => {
+    if (event.kind === "bulk") return event;
+    const selected = choices.find(
+      (c) => c.id === event.game.id && c.kind === event.kind,
+    );
+    const entry = entries.find((e) => e.game.id === event.game.id);
+    if (
+      entry &&
+      selected?.image &&
+      postImages(entry).includes(selected.image)
+    ) {
+      event.game.hero = selected.image;
+      event.game.focus = selected.focus;
+    }
+    return event;
+  });
+}
 /** Your own profile reads from the archive on this device, so it is
  *  always current and works before anything is shared. */
 export function libraryItems(library: Library): LibraryItem[] {

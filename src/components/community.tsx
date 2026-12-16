@@ -1,4 +1,5 @@
 "use client";
+import { PostArt } from "./post-art";
 import DevicePush from "./device-push";
 import {
   useCallback,
@@ -31,6 +32,7 @@ import { Avatar, GameCard, PostCard } from "./community-post";
 import { ProfileForm, ProfilePage } from "./community-profile";
 import { CommunityError, useCommunity } from "./use-community";
 import {
+  postImages,
   gameRefOf,
   libraryItems,
   libraryStats,
@@ -82,6 +84,7 @@ function viewUrl(v: View) {
 }
 
 export default function Community({
+  onShare,
   navigate,
   identity,
   signedIn,
@@ -94,6 +97,7 @@ export default function Community({
   onUnread,
 }: {
   /** Unread notices, owned by the app shell so the dock can show them too. */
+  onShare: (enabled: boolean) => void;
   unread?: number;
   onUnread?: (n: number) => void;
   navigate: (p: "collection" | "podium") => void;
@@ -185,6 +189,7 @@ export default function Community({
     try {
       const r = await api<{ me: Me }>(null, { type: "profile", profile: p });
       setMe(r.me);
+      onShare(!!r.me?.shareActivity);
       setEditing(false);
     } catch (e) {
       setFormError((e as Error).message);
@@ -740,6 +745,8 @@ function Composer({
     [gameId, setGameId] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [focus, frame] = useState(50);
+  const [image, pick] = useState<string>();
   const [picker, show] = useState(false),
     [query, search] = useState("");
   const games = useMemo(
@@ -773,6 +780,8 @@ function Composer({
               <button
                 key={g.id}
                 onClick={() => {
+                  frame(50);
+                  pick(undefined);
                   setGameId(g.id);
                   show(false);
                 }}
@@ -797,7 +806,13 @@ function Composer({
             const post = await api<Post>(null, {
               type: "publish",
               body: body.trim(),
-              game: entry ? gameRefOf(entry) : null,
+              game: entry
+                ? {
+                    ...gameRefOf(entry),
+                    hero: image ?? postImages(entry)[0],
+                    focus,
+                  }
+                : null,
             });
             onPosted(post);
             setBody("");
@@ -822,7 +837,17 @@ function Composer({
           />
           {selected && (
             <div className="tag-preview">
-              <GameCard game={gameRefOf(selected)} large />
+              <PostArt
+                entry={selected}
+                choice={image}
+                pick={(v) => {
+                  pick(v);
+                  frame(50);
+                }}
+                focus={focus}
+                frame={frame}
+                disabled={busy}
+              />
               <button
                 type="button"
                 className="icon-button"

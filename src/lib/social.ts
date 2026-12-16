@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import { activityFrom } from "./community";
+import { selectedActivity } from "./community";
 import type { Library } from "./model";
 
 /** Records the public moments of a save. Best effort: the archive is already
@@ -9,8 +9,9 @@ export async function recordActivity(
   uid: string,
   prior: Library | null,
   next: Library,
+  choices?: unknown,
 ) {
-  const events = activityFrom(prior, next);
+  const events = selectedActivity(prior, next, choices);
   if (!events.length) return;
   try {
     await db()`SELECT ludex.social_record(${uid},${JSON.stringify(events)}::jsonb)`;

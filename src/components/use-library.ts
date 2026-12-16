@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { selectionSchema, type Selection } from "@/lib/community";
 import { demoLibrary } from "@/lib/catalog";
 import {
   emptyLibrary,
@@ -58,6 +59,8 @@ export function useLibrary(liveOnly = false) {
     [syncState, setSyncState] = useState<SyncState>("saved"),
     [lastSaved, setLastSaved] = useState<string | null>(null),
     [hasRecovery, setHasRecovery] = useState(false);
+  const choices = useRef<Selection[]>([]),
+    hold = useRef(false);
   const remoteBase = useRef<Library | null>(null);
   const current = useRef(library),
     modeRef = useRef<Mode>(liveOnly ? "local" : "demo"),
@@ -79,7 +82,10 @@ export function useLibrary(liveOnly = false) {
     try {
       localStorage.setItem(
         scoped(draftKey),
-        JSON.stringify(makeDraft(next, base, uid.current)),
+        JSON.stringify({
+          ...makeDraft(next, base, uid.current),
+          postImages: choices.current,
+        }),
       );
       return true;
     } catch {
@@ -123,8 +129,12 @@ export function useLibrary(liveOnly = false) {
     } catch {
       setError("Tarayıcı taslaklarına erişilemiyor.");
     }
+    choices.current = [];
     const draft = assessDraft(raw, b.version, uid.current);
     if (draft.state === "resume" || draft.state === "conflict") {
+      choices.current =
+        selectionSchema.array().max(40).safeParse(JSON.parse(raw!).postImages)
+          .data ?? [];
       replace(draft.draft.data);
       pending.current = true;
       setDirty(true);
@@ -221,6 +231,7 @@ export function useLibrary(liveOnly = false) {
   const sync = useCallback(async () => {
     if (
       modeRef.current !== "cloud" ||
+      hold.current ||
       flight.current ||
       !pending.current ||
       blocked.current
@@ -234,6 +245,7 @@ export function useLibrary(liveOnly = false) {
     setSaving(true);
     setSyncState("saving");
     setError("");
+    const images = choices.current;
     const snapshot = current.current,
       base = version.current,
       op = epoch.current;
@@ -245,11 +257,11 @@ export function useLibrary(liveOnly = false) {
           "Content-Type": "application/json",
           "x-ludex-account": uid.current,
         },
-        body: JSON.stringify(
-          delta
-            ? { ...delta, version: base }
-            : { data: snapshot, version: base },
-        ),
+        body: JSON.stringify({
+          ...(delta ?? { data: snapshot }),
+          version: base,
+          ...(images.length ? { postImages: images } : {}),
+        }),
         signal: AbortSignal.timeout(20000),
       });
       const b = await r.json();
@@ -263,6 +275,7 @@ export function useLibrary(liveOnly = false) {
       }
       if (b.version !== base + 1)
         throw new Error("Sunucu sürüm yanıtı geçersiz.");
+      choices.current = choices.current.filter((c) => !images.includes(c));
       version.current = b.version;
       remoteBase.current = snapshot;
       failed.current = false;
@@ -530,6 +543,20 @@ export function useLibrary(liveOnly = false) {
     error,
     setError,
     update,
+    waitForImage() {
+      hold.current = true;
+    },
+    selectImages(incoming: Selection[]) {
+      choices.current = [
+        ...incoming,
+        ...choices.current.filter(
+          (c) => !incoming.some((i) => i.id === c.id && i.kind === c.kind),
+        ),
+      ].slice(0, 40);
+      hold.current = false;
+      persistDraft(current.current, version.current);
+      void sync();
+    },
     configured,
     igdb,
     saving,
