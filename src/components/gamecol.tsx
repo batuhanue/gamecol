@@ -1,4 +1,5 @@
 "use client";
+import { BrandImage } from "./brand-image";
 import {
   Fragment,
   useCallback,
@@ -1227,9 +1228,9 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                         />
                         <div>
                           {artworkFor(e.game).logo ? (
-                            <img
+                            <BrandImage
                               className="continue-logo"
-                              src={artworkFor(e.game).logo}
+                              src={artworkFor(e.game).logo!}
                               alt={e.game.title}
                             />
                           ) : (

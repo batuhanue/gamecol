@@ -1,4 +1,5 @@
 "use client";
+import { BrandImage } from "./brand-image";
 import { ReactNode, useState, useSyncExternalStore } from "react";
 import { Gamepad2, Store } from "lucide-react";
 import {
@@ -6,6 +7,7 @@ import {
   LogoAsset,
   logoUrl,
   logoSize,
+  logoLevels,
   showsLogo,
   validLogo,
 } from "@/lib/brands";
@@ -96,10 +98,20 @@ export function BrandIcon({
     logo =
       shown && !mark && b.logo && failed !== b.logo.imageId ? b.logo : null,
     name = typeof label === "string" ? label : b?.name;
+  const slot = {
+    width: logoLevels[level].maxWidth + 8,
+    height: logoLevels[level].height + 4,
+  };
   if (mark) {
     const [x, y, w, h] = mark.box;
     return (
-      <span className="brand-icon" data-kind="glyph" title={name}>
+      <span
+        className="brand-icon"
+        style={slot}
+        data-level={level}
+        data-kind="glyph"
+        title={name}
+      >
         <svg
           viewBox={`${x} ${y} ${w} ${h}`}
           {...logoSize({ width: w, height: h }, level)}
@@ -114,9 +126,16 @@ export function BrandIcon({
   }
   if (logo)
     return (
-      <span className="brand-icon" data-kind="logo" title={name}>
+      <span
+        className="brand-icon"
+        style={slot}
+        data-level={level}
+        data-kind="logo"
+        title={name}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <BrandImage
+          level={level}
           src={logoUrl(logo)}
           alt=""
           {...logoSize(logo, level)}
@@ -131,7 +150,13 @@ export function BrandIcon({
   if (fallback === "none") return label ?? null;
   return (
     <>
-      <span className="brand-icon" data-kind="fallback" aria-hidden="true">
+      <span
+        className="brand-icon"
+        style={slot}
+        data-level={level}
+        data-kind="fallback"
+        aria-hidden="true"
+      >
         {b?.category === "store" ? (
           <Store size={level === 1 ? 14 : 16} />
         ) : b && b.category !== "company" ? (

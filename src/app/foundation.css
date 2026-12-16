@@ -507,6 +507,9 @@ p {
    IGDB rasters carry no dark variant, so they sit on one light tile, never
    a per-brand colour. Without a logo the name shows on its own. */
 .brand-icon {
+  position: relative;
+  overflow: hidden;
+  max-width: 100%;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -521,11 +524,12 @@ p {
   fill: var(--ink);
 }
 .brand-icon[data-kind="logo"] {
-  padding: 3px 5px;
-  border-radius: 6px;
+  border-radius: var(--pair);
   background: #f2f3f5;
 }
 .brand-icon[data-kind="logo"] img {
+  max-width: none;
+  flex: none;
   display: block;
   object-fit: contain;
 }

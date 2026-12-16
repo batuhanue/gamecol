@@ -1,4 +1,5 @@
 "use client";
+import { BrandImage } from "./brand-image";
 import { useState, useEffect } from "react";
 import type { Game } from "@/lib/model";
 import { normalizeTitle } from "@/lib/steamgriddb-client";
@@ -54,7 +55,7 @@ export function Wordmark({
 }) {
   const [broken, setBroken] = useState("");
   return src && broken !== src ? (
-    <img
+    <BrandImage
       alt={title}
       className={className}
       src={src}

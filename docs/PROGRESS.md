@@ -234,3 +234,7 @@ feature/ludex-revision-1-1, ana dal 913859e. Build geçti. 48 başlangıç gör�
 ### 02 Centralize spatial roles and interaction geometry · 16 Aralık 2026
 
 Foundation ve globals içindeki ortak roller, filtre, sekme ve giriş ölçüleri birleştirildi. Prettier ve diff denetimi geçti. Sırada optik marka yuvaları.
+
+### 03 Align toolbars and normalize visible brand bounds · 16 Aralık 2026
+
+Logolar aynı bağlamda sabit yuva kullanır. Saydam sınırlar en çok 192 pikselde ölçülür, CORS engelinde kaynak boyutuna dönülür. Marka denetimi 9/9. Yeni varlık ya da veri yazımı yok.

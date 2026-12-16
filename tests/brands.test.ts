@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   companyBrand,
+  inkBounds,
   logoSize,
   platformBrand,
   platforms,
@@ -157,4 +158,17 @@ test("platform logos are fetched once for the whole registry", async () => {
     48: { imageId: "pl7q", width: 300, height: 60, alpha: false },
   });
   assert.equal(again, first);
+});
+
+test("transparent artwork aligns to the visible mark, not the file", () => {
+  const frame = new Uint8ClampedArray(20 * 10 * 4);
+  assert.equal(inkBounds(frame, 20, 10), undefined);
+  for (let y = 2; y < 8; y++)
+    for (let x = 8; x < 16; x++) frame[4 * (y * 20 + x) + 3] = 255;
+  assert.deepEqual(inkBounds(frame, 20, 10), {
+    cx: 0.6,
+    cy: 0.5,
+    w: 0.5,
+    h: 0.8,
+  });
 });

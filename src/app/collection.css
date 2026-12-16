@@ -87,16 +87,6 @@
 .vault-search.field {
   flex: 1;
 }
-.vault-search.field input {
-  border: 0;
-  padding: 0;
-  min-height: var(--hit);
-  width: 100%;
-  min-width: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 1rem;
-}
 .vault-sort:focus-within {
   outline: 2px solid var(--focus);
 }
@@ -108,6 +98,8 @@
   margin: 0;
 }
 .vault-sort select {
+  min-height: 0;
+  height: 100%;
   color: inherit;
   background: none;
   width: auto;
@@ -119,8 +111,18 @@
 .vault-sort option {
   background: var(--surface);
 }
+.vault-bar > * {
+  height: var(--hit);
+  gap: var(--control-gap);
+}
+.vault-platforms small {
+  font-variant-numeric: tabular-nums;
+  min-width: 2ch;
+  text-align: end;
+}
+
 .vault-tool {
-  font-size: var(--meta);
+  font-size: var(--support);
   background: var(--surface);
 }
 .vault-back {
@@ -340,9 +342,7 @@
     flex-direction: row;
     padding: 0 var(--s-xs);
   }
-  .vault-search.field input {
-    font-size: 1rem;
-  }
+
   .vault-grid {
     grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
     gap: var(--s-md) var(--gap);
