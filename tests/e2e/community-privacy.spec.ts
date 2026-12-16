@@ -198,3 +198,50 @@ test("the profile form offers a public or a private account", async ({
     .poll(() => sent.find((a) => a.type === "profile"))
     .toMatchObject({ profile: { publicLibrary: true } });
 });
+
+test("device opt-in registers the worker and a user can unsubscribe", async ({
+  page,
+  context,
+}) => {
+  await mock(page);
+  await context.grantPermissions(["notifications"]);
+  const methods: string[] = [];
+  await page.route("**/api/push**", (route) => {
+    methods.push(route.request().method());
+    return route.fulfill({ json: { publicKey: "fixture", ok: true } });
+  });
+  await page.addInitScript(() => {
+    let active = false;
+    const stub = {
+      toJSON() {
+        return {
+          endpoint: "https://fcm.googleapis.com/fcm/send/test",
+          keys: {},
+        };
+      },
+      async unsubscribe() {
+        active = false;
+        return true;
+      },
+    };
+    Object.defineProperties(PushManager.prototype, {
+      getSubscription: { value: async () => (active ? stub : null) },
+      subscribe: {
+        value: async () => {
+          active = true;
+          return stub;
+        },
+      },
+    });
+  });
+  await page.goto("/?view=journal&bildirim=1");
+  const button = page.getByRole("button", { name: "Cihaz bildirimlerini aç" });
+  await expect(button).toBeVisible();
+  expect(methods).toEqual(["GET"]);
+  await button.click();
+  await page
+    .getByRole("button", { name: "Cihaz bildirimlerini kapat" })
+    .click();
+  await expect(button).toBeVisible();
+  expect(methods).toEqual(["GET", "POST", "DELETE"]);
+});

@@ -88,6 +88,7 @@ export function GameCard({
   large?: boolean;
   onOpen?: () => void;
 }) {
+  const framing = { "--crop": (game.focus ?? 50) + "%" } as React.CSSProperties;
   const body = (
     <>
       {large ? <Scene game={game} /> : <CoverArt src={publicArt(game.cover)} />}
@@ -101,6 +102,7 @@ export function GameCard({
   return onOpen ? (
     <button
       className="post-game"
+      style={framing}
       data-large={large || undefined}
       onClick={onOpen}
       aria-label={game.title + " ayrıntıları"}
@@ -108,7 +110,7 @@ export function GameCard({
       {body}
     </button>
   ) : (
-    <div className="post-game" data-large={large || undefined}>
+    <div className="post-game" style={framing} data-large={large || undefined}>
       {body}
     </div>
   );
@@ -182,7 +184,11 @@ export const PostCard = memo(function PostCard({
     <>
       {" "}
       {label && <p className="post-lead">{label}</p>}
-      {p.body && <p className="post-text">{p.body}</p>}
+      {p.body && (
+        <p className={p.game ? "post-text" : "post-text text-square"}>
+          {p.body}
+        </p>
+      )}
       {p.kind === "bulk" && p.payload.games?.length ? (
         <ul className="post-strip" aria-label="Eklenen oyunlar">
           {p.payload.games.map((g) => (
@@ -200,10 +206,7 @@ export const PostCard = memo(function PostCard({
       ) : p.game ? (
         <GameCard
           game={p.game}
-          large={
-            p.kind !== "add" &&
-            !!(publicArt(p.game.hero) || publicArt(p.game.cover))
-          }
+          large
           onOpen={detail ? undefined : onGame(p.game)}
           meta={
             p.kind === "add" && p.payload.status

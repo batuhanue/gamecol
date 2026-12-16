@@ -293,3 +293,7 @@ Gizli hesap yalnız onaylı takipçilere açılır; takip isteği, onay/silme, b
 ### Queue encrypted Web Push for opted-in Ludex devices · 16 Aralık 2026
 
 PR #26 tabanlı. Abonelikler cihaz bazında, bildirim içeriği genel, izin sadece düğmede. 010 PGlite üzerinde iki kez uygulandı. Typecheck ve Topluluk 8/8 geçti. Gerçek cihaz izni henüz denenmedi.
+
+### Choose and frame square artwork for manual and automatic game posts · 16 Aralık 2026
+
+Manuel gönderi ve otomatik ekleme, puan, Best for Me görselleri, kare metin ve toplu ekleme. Kaydedilen görsel tercihi ilgili oyun ve olayla sınırlandı. Preview 010 ve yedeği doğrulandı. Build, 87 test ve kadraj öncesi Chromium 77/77 başarılı. Cihaz testi izin ve abonelik için tarayıcı taklidi kullandı. Gerçek uç noktaya bildirim gönderilmedi.
