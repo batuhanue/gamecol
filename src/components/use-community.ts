@@ -1,5 +1,5 @@
 "use client";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { CommunityAction } from "@/lib/community";
 
 export class CommunityError extends Error {
@@ -40,4 +40,35 @@ export function useCommunity(identity: string | null) {
     },
     [identity],
   );
+}
+
+/** Unread Topluluk notices for the app shell: asked once a minute while the
+ *  page is visible and again when it comes back into view. */
+export function useUnread(identity: string | null, enabled: boolean) {
+  const api = useCommunity(identity);
+  const [unread, setUnread] = useState(0);
+  const refresh = useCallback(async () => {
+    if (!enabled) return;
+    try {
+      const r = await api<{ unread?: number }>("unread");
+      setUnread(typeof r?.unread === "number" ? r.unread : 0);
+    } catch {
+      // Topluluk is optional; a quiet badge is the right failure.
+    }
+  }, [api, enabled]);
+  useEffect(() => {
+    if (!enabled) {
+      setUnread(0);
+      return;
+    }
+    void refresh();
+    const tick = () => !document.hidden && void refresh();
+    const id = window.setInterval(tick, 60000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [enabled, refresh]);
+  return { unread, setUnread, refresh };
 }

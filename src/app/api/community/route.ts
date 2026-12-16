@@ -23,6 +23,17 @@ async function viewer(req: Request) {
   return uid;
 }
 const uuid = z.string().uuid();
+// Migration 009 (private accounts, notifications) may arrive after this code.
+// Until it is applied the earlier behaviour stays: everyone sees, follows are
+// immediate and there are no notifications.
+let privacyReady = false;
+async function hasPrivacy() {
+  if (privacyReady) return true;
+  const [row] =
+    await db()`SELECT to_regprocedure('ludex.social_notifications(text)') IS NOT NULL r`;
+  privacyReady = !!row?.r;
+  return privacyReady;
+}
 const cursor = z.string().datetime().nullable();
 
 async function read(uid: string, url: URL) {
@@ -39,10 +50,12 @@ async function read(uid: string, url: URL) {
   if (p.has("profile")) {
     const handle = handleSchema.safeParse(p.get("profile"));
     if (!handle.success) return fail(404, "Profil bulunamadı.");
-    const [row] = await sql`SELECT ludex.social_profile(${uid},p.handle) ||
- CASE WHEN p.public_library OR p.user_id=${uid} THEN jsonb_build_object(
+    // Showcase choices travel only with a profile the viewer may see.
+    const [row] =
+      await sql`SELECT s.r || CASE WHEN s.r->'library' <> 'null'::jsonb THEN jsonb_build_object(
  'avatarId',to_jsonb(p)->'avatar_id','bannerId',to_jsonb(p)->'banner_id') ELSE '{}'::jsonb END r
- FROM ludex.profiles p WHERE p.handle=${handle.data}`;
+ FROM ludex.profiles p, LATERAL (SELECT ludex.social_profile(${uid},p.handle) r) s
+ WHERE p.handle=${handle.data}`;
     if (row?.r?.best && !row.r.self) row.r.best.reason = "";
     return row?.r ? json(row.r) : fail(404, "Profil bulunamadı.");
   }
@@ -55,6 +68,16 @@ async function read(uid: string, url: URL) {
     const [row] = await sql`SELECT ludex.social_search(${q}) r`;
     return json(row.r);
   }
+  if (p.has("unread")) {
+    if (!(await hasPrivacy())) return json({ unread: 0 });
+    const [row] = await sql`SELECT ludex.social_unread(${uid}) r`;
+    return json({ unread: row.r });
+  }
+  if (p.has("notifications")) {
+    if (!(await hasPrivacy())) return json({ unread: 0, items: [] });
+    const [row] = await sql`SELECT ludex.social_notifications(${uid}) r`;
+    return json(row.r);
+  }
   if (p.has("comments")) {
     const id = uuid.safeParse(p.get("comments"));
     if (!id.success) return fail(400, "Geçersiz gönderi.");
@@ -65,12 +88,23 @@ async function read(uid: string, url: URL) {
   const user = scopeRaw.startsWith("user:")
     ? handleSchema.safeParse(scopeRaw.slice(5))
     : null;
-  const scope = user ? "user" : scopeRaw === "following" ? "following" : "all";
+  const single = scopeRaw.startsWith("post:")
+    ? uuid.safeParse(scopeRaw.slice(5))
+    : null;
+  const scope = user
+    ? "user"
+    : single
+      ? "post"
+      : scopeRaw === "following"
+        ? "following"
+        : "all";
   const before = cursor.safeParse(p.get("before"));
-  if ((user && !user.success) || !before.success)
+  if ((user && !user.success) || (single && !single.success) || !before.success)
     return fail(400, "Geçersiz akış isteği.");
+  if (single && !(await hasPrivacy())) return json([]);
+  const target = user?.data ?? single?.data ?? null;
   const [row] =
-    await sql`SELECT ludex.social_feed(${uid},${scope},${user?.data ?? null},${before.data},${20}) r`;
+    await sql`SELECT ludex.social_feed(${uid},${scope},${target},${before.data},${20}) r`;
   for (const item of row.r ?? [])
     if (item.kind === "best" && !item.mine && item.payload)
       delete item.payload.reason;
@@ -113,7 +147,9 @@ async function write(uid: string, req: Request) {
       await sql`DELETE FROM ludex.posts WHERE id=${a.id} AND author=${uid}`;
       return json({ ok: true });
     case "like":
-      if (a.liked)
+      if (a.liked && (await hasPrivacy()))
+        await sql`INSERT INTO ludex.likes(post,member) SELECT ${a.id},${uid} WHERE EXISTS(SELECT 1 FROM ludex.posts WHERE id=${a.id} AND ludex.social_sees(${uid},author)) ON CONFLICT DO NOTHING`;
+      else if (a.liked)
         await sql`INSERT INTO ludex.likes(post,member) SELECT ${a.id},${uid} WHERE EXISTS(SELECT 1 FROM ludex.posts WHERE id=${a.id}) ON CONFLICT DO NOTHING`;
       else
         await sql`DELETE FROM ludex.likes WHERE post=${a.id} AND member=${uid}`;
@@ -123,7 +159,10 @@ async function write(uid: string, req: Request) {
         return fail(429, "Biraz bekleyip yeniden dene.");
       const [me] = await sql`SELECT 1 FROM ludex.profiles WHERE user_id=${uid}`;
       if (!me) return fail(409, "Önce profilini oluştur.", "NO_PROFILE");
-      await sql`INSERT INTO ludex.comments(post,author,body) SELECT ${a.id},${uid},${a.body} WHERE EXISTS(SELECT 1 FROM ludex.posts WHERE id=${a.id})`;
+      if (await hasPrivacy())
+        await sql`INSERT INTO ludex.comments(post,author,body) SELECT ${a.id},${uid},${a.body} WHERE EXISTS(SELECT 1 FROM ludex.posts WHERE id=${a.id} AND ludex.social_sees(${uid},author))`;
+      else
+        await sql`INSERT INTO ludex.comments(post,author,body) SELECT ${a.id},${uid},${a.body} WHERE EXISTS(SELECT 1 FROM ludex.posts WHERE id=${a.id})`;
       const [row] = await sql`SELECT ludex.social_comments(${uid},${a.id}) r`;
       return json(row.r);
     }
@@ -131,6 +170,18 @@ async function write(uid: string, req: Request) {
       await sql`DELETE FROM ludex.comments WHERE id=${a.id} AND author=${uid}`;
       return json({ ok: true });
     case "follow": {
+      if (await hasPrivacy()) {
+        const [row] =
+          await sql`SELECT ludex.social_follow(${uid},${a.handle},${a.on}) r`;
+        if (!row?.r) {
+          const [me] =
+            await sql`SELECT 1 FROM ludex.profiles WHERE user_id=${uid}`;
+          return me
+            ? fail(404, "Profil bulunamadı.")
+            : fail(409, "Önce profilini oluştur.", "NO_PROFILE");
+        }
+        return json({ ok: true, state: row.r });
+      }
       const [target] =
         await sql`SELECT user_id FROM ludex.profiles WHERE handle=${a.handle}`;
       if (!target || target.user_id === uid)
@@ -139,8 +190,19 @@ async function write(uid: string, req: Request) {
         await sql`INSERT INTO ludex.follows(follower,followee) VALUES(${uid},${target.user_id}) ON CONFLICT DO NOTHING`;
       else
         await sql`DELETE FROM ludex.follows WHERE follower=${uid} AND followee=${target.user_id}`;
-      return json({ ok: true });
+      return json({ ok: true, state: a.on ? "accepted" : "none" });
     }
+    case "respond": {
+      if (!(await hasPrivacy()))
+        return fail(503, "Topluluk henüz hazırlanıyor.", "NOT_READY");
+      const [row] =
+        await sql`SELECT ludex.social_respond(${uid},${a.handle},${a.accept}) r`;
+      return json({ ok: !!row?.r });
+    }
+    case "read":
+      if (await hasPrivacy())
+        await sql`UPDATE ludex.notifications SET read=true WHERE recipient=${uid} AND NOT read`;
+      return json({ ok: true });
   }
 }
 

@@ -284,3 +284,8 @@ Genel bakış, favoriler, Podyum, türler ve gerçek paylaşımlardan oyun keşf
 ### Add post detail and isolate artwork fixtures across accounts · 16 Aralık 2026
 
 Profil ve gönderi ayrıntıları, portre görseller, boş akış ve silme hatası kontrolleri. Önceki tam koşularda ortak katalog görseli testler arasında değişti. Kopyalama düzeltmesi ve regresyon testi eklendi. 83/83, build ve biçim kontrolü geçti. ludex-preview-before-008 ve main-before-008 yedekleri doğrulandı. Preview 006–008, Production 008 uygulandı. Her iki ortamda 8 checksum, 3 tablo, 3 sütun, akış ve arama doğrulandı. Gönderi sayıları sabit. Geri dönüş gerekirse ilgili ortamın yedeği ve sonrasındaki yazmalar karşılaştırılmalı.
+
+### Gizli hesap, takip istekleri ve bildirimler · 16 Aralık 2026
+
+Gizli hesap yalnız onaylı takipçilere açılır; takip isteği, onay/silme, beğeni, yorum ve takip bildirimleri; zil, bildirim listesi, tek gönderi görünümü ve gezinmede okunmamış noktası. Migration 009 ekleyici, PGlite'ta tüm migration'larla sınandı. Node 84/84, TypeScript, build ve Chromium 74/74 (yeni community-privacy.spec dahil) geçti. Yeni profil varsayılanı herkese açık olarak değiştirildi; ilgili e2e beklentisi güncellendi. Migration 009 hiçbir veritabanına uygulanmadı.
+

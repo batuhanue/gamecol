@@ -1,6 +1,14 @@
 "use client";
 import { useState } from "react";
-import { Pencil, Star, Trophy, UserCheck, UserPlus } from "lucide-react";
+import {
+  Clock,
+  Lock,
+  Pencil,
+  Star,
+  Trophy,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
 import CoverArt from "./cover-art";
 import { Avatar, Scene } from "./community-post";
 import {
@@ -59,16 +67,6 @@ export function ProfilePage({
     rated[0] ??
     library?.[0];
   const face = library?.find((g) => g.id === profile.avatarId);
-  const genres = new Map<string, number>();
-  for (const game of library ?? [])
-    for (const genre of new Set(
-      game.genre
-        ?.split(/[,·/]/)
-        .map((t) => t.trim())
-        .filter(Boolean),
-    ))
-      genres.set(genre, (genres.get(genre) ?? 0) + 1);
-  const overview = tab === "overview";
   return (
     <section className="profile" aria-label={profile.name + " profili"}>
       <header className="profile-head">
@@ -89,7 +87,16 @@ export function ProfilePage({
         )}
         <div className="profile-id">
           <h2>{profile.name}</h2>
-          {profile.handle && <p className="muted">@{profile.handle}</p>}
+          {profile.handle && (
+            <p className="muted">
+              @{profile.handle}
+              {profile.private && (
+                <span className="profile-lock">
+                  <Lock size={13} aria-hidden /> Gizli hesap
+                </span>
+              )}
+            </p>
+          )}
           {profile.joinedAt && (
             <small className="muted">
               {new Date(profile.joinedAt).toLocaleDateString("tr-TR", {
@@ -109,14 +116,28 @@ export function ProfilePage({
           )}
           {onFollow && (
             <button
-              className={profile.following ? "button" : "button primary"}
+              className={
+                profile.following || profile.requested
+                  ? "button"
+                  : "button primary"
+              }
               disabled={pending}
-              aria-pressed={profile.following}
-              onClick={() => onFollow(!profile.following)}
+              aria-pressed={profile.following || !!profile.requested}
+              onClick={() =>
+                onFollow(!(profile.following || profile.requested))
+              }
             >
               {profile.following ? (
                 <>
                   <UserCheck size={16} /> Takip ediliyor
+                </>
+              ) : profile.requested ? (
+                <>
+                  <Clock size={16} /> İstek gönderildi
+                </>
+              ) : profile.private ? (
+                <>
+                  <UserPlus size={16} /> Takip isteği gönder
                 </>
               ) : (
                 <>
@@ -127,18 +148,22 @@ export function ProfilePage({
           )}
         </div>
         <dl className="profile-stats">
-          <div>
-            <dt>Oyun</dt>
-            <dd>{s.games}</dd>
-          </div>
-          <div>
-            <dt>Puanlanan</dt>
-            <dd>{s.rated}</dd>
-          </div>
-          <div>
-            <dt>Ortalama</dt>
-            <dd>{s.average == null ? "—" : score(s.average)}</dd>
-          </div>
+          {!profile.locked && (
+            <>
+              <div>
+                <dt>Oyun</dt>
+                <dd>{s.games}</dd>
+              </div>
+              <div>
+                <dt>Puanlanan</dt>
+                <dd>{s.rated}</dd>
+              </div>
+              <div>
+                <dt>Ortalama</dt>
+                <dd>{s.average == null ? "—" : score(s.average)}</dd>
+              </div>
+            </>
+          )}
           {profile.handle && (
             <>
               <div>
@@ -154,6 +179,65 @@ export function ProfilePage({
         </dl>
       </header>
       {invite}
+      {profile.locked ? (
+        <div className="profile-locked">
+          <Lock size={28} aria-hidden />
+          <h3>Bu hesap gizli</h3>
+          <p className="muted">
+            {profile.requested
+              ? `İsteğin ${profile.name} onaylayınca koleksiyonu, puanları ve gönderileri burada açılır.`
+              : "Koleksiyonu, puanları ve gönderileri yalnız onaylı takipçiler görür."}
+          </p>
+        </div>
+      ) : (
+        <ProfileBody
+          profile={profile}
+          tabs={tabs}
+          tab={tab}
+          setTab={setTab}
+          posts={posts}
+          reviews={reviews}
+          onGame={onGame}
+        />
+      )}
+    </section>
+  );
+}
+
+function ProfileBody({
+  profile,
+  tabs,
+  tab,
+  setTab,
+  posts,
+  reviews,
+  onGame,
+}: {
+  profile: ProfileView;
+  tabs: [Tab, string][];
+  tab: Tab;
+  setTab: (t: Tab) => void;
+  posts?: React.ReactNode;
+  reviews?: React.ReactNode;
+  onGame: (g: GameRef) => (() => void) | undefined;
+}) {
+  const library = profile.library;
+  const rated = (library ?? [])
+    .filter((g) => g.rating != null)
+    .sort((a, b) => b.rating! - a.rating!);
+  const favorites = library?.filter((g) => g.favorite) ?? [];
+  const genres = new Map<string, number>();
+  for (const game of library ?? [])
+    for (const genre of new Set(
+      game.genre
+        ?.split(/[,·/]/)
+        .map((t) => t.trim())
+        .filter(Boolean),
+    ))
+      genres.set(genre, (genres.get(genre) ?? 0) + 1);
+  const overview = tab === "overview";
+  return (
+    <>
       <div className="segments profile-tabs" role="group" aria-label="Profil">
         {tabs.map(([id, label]) => (
           <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
@@ -249,7 +333,7 @@ export function ProfilePage({
           {posts}
         </>
       )}
-    </section>
+    </>
   );
 }
 
@@ -344,7 +428,7 @@ export function ProfileForm({
     [touched, setTouched] = useState(!!me),
     [bio, setBio] = useState(me?.bio ?? ""),
     [share, setShare] = useState(me?.shareActivity ?? false),
-    [pub, setPub] = useState(me?.publicLibrary ?? false);
+    [pub, setPub] = useState(me?.publicLibrary ?? true);
   const [style, change] = useState({
     bannerId: items.find((i) => i.id === me?.bannerId)?.id ?? null,
     avatarId: items.find((i) => i.id === me?.avatarId)?.id ?? null,
@@ -429,16 +513,42 @@ export function ProfileForm({
         Puanlarım, koleksiyon eklemelerim ve Best for Me seçimim akışta otomatik
         paylaşılsın
       </label>
-      <label className="check-label">
-        <input
-          type="checkbox"
-          checked={pub}
-          onChange={(e) => setPub(e.target.checked)}
-        />
-        Koleksiyonum, puanlarım ve ödüllerim profilimde görünsün
-      </label>
+      <fieldset className="privacy-choice">
+        <legend>Hesap gizliliği</legend>
+        <label>
+          <input
+            type="radio"
+            name="privacy"
+            checked={pub}
+            onChange={() => setPub(true)}
+          />
+          <span>
+            <b>Herkese açık</b>
+            <small>
+              Herkes profilini, koleksiyonunu ve gönderilerini görür; takip
+              hemen başlar.
+            </small>
+          </span>
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="privacy"
+            checked={!pub}
+            onChange={() => setPub(false)}
+          />
+          <span>
+            <b>
+              <Lock size={13} aria-hidden /> Gizli hesap
+            </b>
+            <small>
+              Yalnız onayladığın takipçiler görür. Takip istekleri
+              bildirimlerine düşer.
+            </small>
+          </span>
+        </label>
+      </fieldset>
       {me?.styling &&
-        pub &&
         !!items.length &&
         (["bannerId", "avatarId"] as const).map((key) => (
           <fieldset className="style-picker" key={key}>

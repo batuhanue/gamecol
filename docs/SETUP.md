@@ -35,3 +35,7 @@ Preview app code accepts `LUDEX_PREVIEW_DATABASE_URL` only when its hostname mat
 ## Topluluk (migration 007)
 
 `migrations/007_social.sql` yalnız ekleme yapar: `ludex.profiles`, `ludex.comments`, `ludex.follows` tabloları, `ludex.posts` için `kind`, `game`, `payload` sütunları ve `social_*` fonksiyonları. Mevcut gönderiler korunur, eski başlık gövdeye katılarak gösterilir. Önce Preview veritabanı dalında yedekle ve `npm run db:migrate` çalıştır; Production veritabanına yalnız açık onaydan ve doğrulanmış yedekten sonra uygula. Migration uygulanmadan Topluluk "şu an açılamıyor" der, kişisel profil ve incelemeler cihazda çalışmaya devam eder; arşiv kaydı etkilenmez (etkinlik kaydı en iyi çabadır, hatası yutulur).
+
+## Gizli hesap ve bildirimler (migration 009)
+
+`migrations/009_privacy_notifications.sql` yalnız ekleme yapar: `ludex.follows.status` sütunu (varsayılan `accepted`, mevcut takipler değişmez), `ludex.notifications` tablosu, beğeni/yorum/takip tetikleyicileri ve `social_*` fonksiyonlarının yeni sürümleri. 007 ve 008 dosyalarına dokunulmadı. Önce yedek dal (`*-before-009`), sonra `npm run db:migrate`; Production için açık onay gerekir. Doğrulama: `schema_migrations` içinde 009, `to_regclass('ludex.notifications')` dolu, `ludex.social_notifications('x')` çalışıyor, gönderi ve takip sayıları değişmemiş.

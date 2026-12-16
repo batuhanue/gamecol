@@ -1253,3 +1253,183 @@ button.post-game:hover {
   content-visibility: visible;
   animation: none;
 }
+
+/* Bildirimler. The bell sits with the feed switch; the list reads like the
+   feed: hairline rows, the person first, the act in plain words. */
+.community-head > .community-tabs {
+  margin-inline-start: auto;
+}
+.notice-bell {
+  position: relative;
+  border-radius: var(--pill);
+}
+.notice-bell[aria-pressed="true"] {
+  background: var(--wine);
+  color: #fff1e6;
+}
+.notice-count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 5px;
+  border-radius: var(--pill);
+  background: var(--gold);
+  color: #20160d;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--canvas);
+}
+.notices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-xs);
+}
+.notices h2 {
+  font-size: var(--section);
+}
+.notices h3 {
+  margin-top: var(--s-sm);
+  font-size: var(--meta);
+  color: var(--muted);
+  font-weight: 600;
+}
+.notices ul {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-sm);
+  padding-block: var(--s-sm);
+  border-top: 1px solid var(--divider);
+}
+.notice[data-unread] .notice-text::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--s-xs);
+  border-radius: 50%;
+  background: var(--gold);
+  vertical-align: 0.1em;
+}
+.notice-text {
+  display: block;
+  min-height: var(--hit);
+  padding-block: var(--s-2xs);
+  text-align: left;
+  font-size: var(--callout);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.notice-text:disabled {
+  cursor: default;
+}
+.notice-text q {
+  display: block;
+  color: var(--muted);
+  font-size: var(--meta);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notice-text time {
+  display: block;
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.notice-actions {
+  display: flex;
+  gap: var(--s-xs);
+}
+@media (max-width: 479px) {
+  .notice {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .notice-actions {
+    grid-column: 2;
+  }
+}
+
+/* Gizli hesap */
+.profile-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2xs);
+  margin-left: var(--s-xs);
+  font-size: var(--caption);
+}
+.profile-locked {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-xs);
+  padding: var(--s-2xl) var(--s-lg);
+  border: 1px solid var(--divider);
+  border-radius: var(--r-panel);
+  text-align: center;
+}
+.profile-locked > svg {
+  color: var(--gold);
+}
+.profile-locked p {
+  max-width: 34ch;
+  font-size: var(--callout);
+  line-height: 1.5;
+}
+.privacy-choice {
+  display: grid;
+  gap: var(--s-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.privacy-choice legend {
+  margin-bottom: var(--s-xs);
+  font-size: var(--meta);
+  color: var(--muted);
+}
+.privacy-choice label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-sm);
+  align-items: start;
+  padding: var(--s-sm);
+  border: 1px solid var(--divider);
+  border-radius: var(--r-control);
+  cursor: pointer;
+}
+.privacy-choice label:has(input:checked) {
+  border-color: var(--gold);
+  background: #efd19c12;
+}
+.privacy-choice input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--gold);
+}
+.privacy-choice span {
+  display: grid;
+  gap: var(--pair);
+}
+.privacy-choice b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2xs);
+  color: var(--ink);
+  font-size: var(--callout);
+}
+.privacy-choice small {
+  color: var(--muted);
+  font-size: var(--meta);
+  line-height: 1.45;
+}

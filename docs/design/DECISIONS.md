@@ -31,3 +31,11 @@ Yeni düzenlerde [ölçüm ve bileşen sözleşmesini](ENGINE.md) uygula. Koleks
 - Gizlilik varsayılanı (kullanıcı kararı): profil oluşturan üyede otomatik paylaşım ve herkese açık koleksiyon açık gelir, ikisi de profil formundan kapatılır. Paylaşımı kapatmak geçmiş otomatik gönderileri siler. Profil yoksa hiçbir etkinlik kaydedilmez. Puan, koleksiyon ekleme ve Best for Me otomatik gönderi olur; inceleme, not, oynama oturumu ve kopya ayrıntısı hiçbir zaman.
 - Sel önleme: ilk yükleme ve 6+ oyunluk toplu ekleme tek gönderi olur; aynı oyuna 30 dk içinde verilen yeni puan öncekinin yerini alır; aynı ekleme bir gün içinde tekrarlanmaz.
 - Sınıf adları: mevcut `.avatar` (üst çubuk) ve `.game-card` (koleksiyon) ile çakışmamak için Topluluk `.person` ve `.post-game` kullanır. Stil sahibi src/app/community.css; eski `.community` kuralları reference.css'ten kaldırıldı.
+
+### Gizli hesap ve bildirimler
+
+- Hesap herkese açık ya da gizlidir (Instagram'daki gibi). `public_library` alanı artık bu seçimi taşır. Gizli hesapta koleksiyon, puanlar, Podyum, Best for Me ve tüm gönderiler yalnız hesabın sahibine ve onaylı takipçilere görünür; diğerleri adı, kullanıcı adını, takipçi sayılarını ve "Bu hesap gizli" kartını görür. Gizli hesabın oyun, puan ve ortalama sayıları da gösterilmez: sıfır yazmak yanıltır.
+- Gizli hesabı takip etmek bir istek gönderir; sahibi Bildirimler'de onaylar ya da siler. Hesap herkese açık yapılınca bekleyen istekler kabul edilir. Mevcut takipler onaylı sayılır. Yeni profil varsayılan olarak herkese açıktır (kullanıcı isteği: "isteğe bağlı profil gizli olabilsin").
+- Bildirimler veritabanı tetikleyicileriyle yazılır: takip, takip isteği, isteğin onaylanması, beğeni ve yorum. Eylem geri alınırsa (beğeniyi kaldırma, takibi bırakma, yorumu silme) bildirim de kalkar; aynı kişi aynı şeyi iki kez bildirmez. Kişi kendi eylemi için bildirim almaz.
+- Gezinmede Topluluk'ta okunmamış bildirim olduğunda küçük bir altın nokta görünür; sayı yalnız Topluluk'taki zilde yazar. Sayı dakikada bir ve sayfa yeniden görünür olduğunda sorulur. Liste açılınca hepsi okunmuş sayılır. Tarayıcı veya telefon anlık bildirimi (push) bu sürümde yok.
+- Kod, migration 009 uygulanmadan da çalışır: o zamana kadar eski davranış sürer (herkes görür, takip anında olur, bildirim listesi boş).
