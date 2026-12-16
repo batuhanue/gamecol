@@ -86,6 +86,9 @@ test("cloud discovery failure does not display demo hero or silently substitute 
   await page.route("**/api/games?**", (r) =>
     r.fulfill({ status: 503, json: { error: "Katalog servis testi" } }),
   );
+  await page.route("**/api/discover?**", (r) =>
+    r.fulfill({ status: 503, json: { error: "Katalog servis testi" } }),
+  );
   await page.goto("/");
   await expect(page.locator(".empty-live")).toContainText(
     "Katalog servis testi",

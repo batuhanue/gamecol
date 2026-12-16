@@ -22,6 +22,8 @@ type RawRelease = {
   region?: number;
   platform?: Named;
   category?: number;
+  // The newer name of `category` (date precision); either may be present.
+  date_format?: number;
   y?: number;
   m?: number;
   human?: string;
@@ -53,7 +55,7 @@ const iso = (stamp?: number) =>
 function release(r: RawRelease) {
   const year =
       r.y ?? (r.date ? new Date(r.date * 1000).getUTCFullYear() : null),
-    c = r.category;
+    c = r.date_format ?? r.category;
   const date = c === 0 ? iso(r.date) : null;
   const label =
     date ??
@@ -327,6 +329,13 @@ export function mapGame(
     relations,
   });
 }
+export type Endpoint =
+  | "games"
+  | "multiquery"
+  | "platforms"
+  | "events"
+  | "language_supports"
+  | "game_time_to_beats";
 export function createIgdbClient(config: {
   id: string;
   secret: string;
@@ -398,10 +407,7 @@ export function createIgdbClient(config: {
     next = Date.now() + 260;
     active++;
   }
-  async function post(
-    endpoint: "games" | "multiquery" | "platforms",
-    body: string,
-  ): Promise<unknown[]> {
+  async function post(endpoint: Endpoint, body: string): Promise<unknown[]> {
     if (!config.id || !config.secret)
       throw new ServiceError(
         "IGDB_NOT_CONFIGURED",
@@ -616,9 +622,25 @@ export function createIgdbClient(config: {
     return data;
   }
 
+  // Discovery cards: the light profile plus what ranking, taste matching
+  // and diversity read. No summaries, screenshots or credits.
+  const light =
+    fields +
+    ",total_rating,total_rating_count,aggregated_rating,aggregated_rating_count,themes.name,game_modes.name,player_perspectives.name,collections.name,franchises.name";
+  const release =
+    light +
+    ",release_dates.date,release_dates.category,release_dates.date_format,release_dates.y,release_dates.m,release_dates.platform.name";
   return {
     discover,
     platformLogos,
+    post,
+    mapRows,
+    profiles: {
+      light,
+      release,
+      // Showcase cards also carry release precision for dated shelves.
+      showcase: showcase + release.slice(fields.length),
+    },
     search(query: string, page = 0) {
       const safe = query.replace(/[^\p{L}\p{N}\s:.'’\-]/gu, " ").slice(0, 80);
       if (!safe.trim())

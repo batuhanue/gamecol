@@ -1,6 +1,7 @@
 import "server-only";
 import { createIgdbClient } from "./igdb-client";
-const client = createIgdbClient({
+// One client per process, so every IGDB call shares one rate limiter.
+export const client = createIgdbClient({
   id: process.env.IGDB_CLIENT_ID ?? "",
   secret: process.env.IGDB_CLIENT_SECRET ?? "",
 });

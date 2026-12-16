@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { mockFeed } from "./feed";
 import { catalog, demoLibrary } from "../../src/lib/catalog";
 
 test("catalogue service stays behind player-facing labels and ratings", async ({
@@ -28,6 +29,7 @@ test("catalogue service stays behind player-facing labels and ratings", async ({
       },
     }),
   );
+  await mockFeed(page, { trending: [g] });
   await page.route("**/api/artwork?*", (r) =>
     r.fulfill({ json: { art: {}, title: g.title } }),
   );
@@ -35,7 +37,7 @@ test("catalogue service stays behind player-facing labels and ratings", async ({
     r.fulfill({ json: { igdb: "IGDB_AUTH_FAILED" } }),
   );
   const catalogue = page.waitForResponse(
-    (r) => new URL(r.url()).pathname === "/api/games" && r.ok(),
+    (r) => new URL(r.url()).pathname === "/api/discover" && r.ok(),
   );
   await page.goto("/");
   await catalogue;

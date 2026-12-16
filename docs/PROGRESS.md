@@ -1,6 +1,7 @@
 # Ludex 1.1 — checkpoint ledger
 
 ## Package 0 — recovery (2026-12-11)
+
 - Active branch: `feature/ludex-revision-1-1`. Previous feature checkpoint `0a6b9b5f9ab95d444bda78de63fd916f3166babd` retained; main `ceadfa76c9cf295730b89fd5b50746f691902d52` untouched. Local recovery tag `baseline-ludex-1.0`.
 - Git remote verified. No uncommitted prior changes. Prior revision preview `dpl_HQFwMoqkfm2bwoYaETyQi8fbUJLL` READY. Production latest observed `dpl_RJBKgL3EQhYiXf8ZxSvB767odqsU` READY on main.
 - Baseline revalidation: 10 existing unit/embedded PostgreSQL tests PASS, typecheck PASS, build PASS. Previous original 13 tests were verified at the preceding checkpoint; current 8 browser tests still to rerun.
@@ -11,6 +12,7 @@
 - Next: reliability, local draft recovery, archive/re-add, actual probe result; then service integration. Qore reference HEAD `50ce3f9c363000eadbbe2d3fe63dc29e19566fc2` retrieved read-only.
 
 ## Package 1 — Critical Reliability
+
 - Recovery commit `c0285b01447a91b0ca988645b86b032b7cd42363`, preview `dpl_Hh8RqKAsCQZwMRKLRaK54jPmrFJg` READY.
 - Real build-context probe: Neon `SELECT 1` succeeded; legacy, rate limits, migration ledger, relational users and save function all absent. No write attempted. Production scope configured, not actually queried. IGDB OAuth plus three live queries returned IDs 732 (GTA SA), 740 (Halo CE), 335434 (Disco Elysium search exact title, edition still needs review), covers and platform data. SteamGridDB Ori 5253486 returned 17 heroes/10 logos/50 grids; RDR2 and GTA SA did not match strict name/year, no automatic match. Owner auth false; managed auth configured but unverified.
 - Reproduced original conditional INSERT bug using actual isolated PGlite PostgreSQL engine. Existing relational save accepts 11 successive versions, rejects stale and competing first-write attempts; migration SQL reruns in test DB and rollback tested. PGlite serializes queries: independent Neon concurrency still needs verification. No production DB changes.
@@ -20,6 +22,7 @@
 - Next: live-service error contracts, SteamGridDB server adapter/selection, authentication tooling and health; request Neon connection for safe branch inspection/migration. Do not migrate shared production from Preview.
 
 ## Package 2 — Live Services adapter checkpoint
+
 - Previous safe commit `3d87a293ccbc3ee67642a0485a1b6ce7d177bad0`. Actual first live probe results above. Subsequent Preview invokes the actual IGDB/SteamGridDB adapters for fixed test games.
 - IGDB live/demo search explicit; unauthenticated and unconfigured distinct errors, no silent fallback; pagination UI, OAuth renewal/coalescing, validated responses and Steam IDs from IGDB external-games metadata.
 - SteamGridDB server adapter: bounded cache, serial requests, fixed endpoints, bearer auth, category/dimension filters, blocked NSFW/humor/epilepsy, safe CDN URLs; matching uses Steam ID where available or exact title/year, manual edition review otherwise. Personal hero/logo/cover/landscape/icon choices stored on entry (not global catalogue metadata). Detail picker and preferred cover/hero rendering implemented; further integration into all shelves and Podyum remains.
@@ -28,6 +31,7 @@
 - Neon direct connection suggested so isolated branches can be inspected and migration run safely. Preview-production isolation and live DB writes have NOT been verified. Next: multi-copy editing, legacy import safety, backup merge, reference-specific optical lab, further provider checks.
 
 ## Packages 3 & 5 — collection, records, migration and backup checkpoint
+
 - Previous safe commit `894fb1263e4e61c732d3ed7476f7f09f886cad07`, preview `dpl_AfHjANVXPPd7L1yeYBaJcVcvoScU` READY.
 - Actual adapter probe: IGDB original GTA SA 732 (2004, cover, 10 platforms), Halo CE 740 (2001, cover, 4 platforms), Portal 2 72 (2011, cover, 6 platforms). SGDB Ori 5253486 via Steam App 1057090, 17 heroes/10 logos/24 eligible portrait options; RDR2 5249031 via Steam App 1174180, 24 heroes/24 logos/24 covers. SGDB original SA candidate 1352 lists 2005 (PC release), separate from Definitive Edition 5301278 (2021); intentionally requires manual verification. Next probe verifies candidate artwork without assigning it. Neon connected read-only; no tables. Owner auth still unconfigured, no live authenticated saves.
 - Multi-copy editing with independent copy ID, platform/edition/region/ownership/condition/purchase price/date/custom checklist. Legacy fields shown safely and migrated upon copy edit. Filter matches all copies. Explicit IGDB identity link preserves local game ID/history; duplicates rejected. Collection record PATCH uses optimistic version and writes only one entry, associated copy/review rows and ranking; combined changes still use atomic full snapshot. Migration 003 updates metadata, adds patch and guarded legacy import. Import script writes backup outside repository and verifies record signatures. Migration runner uses locked transaction on direct Postgres connection, not unsupported multi-statement HTTP prepared query.
@@ -36,19 +40,22 @@
 - Next: isolated Optical Lab and reference UI/motion; continue Neon branch verification when connection available.
 
 ## Package 7 — Optical Lab checkpoint (before integration)
+
 - Previous safe commit `f343126540b6a538a36216cb06c9bc6dcc47198f`, READY preview `dpl_AcCi1A4tyFT3Tfirxnx7nBkmSFto`. Actual SGDB San Andreas candidate 1352 returned 24 heroes, 24 logos and 24 covers; requires manual verification of 2004/2005 release difference, not silently linked. All three live IGDB queries reaffirmed. Provider probe is now opt-in to avoid repeating requests on every preview build; live migration and auth still pending.
 - Qore lowercase LiquidGlassSurface, MobileDock exact parameter set and motion presets reviewed at `50ce3f9c363000eadbbe2d3fe63dc29e19566fc2`; Qore untouched. Isolated Ludex SDF/Canvas SVG backdrop renderer, RGB dispersion, shared LRU cache, resize-aware map, union prototype, accessible inspector, forced CSS fallback, dual-edge spring nav, preloaded scene transition component. /dev/optical-lab is not available on Vercel Production.
 - Chromium actual screenshot comparison: 999 of 25,021 pixels changed by RGB difference threshold >45 when only strength was changed on the same contrast grid. Automated repeat asserts visible differences; this is actual rendered displacement evidence, not proof of perfect Apple material or other browsers. CSS fallback is not refraction.
 - 20 unit/SQL/provider/material tests, 12 Chromium E2E tests passing; typecheck/build passing. Lab responsive 390/768/1024/1440, rapid retarget and reduced motion tested. Native Safari/Firefox and mobile devices not yet tested; no WebGL renderer or FPS guarantee.
-- Next: integrate into actual app layout and improve live discovery and crossfade. Test other browser engines if available. 
+- Next: integrate into actual app layout and improve live discovery and crossfade. Test other browser engines if available.
 
 ## Packages 6 & 8 — reference UI and motion integration checkpoint
+
 - Optical Lab safe commit `3a4465701dc61fdc8c77bb410f330aeef35d102f`. Integrated fluid active indicators into permanent desktop and mobile navigation, dynamic artwork preloading and 550ms crossfade, pointer-light with rAF, controlled card focus/lift, native modal focus restoration, and compact desktop hero to expose the next shelf. Preserved reference palette, Podyum and Best for Me.
 - Cloud discovery now queries IGDB rather than static examples; error/empty results are shown explicitly. Demo content labeled; personal art choices flow into hero, cards, detail and Podyum. Historical awards/Best for Me visible in detail, physical copy count uses actual copies, cloud edit confirmation distinguishes a draft from a saved state.
 - Typecheck/build PASS, 20 unit/SQL/provider/material tests PASS, 14 Chromium E2E PASS including real grid deformation, rapid nav, modal focus/scroll restore and cloud catalog failure without demo substitution. First browser test run caught an incorrectly nested hook; corrected before this checkpoint and all tests passed on rerun. No production changes.
 - Remaining: real Neon isolated branch inspection and migration, live owner login, live save/reload/cross-device, advanced shared-element transitions, more complete relational granularity and sync, final artwork design/3D, real device and native Safari/Edge testing.
 
 ## 2026-12-12 · Live Postgres and history
+
 - Neon project `neon-erin-forest` initially had one branch, `main`, and no Ludex tables. Created `ludex-preview` with its own compute. Applied 001–004 with checksums in one transaction on Preview. Confirmed 4 migration rows. Production Neon inspected with read-only SELECT.
 - Live Neon acceptance passed: first save, 10 consecutive version updates, stale write rejected, record PATCH, three copies including duplicate physical edition, archive preserves review, play history, awards and Best for Me, unique active Best and rollback. Two independent requests for version zero produced one success and one 40001, with exactly one version-1 row. Test transaction rolled back. One synthetic concurrency identity remains, separate from the app owner. Owner rows: 0.
 - The user selected Neon-only testing at this stage. Vercel environment update was rejected by automated review and no secret or config was transferred. The app Preview requires an explicitly configured isolated URL and host, with no shared DB fallback. Production promotion remains subject to review.
@@ -56,6 +63,7 @@
 - Preview app owner authentication and HTTP live save/reload remain pending until the Preview runtime is linked and an owner credential is configured.
 
 ## 2026-12-12 · Approved reference layouts and Preview
+
 - Previous safe commit `245c848aa5066536bc9b95916e64528041f5cddb`. Live Neon ledger checksums match all four repository migrations. Live session SQL confirms expiry and revocation with a rolled-back fixture. Main schema read-only check still showed no Ludex schema.
 - Discover uses a compact Valhalla feature, five-item art rail, slider and title-led top nav. Podyum has the desktop sidebar, crystal stage, workflow and right-side summary, and a dedicated mobile progression. Detail has a full-screen mobile layout, media / statistics / notes, preserved copies and artwork controls, and the fluid dock. Personal and sample records are labeled separately.
 - Assets: [Assassin’s Creed Valhalla on Steam](https://store.steampowered.com/app/2208920/Assassins_Creed_Valhalla/), [RDR2 on Steam](https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/), [RDR2 promotional key art poster](https://hdqwalls.com/wallpaper/2560x1440/red-dead-redemption-2-poster-key-art-2018). Podyum stage and sample Best for Me art are cropped artwork regions from the approved user design. Final Meshy models are pending.
@@ -64,18 +72,23 @@
 - Validation: 21 unit/provider/PostgreSQL tests, 16 Chromium E2E, TypeScript and optimized build. Next live step remains attaching the isolated Neon branch to Preview and configuring the owner account privately after approval. Production deployment and production data retain their previous revision.
 
 ## Google ve canlı katalog · feature/ludex-revision-1-1
+
 8a9d7c5 üzerine Neon Auth Google ve sabit dal adresi, IGDB ve SteamGridDB için doğrulanmış sahip, ayrı cihaz kaydı, mobil dialog konumlandırması, dinamik sahne ve paylaşımlı optik kart filtreleri eklendi. Google ayarları yalnız bu dalda LUDEX_AUTH_URL, LUDEX_AUTH_ORIGIN, LUDEX_AUTH_COOKIE_SECRET ve LUDEX_GOOGLE_OWNER. Parola aktarımı yapılmadı. SQL bağlantısı olmadan cihaz verileri ludex.owner.library.v1 altında, eski depolama korunuyor. Katalog sınırı bu durumda işlem başına. Derleme başarılı. Kişisel Google onayı ve gerçek telefon doğrulaması yapılmadı. Production için ayrı auth yapılandırılmadan birleştirme yapılmamalı.
 
 ## Hesap eşitleme
+
 e3d9f54 sonrasında ayrı Neon bağlantısı kullanıcı onayıyla yalnız feature/ludex-revision-1-1 için Sensitive değişkenlere aktarıldı. Önceki cihaz kaydı kısıtı kaldırıldı. Google oturumunda arşiv okunamazsa yazma kapalıdır. Bekleyen düzenleme yoksa odak, görünürlük ve yeniden bağlantıda daha yeni sunucu sürümü yüklenir. Kişisel Google oturumu kullanıcıya aittir. Production değişmedi.
 
 ## Çok kullanıcılı Ludex
+
 1039bc6 üzerine Google oturum kimliğine bağlı ayrı arşivler, hesaba özel taslaklar ve İncelemeler altında isteğe bağlı Topluluk akışı eklendi. Eski sahip arşivi korunur. 005_community.sql yalnız ludex-preview üzerinde uygulandı. Üyeler takma adla gönderi paylaşabilir, beğenebilir ve kendi gönderilerini kaldırabilir. Uygulama derlendi. npm test 22/22 geçti. Gerçek iki ayrı Google oturumu doğrulanmadı. Production değiştirilmedi.
 
 ## Google dönüşü ve canlı kurulum
+
 39158d1 ve aynı içerikteki main 987332b temel alındı. Üretim için ayrı Neon Auth alanı, güvenilen gamecol-two.vercel.app adresi, Vercel değişkenleri ve eksik 001–005 migration kayıtları kuruldu. Önizlemeden kullanıcı verisi kopyalanmadı. Giriş sayfasına doğrudan dönen doğrulama isteği SDK tarafından atlanıyordu. Artık /auth/callback kullanılıyor. src/proxy.ts ve src/lib/oauth-return.ts eski dönüşleri de karşılar. scripts/probe-services.mjs yayın öncesinde veritabanı ve Auth dalını doğrular. 23/23 test geçti. Yerel Next sunucusunda sağlayıcı yanıtları simüle edilerek Google yönlendirmesi, oturum çerezi ve /api/auth hesap tanıması doğrulandı. Kişisel Google onayı yapılmadı. Sonraki adım gerçek kullanıcı oturumundan bulut kayıt kontrolü.
 
 ## Keşfet • 12 Aralık 2026
+
 feature/ludex-revision-1-1, a840680 sonrası. Canlı 5b8f794 korunuyor. src/lib/discovery.ts ve IGDB istemcisi ziyaret, istek ve oynama sıralarını birleştirir. Yeni çıkış ve yaklaşan oyun rafları bağımsız. API ve sağlayıcı testleri güncellendi. TypeScript ve 25/25 test geçti. Şema ve ortam değişkenleri değişmedi. Sırada Preview IGDB sonucu ve çoklu ekran incelemesi var.
 
 ## Gündem ve ekran incelemesi • 12 Aralık 2026
@@ -203,3 +216,13 @@ Puan düzenleme kapakta kaldı. Favori başlık yanında. Hareket tercihi hover 
 - [x] Follow-up (owner verified all logos, 2026-12-15) — stores marked `verified`; mono Simple Icons marks for all ten stores; neutral plate removed so logos sit directly on the surface. Unit 49/49, e2e 55/55.
 - [x] Follow-up 2 (owner request, 2026-12-15) — a shown logo replaces the name (kept as sr-only label and tooltip); larger, metadata-sized logos; per-model platform marks only (Xbox/old Nintendo/SEGA use IGDB per-model logos); IGDB rasters back on a light tile for contrast; stores as brand-colour app tiles above the credits. Unit 50/50, e2e 55/55.
 - [x] Follow-up 3 (owner request, 2026-12-15) — many-platform games: release platforms move to their own equal-cell grid sorted by family and generation; several companies stack one per line. Unit 50/50, e2e 55/55.
+
+## Discovery Engine 2.0 (2026-12-15)
+
+Before (ölçüldü, kod üzerinden): 3 canlı raf (gündem ≤24, yeni ≤20, yakında ≤20), sabit 45/90 günlük pencereler, vitrin 5, Devam Et 5, `hasMore: false`, boş arama = gündem, kişiselleştirme yok, tür/tema gezintisi yok, tekrar ayıklama yok.
+
+- [x] Package A — Catalog Foundation. Taksonomi (IGDB'den, Türkçe etiketler), kimlik tabanlı katalog sorgusu ve daraltma, 39 raflık kayıt, orkestratör (multiquery, raf durumları, bellek + isteğe bağlı Neon önbelleği, migration 006), kalite (kanonik tekrar, seri çeşitliliği, tekrar sınırı), `/api/discover`, `/api/catalog`, `/api/games?browse=1`. Arayüz: rafların "Tümünü gör" sayfası (sayfalama, geri, kaydırma konumu), "Kataloğu keşfet" girişleri ve filtrelenebilir katalog. Unit 64/64, e2e 56/56. Bilinen: IGDB bu ortamdan erişilemiyor; alan adları resmi belgelere göre, sahte sağlayıcıyla doğrulandı. `events`, `language_supports`, `game_time_to_beats` alanları Preview'da gerçek veriyle kontrol edilmeli. Migration 006 uygulanmadı (isteğe bağlı).
+- [x] Package B — Live shelves on the v2 feed. Ana sayfa `/api/discover?shelves=` ile iki partide yükleniyor; 11 raf + katalog girişi, haftalık deterministik seçki ve dönem rotasyonu, puan raflarında sıra numarası, tarih hassasiyeti etiketleri (`date_format` desteği), arşivdeki oyunları gizleyen raflar, sayfa genelinde tekrar sınırı. Eski v1 akışı yalnız geriye uyumluluk için duruyor. Unit 67/67, e2e 56/56. Bilinen: "Yeniden gündemde" geçmiş veri olmadığı için kapalı; gerçek raf doluluğu Preview'da ölçülecek.
+- [x] Package C — Personal discovery. Zevk profili tarayıcıda; sunucuya yalnız katalog kimlikleri ve tür/tema adları (strict şema); `POST /api/discover/personal` iki IGDB isteği, paylaşımlı önbellek yok. Ağırlıklar 30/25/15/15/10/5, eksik sinyalde yeniden normalizasyon, açıklama eşiği, tek oyun baskınlığı yok. 7 kişisel raf; ana sayfada "Sana özel" + çipler. Soğuk başlangıçta hiç kişisel raf yok. Ana sayfa brief düzenine indirildi (10 bölüm). Unit 77/77 (A–F kullanıcıları), e2e 57/57. Bilinen: "Favorilerine benzer" IGDB benzerlik kaydı yalnız ayrıntısı çekilmiş oyunlarda var; diğerlerinde tür/tema örtüşmesi kullanılıyor.
+- [x] Package D/E — Editorial and events. Veri destekli seçkiler, süre rafları (IGDB ana hikâye süresi), Bayesçi gizli cevherler, on yıllar ve platform klasikleri (Xbox, X360, PS2, Nintendo, 2010 öncesi PC) kayıtta; "Tüm raflar" kütüphanesi (38 genel + 7 kişisel = 45 kategori); IGDB etkinlik görünümü (tarih, oyunlar, https bağlantılar, video; ödül çıkarımı yok). Unit 77/77, e2e 58/58. Bilinen: `events` alan adları resmî belgeye göre; Preview'da gerçek kayıtla kontrol edilmeli. Seri girişi kişisel "Seriyi tamamla" ve katalog seri filtresiyle; seri sayfası ayrı yok.
+- [x] Package F/G — Composition, QA, metrics. Vitrin bir editoryal seçkiyi de alıyor; "feature" rafları vitrin profiliyle yükleniyor; eyebrow raflarında ölçüt notu; sayfa genelinde aynı oyun en çok bir kez tekrar (taban 6); mobilde "Tümünü gör" artık kırılmıyor. `scripts/discovery-metrics.ts` ölçüm tablosu ve önce/sonra karşılaştırması `docs/discovery/VALIDATION.md`'de. Unit 77/77, typecheck temiz, build OK, e2e 58/58. Bilinen: gecikme ölçülmedi (IGDB bu ortamdan erişilemiyor); gerçek raf doluluğu ve alan adları Preview'da doğrulanmalı; migration 006 uygulanmadı.

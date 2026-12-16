@@ -1,5 +1,12 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ArrowDownWideNarrow,
   ArrowRight,
@@ -37,12 +44,35 @@ import {
   removeEntry,
   upsertEntry,
 } from "@/lib/model";
-import type { Discovery } from "@/lib/discovery";
+import type { Feed } from "@/lib/discover/engine";
+import {
+  tasteProfile,
+  coldStart,
+  seedOf,
+  personalShelves,
+  type Pools,
+  type PersonalShelf,
+} from "@/lib/discover/recommend";
+import {
+  homePlan,
+  homeOrder,
+  composeHome,
+  type HomeShelf,
+} from "@/lib/discover/home";
 import { useSpotlight, Wordmark } from "./spotlight";
 import { useLibrary } from "./use-library";
 import { useUiSound } from "./use-ui-sound";
 import { playUiSound } from "@/lib/ui-sound";
 import QuickAdd from "./quick-add";
+import {
+  useSubview,
+  ShelfPage,
+  CatalogBrowser,
+  PersonalPage,
+  ShelfLibrary,
+  EventFeature,
+  type Subview,
+} from "./discovery-view";
 import GameDetail from "./game-detail";
 import Collection from "./collection";
 import Settings, { Appearance } from "./settings";
@@ -104,14 +134,38 @@ function Art({
     />
   );
 }
+// A date as precise as the record: a day, a quarter, a year, or none.
+function releaseText(game: Game) {
+  if (game.releaseDate)
+    return new Date(game.releaseDate).toLocaleDateString("tr-TR", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  const month = /^(\d{4})-(\d{2})$/.exec(game.releaseLabel ?? "");
+  if (month)
+    return new Date(Date.UTC(+month[1], +month[2] - 1)).toLocaleDateString(
+      "tr-TR",
+      { month: "long", year: "numeric", timeZone: "UTC" },
+    );
+  return (
+    game.releaseLabel ?? (game.year ? String(game.year) : "Tarih belirsiz")
+  );
+}
 function Cover({
   game,
   entry,
   onOpen,
   onAdd,
   date = false,
+  rank,
+  note,
 }: {
   date?: boolean;
+  rank?: number;
+  // A short, truthful reason ("Ori gibi") shown instead of a date.
+  note?: string;
   game: Game;
   entry?: Entry;
   onOpen: (g: Game) => void;
@@ -129,17 +183,11 @@ function Cover({
       </button>
       <div className="card-caption">
         <div>
-          <h3>{game.title}</h3>
-          {date && game.releaseDate && (
-            <p>
-              {new Date(game.releaseDate).toLocaleDateString("tr-TR", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-                timeZone: "UTC",
-              })}
-            </p>
-          )}
+          <h3>
+            {rank && <span className="card-rank">{rank}</span>}
+            {game.title}
+          </h3>
+          {note ? <p>{note}</p> : date && <p>{releaseText(game)}</p>}
         </div>
         <button
           className={`quick-add ${entry ? "added" : ""}`}
@@ -184,10 +232,17 @@ function Rail({
   title,
   children,
   motion,
+  onMore,
+  eyebrow,
+  note,
 }: {
+  eyebrow?: string;
+  // The measure behind an editorial shelf, said in one line.
+  note?: string;
   title: string;
   children: React.ReactNode;
   motion: boolean;
+  onMore?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const slide = (direction: number) => {
@@ -201,8 +256,18 @@ function Rail({
   return (
     <section className="live-rail" aria-label={title}>
       <div className="section-heading">
-        <h2>{title}</h2>
+        <div>
+          {eyebrow && <span className="eyebrow">{eyebrow}</span>}
+          <h2>{title}</h2>
+          {note && <p className="rail-note">{note}</p>}
+        </div>
         <div className="rail-controls">
+          {onMore && (
+            <button className="text-button" onClick={onMore}>
+              Tümünü gör
+              <ArrowRight size={16} />
+            </button>
+          )}
           <button
             className="icon-button glass"
             aria-label={title + " önceki"}
@@ -221,6 +286,136 @@ function Rail({
       </div>
       <div className="game-shelf" ref={ref}>
         {children}
+      </div>
+    </section>
+  );
+}
+// "Sana özel" leads; the other personal shelves are one tap away.
+function PersonalShelves({
+  shelves,
+  card,
+  motion,
+  open,
+}: {
+  shelves: PersonalShelf[];
+  card: (g: Game, dated?: boolean, note?: string) => React.ReactNode;
+  motion: boolean;
+  open: (s: Subview) => void;
+}) {
+  const lead = shelves[0];
+  if (!lead) return null;
+  return (
+    <>
+      <Rail
+        title={lead.title}
+        motion={motion}
+        onMore={() =>
+          open({ kind: "personal", id: lead.id, title: lead.title })
+        }
+      >
+        {lead.picks.slice(0, 16).map((x) => card(x.game, false, x.reason))}
+      </Rail>
+      {shelves.length > 1 && (
+        <nav className="catalog-entries" aria-label="Kişisel raflar">
+          {shelves.slice(1).map((s) => (
+            <button
+              key={s.id}
+              className="chip"
+              onClick={() =>
+                open({ kind: "personal", id: s.id, title: s.title })
+              }
+            >
+              {s.title}
+            </button>
+          ))}
+        </nav>
+      )}
+    </>
+  );
+}
+// Ways into the full catalogue without typing. Filters are IGDB IDs.
+const catalogEntries: [string, Subview & { kind: "catalog" }][] = [
+  ["Tüm katalog", { kind: "catalog" }],
+  ["PC", { kind: "catalog", filter: { platforms: [6] }, title: "PC oyunları" }],
+  [
+    "PlayStation 5",
+    {
+      kind: "catalog",
+      filter: { platforms: [167] },
+      title: "PlayStation 5 oyunları",
+    },
+  ],
+  [
+    "Xbox Series X|S",
+    {
+      kind: "catalog",
+      filter: { platforms: [169] },
+      title: "Xbox Series X|S oyunları",
+    },
+  ],
+  [
+    "Nintendo Switch",
+    {
+      kind: "catalog",
+      filter: { platforms: [130] },
+      title: "Nintendo Switch oyunları",
+    },
+  ],
+  [
+    "2000'ler",
+    {
+      kind: "catalog",
+      filter: { from: 2000, to: 2009 },
+      title: "2000'lerin oyunları",
+    },
+  ],
+  [
+    "1990'lar",
+    {
+      kind: "catalog",
+      filter: { from: 1990, to: 1999 },
+      title: "1990'ların oyunları",
+    },
+  ],
+  [
+    "5 saatten kısa",
+    {
+      kind: "catalog",
+      filter: { length: "short" },
+      title: "5 saatten kısa oyunlar",
+    },
+  ],
+  [
+    "Türkçe altyazılı",
+    {
+      kind: "catalog",
+      filter: { turkish: "subtitles" },
+      title: "Türkçe altyazılı oyunlar",
+    },
+  ],
+];
+function CatalogEntry({ open }: { open: (s: Subview) => void }) {
+  return (
+    <section className="catalog-entry" aria-labelledby="catalog-entry-title">
+      <div className="section-heading">
+        <h2 id="catalog-entry-title">Kataloğu keşfet</h2>
+        <button
+          className="text-button"
+          onClick={() => open({ kind: "catalog" })}
+        >
+          Tüm filtreler
+          <ArrowRight size={16} />
+        </button>
+      </div>
+      <div className="catalog-entries">
+        <button className="chip" onClick={() => open({ kind: "library" })}>
+          Tüm raflar
+        </button>
+        {catalogEntries.map(([label, view]) => (
+          <button key={label} className="chip" onClick={() => open(view)}>
+            {label}
+          </button>
+        ))}
       </div>
     </section>
   );
@@ -252,7 +447,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     [hasMore, setHasMore] = useState(false),
     [quick, setQuick] = useState<Entry | null>(null),
     [toast, setToast] = useState(""),
-    [feed, setFeed] = useState<Discovery>(),
+    [feed, setFeed] = useState<HomeShelf[]>(),
     [refresh, setRefresh] = useState(0),
     [liveError, setLiveError] = useState(""),
     [liveLoading, setLiveLoading] = useState(false);
@@ -345,7 +540,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       setSearchError("");
       try {
         const r = await fetch(
-          `/api/games?q=${encodeURIComponent(query)}&mode=${searchMode}&page=${searchPage}`,
+          `/api/games?q=${encodeURIComponent(query)}&mode=${searchMode}&page=${searchPage}${query.trim() ? "" : "&browse=1"}`,
           {
             signal: ctrl.signal,
           },
@@ -382,19 +577,36 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       controller = new AbortController();
       const { signal } = controller;
       setLiveLoading(true);
-      try {
-        const r = await fetch("/api/games?mode=live&page=0", {
-          signal,
-          cache: "no-store",
-        });
-        const b = await r.json();
-        if (!r.ok) throw new Error(b.error || "Katalog yüklenemedi");
-        if (![b.trending, b.recent, b.upcoming].every(Array.isArray))
+      // Two batches in priority order: what opens the page, then the rest.
+      const plan = homePlan();
+      const batch = async (slots: typeof plan.first) => {
+        const r = await fetch(
+          "/api/discover?shelves=" + slots.map((x) => x.id).join(","),
+          { signal, cache: "no-store" },
+        );
+        const b = (await r.json()) as Feed & { error?: string };
+        if (!r.ok) throw new Error(b.error || "Keşfet yüklenemedi.");
+        if (b.version !== 2 || !Array.isArray(b.shelves))
           throw new Error("Keşfet akışı alınamadı.");
-        if (!signal.aborted) {
-          setFeed(b);
-          setLiveError("");
-        }
+        return b.shelves.map((v) => ({
+          ...v,
+          eyebrow: slots.find((x) => x.id === v.id)?.eyebrow,
+        }));
+      };
+      try {
+        const head = await batch(plan.first);
+        if (signal.aborted) return;
+        setFeed((old) => [
+          ...head,
+          ...(old ?? []).filter((v) => !head.some((h) => h.id === v.id)),
+        ]);
+        setLiveError("");
+        const tail = await batch(plan.second).catch(() => []);
+        if (!signal.aborted && tail.length)
+          setFeed((old) => [
+            ...(old ?? []).filter((v) => !tail.some((t) => t.id === v.id)),
+            ...tail,
+          ]);
       } catch (e) {
         if (!signal.aborted) setLiveError((e as Error).message);
       } finally {
@@ -419,16 +631,28 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     };
   }, [live, refresh]);
   const discoveryGames = catalog;
-  const shelves = [
-    { label: "Gündemde", games: feed?.trending ?? [] },
-    { label: "Yeni çıkanlar", games: feed?.recent ?? [] },
-    { label: "Yakında", games: feed?.upcoming ?? [] },
-  ].filter((s) => s.games.length);
+  const subview = useSubview();
+  const card = (g: Game, dated?: boolean, note?: string) => (
+    <Cover
+      key={g.id}
+      game={g}
+      entry={entries.get(g.id)}
+      onOpen={openGame}
+      onAdd={add}
+      date={dated}
+      note={note}
+    />
+  );
   const features = useMemo(() => {
     if (!live)
       return [previewHero, catalog[1], catalog[0], catalog[2], catalog[8]];
     if (!feed) return [];
-    const { trending, recent, upcoming } = feed;
+    const pool = (id: string) => feed.find((v) => v.id === id)?.games ?? [];
+    const [trending, recent, upcoming] = [
+      pool("trending"),
+      pool("recent"),
+      pool("anticipated"),
+    ];
     const top: Game[] = [];
     const take = (games: Game[]) => {
       const g = games.find(
@@ -436,7 +660,10 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       );
       if (g) top.push(g);
     };
-    for (const pool of [trending, trending, recent, trending, upcoming])
+    // A data-backed editorial pick may lead too, when it carries artwork.
+    const editorial =
+      feed.find((v) => v.eyebrow && v.variant === "feature")?.games ?? [];
+    for (const pool of [trending, trending, recent, editorial, upcoming])
       take(pool);
     for (const g of [...trending, ...recent, ...upcoming]) {
       if (top.length >= 5) break;
@@ -451,6 +678,61 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     () => new Map(library.entries.map((e) => [e.game.id, e])),
     [library.entries],
   );
+  // Personal discovery: the profile is built here, in the browser. Only
+  // catalogue IDs and genre/theme names go to the server (seedOf).
+  const profile = useMemo(
+    () => (live ? tasteProfile(library) : null),
+    [live, library],
+  );
+  const seedKey = useMemo(
+    () =>
+      profile && !coldStart(profile) ? JSON.stringify(seedOf(profile)) : "",
+    [profile],
+  );
+  const [pools, setPools] = useState<Pools>();
+  useEffect(() => {
+    if (!seedKey) return setPools(undefined);
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const r = await fetch("/api/discover/personal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: seedKey,
+          signal: ctrl.signal,
+          cache: "no-store",
+        });
+        const b = await r.json();
+        if (r.ok && !ctrl.signal.aborted) setPools(b.pools);
+      } catch {
+        // Personal shelves stay hidden; the public feed is unaffected.
+      }
+    }, 800);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [seedKey]);
+  const personal = useMemo(
+    () => (profile && pools ? personalShelves(profile, pools) : []),
+    [profile, pools],
+  );
+  const shelves = useMemo(() => {
+    if (!feed) return [];
+    const owned = new Set(
+      allEntries(library).flatMap((e) => [e.game.id, e.game.igdbId]),
+    );
+    const slot = (v: HomeShelf) =>
+      homeOrder.indexOf(
+        v.eyebrow === "Haftanın seçkisi"
+          ? "@weekly"
+          : v.eyebrow === "Dönem seçkisi"
+            ? "@era"
+            : v.id,
+      );
+    const sorted = [...feed].sort((a, b) => slot(a) - slot(b));
+    return composeHome(sorted, (g) => owned.has(g.id) || owned.has(g.igdbId));
+  }, [feed, library]);
   useEffect(() => {
     if (!live) return;
     const id = new URLSearchParams(location.search).get("game");
@@ -474,6 +756,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   }
   function navigate(next: Page) {
     setPage(next);
+    subview.reset();
     setFilter("all");
     setSearchOpen(false);
     if (next !== page) history.pushState({}, "", `?view=${next}`);
@@ -491,13 +774,13 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
       setDetail(game);
 
       setSearchOpen(false);
-      history.replaceState({}, "", `?view=${page}&game=${game.id}`);
+      history.replaceState(history.state, "", `?view=${page}&game=${game.id}`);
     },
     [library, page],
   );
   function closeGame() {
     setDetail(null);
-    history.replaceState({}, "", `?view=${page}`);
+    history.replaceState(history.state, "", `?view=${page}`);
   }
   function add(game: Game) {
     const previous = allEntries(library).find(
@@ -595,11 +878,9 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   const shownHero = sceneFor(hero);
   const subject = detail ?? hero;
   const shownAmbient = subject ? sceneFor(subject) : undefined;
-  const headline = feed?.trending.some((g) => g.id === hero.id)
-    ? "Gündemde"
-    : feed?.upcoming.some((g) => g.id === hero.id)
-      ? "Yakında"
-      : "Yeni çıkanlar";
+  const headline =
+    feed?.find((v) => v.games.some((g) => g.id === hero.id))?.title ??
+    "Gündemde";
   function selectHero(game: Game) {
     setHero(game);
   }
@@ -749,7 +1030,41 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         id="main"
         className={`main-content ${page !== "discover" ? "inner-page" : ""}`}
       >
-        {page === "discover" && (
+        {page === "discover" && subview.sub && (
+          <div className="discovery-body subview-body">
+            {subview.sub.kind === "personal" ? (
+              <PersonalPage
+                key={subview.sub.id}
+                shelf={personal.find(
+                  (x) =>
+                    subview.sub?.kind === "personal" && x.id === subview.sub.id,
+                )}
+                title={subview.sub.title}
+                card={card}
+                onBack={subview.back}
+              />
+            ) : subview.sub.kind === "shelf" ? (
+              <ShelfPage
+                id={subview.sub.id}
+                title={subview.sub.title}
+                card={card}
+                onBack={subview.back}
+                hide={(g) => entries.has(g.id)}
+              />
+            ) : subview.sub.kind === "library" ? (
+              <ShelfLibrary open={subview.open} onBack={subview.back} />
+            ) : (
+              <CatalogBrowser
+                key={JSON.stringify(subview.sub.filter ?? {})}
+                initial={subview.sub.filter}
+                title={subview.sub.title}
+                card={card}
+                onBack={subview.back}
+              />
+            )}
+          </div>
+        )}
+        {page === "discover" && !subview.sub && (
           <>
             {features.length > 0 ? (
               <section
@@ -954,22 +1269,79 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                       Tekrar dene
                     </button>
                   )}
-                  {feed && !feed.trending.length && (
+                  {feed && !shelves.some((v) => v.id === "trending") && (
                     <p role="status">Gündem verisi şu an alınamıyor.</p>
                   )}
-                  {shelves.map(({ label, games }) => (
-                    <Rail title={label} key={label} motion={appearance.motion}>
-                      {games.map((g) => (
-                        <Cover
-                          key={g.id}
-                          game={g}
-                          entry={entries.get(g.id)}
-                          onOpen={openGame}
-                          onAdd={add}
-                          date={label !== "Gündemde"}
-                        />
-                      ))}
-                    </Rail>
+                  {shelves.some((v) => v.state === "stale") && (
+                    <p role="status">
+                      Bazı raflar güncellenemedi; son kaydedilen listeler
+                      gösteriliyor.
+                    </p>
+                  )}
+                  {!shelves.some((v) => v.id === "trending") && (
+                    <CatalogEntry open={subview.open} />
+                  )}
+                  {shelves.map((v) => (
+                    <Fragment key={v.id}>
+                      {v.variant === "event" && v.events?.length ? (
+                        <section className="live-rail" aria-label={v.title}>
+                          <div className="section-heading">
+                            <h2>{v.title}</h2>
+                            <button
+                              className="text-button"
+                              onClick={() =>
+                                subview.open({
+                                  kind: "shelf",
+                                  id: v.id,
+                                  title: v.title,
+                                })
+                              }
+                            >
+                              Tümünü gör
+                              <ArrowRight size={16} />
+                            </button>
+                          </div>
+                          <EventFeature event={v.events[0]} card={card} />
+                        </section>
+                      ) : (
+                        <Rail
+                          title={v.title}
+                          eyebrow={v.eyebrow}
+                          note={v.eyebrow ? v.description : undefined}
+                          motion={appearance.motion}
+                          onMore={() =>
+                            subview.open({
+                              kind: "shelf",
+                              id: v.id,
+                              title: v.title,
+                            })
+                          }
+                        >
+                          {v.games.slice(0, 16).map((g, i) => (
+                            <Cover
+                              key={g.id}
+                              game={g}
+                              entry={entries.get(g.id)}
+                              onOpen={openGame}
+                              onAdd={add}
+                              date={v.dated}
+                              rank={v.variant === "ranked" ? i + 1 : undefined}
+                            />
+                          ))}
+                        </Rail>
+                      )}
+                      {v.id === "trending" && (
+                        <>
+                          <PersonalShelves
+                            shelves={personal}
+                            card={card}
+                            motion={appearance.motion}
+                            open={subview.open}
+                          />
+                          <CatalogEntry open={subview.open} />
+                        </>
+                      )}
+                    </Fragment>
                   ))}
                 </>
               )}

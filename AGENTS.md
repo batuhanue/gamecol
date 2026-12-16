@@ -19,3 +19,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Ludex UI
 
 Before UI edits read docs/design/CONSTITUTION.md, FOUNDATION.md and DECISIONS.md. Check the relevant HIG and pinned references linked there. Inspect the existing component and its responsive states. Justify new tokens. Change the owner of a rule instead of stacking overrides. Preserve storage, authentication, archive data and existing actions. Follow docs/design/QUALITY-GATES.md. Supply comparable before/after evidence, test results and a Preview link in the handoff. Never promote without explicit approval.
+
+## Keşfet (Discovery Engine)
+
+Before changing Keşfet, shelves, catalogue browsing or recommendations read docs/discovery/ARCHITECTURE.md, SHELVES.md, CATALOG.md, CONTENT-QUALITY.md, RECOMMENDATIONS.md and VALIDATION.md. Add a shelf through the registry (src/lib/discover/shelves.ts), never as hard-coded JSX. Never send review text or unnecessary personal data to IGDB or any AI service.

@@ -9,6 +9,18 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s-md);
 }
+/* The catalogue's filters are a micro-stack laid out as a wrapping grid:
+   same labelled fields, several per row. */
+.micro-stack.catalog-filters {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  align-items: end;
+  gap: var(--s-sm);
+}
+@media (max-width: 767px) {
+  .micro-stack.catalog-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .micro-stack header,
 .search-line,
 .picker-trigger {
