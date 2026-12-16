@@ -1,4 +1,5 @@
 "use client";
+import CoverArt from "./cover-art";
 import { useMemo, useState } from "react";
 import { BookOpen, Plus, PenLine, Star } from "lucide-react";
 import {
@@ -71,15 +72,10 @@ export default function Reviews({
                 onClick={() => open(e.game)}
                 aria-label={e.game.title + " ayrıntıları"}
               >
-                <BookOpen size={22} />
-                {displayGame(e.game, e).cover && (
-                  <img
-                    loading="lazy"
-                    src={displayGame(e.game, e).cover}
-                    alt=""
-                    onError={(ev) => (ev.currentTarget.hidden = true)}
-                  />
-                )}
+                <CoverArt
+                  src={displayGame(e.game, e).cover}
+                  fallback={e.game.cover}
+                />{" "}
               </button>
               <div>
                 <div className="review-meta">

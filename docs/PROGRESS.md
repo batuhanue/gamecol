@@ -238,3 +238,7 @@ Foundation ve globals içindeki ortak roller, filtre, sekme ve giriş ölçüler
 ### 03 Align toolbars and normalize visible brand bounds · 16 Aralık 2026
 
 Logolar aynı bağlamda sabit yuva kullanır. Saydam sınırlar en çok 192 pikselde ölçülür, CORS engelinde kaynak boyutuna dönülür. Marka denetimi 9/9. Yeni varlık ya da veri yazımı yok.
+
+### 04 Render shared edge-to-edge covers and protect unusual proportions · 16 Aralık 2026
+
+CoverArt ortak 3/4 çerçevede kenar başına en fazla yüzde üç kırpıyor. Diğer oranlarda tüm resim korunuyor ve kenarlar aynı görselle doluyor. Typecheck geçti.

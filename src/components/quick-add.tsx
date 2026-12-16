@@ -1,4 +1,5 @@
 "use client";
+import CoverArt from "./cover-art";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Search, Plus } from "lucide-react";
 import { BrandIcon } from "./brand-icon";
@@ -375,7 +376,7 @@ export default function QuickAdd({
     <Dialog title="Hızlı ekle" variant="micro-sheet" onClose={onClose}>
       <div className="micro-stack">
         <header>
-          {game.cover && <img src={game.cover} alt="" />}
+          <CoverArt src={game.cover} />
           <div>
             <small>Hızlı ekle</small>
             <h2>{game.title}</h2>

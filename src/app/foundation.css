@@ -549,3 +549,48 @@ p {
 .brand-icon[data-level="3"] .brand-mark {
   font-size: 0.875rem;
 }
+
+/* The frame owns image geometry, including while loading. */
+.poster-frame {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--r-field);
+  background: var(--surface);
+  width: 48px;
+  aspect-ratio: var(--poster);
+  flex: none;
+  color: var(--muted);
+}
+.poster-frame::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  background: var(--extension, none) center / cover;
+  filter: blur(9px);
+  opacity: 0.78;
+}
+.poster-frame:has(> img:not([style]))::before,
+.poster-frame:not(:has(img))::before {
+  content: none;
+}
+.poster-frame > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+.poster-frame > img[data-loaded] {
+  opacity: 1;
+}
+:is(.cover-button, .journal-image) > .poster-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}

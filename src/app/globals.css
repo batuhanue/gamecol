@@ -255,11 +255,8 @@ svg {
   flex: 1;
   min-width: 0;
 }
-.rank-game img {
-  width: 43px;
-  height: 59px;
-  object-fit: cover;
-  border-radius: 7px;
+.rank-game .poster-frame {
+  width: 44px;
 }
 .rank-game h3 {
   font-size: 14px;
@@ -974,14 +971,6 @@ input[type="range"] {
 .search-result:hover {
   background: #c4e0e00d;
 }
-.search-result > img,
-.search-result > .art-fallback {
-  width: 45px;
-  height: 61px;
-  object-fit: cover;
-  border-radius: 6px;
-  flex-shrink: 0;
-}
 .search-result > div {
   flex: 1;
   min-width: 0;
@@ -1163,10 +1152,8 @@ input[type="range"] {
   .rank-game {
     gap: 10px;
   }
-  .rank-game img {
+  .rank-game .poster-frame {
     width: 32px;
-    height: 44px;
-    border-radius: 5px;
   }
   .rank-game h3 {
     font-size: var(--caption);
@@ -1357,9 +1344,8 @@ input[type="range"] {
   .search-result p {
     font-size: var(--caption);
   }
-  .search-result > img {
+  .search-result > .poster-frame {
     width: 40px;
-    height: 55px;
   }
   .search-notice {
     font-size: var(--caption);

@@ -1,4 +1,5 @@
 "use client";
+import CoverArt from "./cover-art";
 import { useState } from "react";
 import type { Game } from "@/lib/model";
 export default function CatalogLink({
@@ -61,7 +62,7 @@ export default function CatalogLink({
           aria-pressed={selection?.id === g.id}
           onClick={() => setSelection(g)}
         >
-          {g.cover && <img src={g.cover} alt="" loading="lazy" />}
+          <CoverArt src={g.cover} />
           <div>
             <h3>{g.title}</h3>
             <p>

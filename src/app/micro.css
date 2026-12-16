@@ -36,12 +36,6 @@
   padding-right: 44px;
   overflow-wrap: anywhere;
 }
-.micro-stack header img {
-  width: 48px;
-  aspect-ratio: 2/3;
-  border-radius: var(--r-field);
-  object-fit: cover;
-}
 .micro-stack header small,
 .micro-stack label,
 .picker-label,
@@ -227,7 +221,7 @@
 .inventory,
 .copy-tabs,
 .catalog-facts,
-.inventory-row > span,
+.inventory-row > span:not(.poster-frame),
 .duration-block,
 .duration-grid div,
 .related-link {
@@ -265,11 +259,8 @@
 .inventory-row > svg:last-child {
   color: var(--muted);
 }
-.inventory-row > img {
+.inventory-row > .poster-frame {
   width: 56px;
-  aspect-ratio: 2/3;
-  object-fit: cover;
-  border-radius: var(--r-field);
 }
 :is(.duration-block, .inventory-row, .related-link) small {
   color: var(--muted);

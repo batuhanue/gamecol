@@ -19,9 +19,7 @@ export default function CrossfadeScene({
     current: { url: src, shape: "" },
   });
   useEffect(() => {
-    const candidates = [
-      ...new Set([src, fallback, cover, className].filter(Boolean)),
-    ];
+    const candidates = [...new Set([src, fallback, cover].filter(Boolean))];
     const img = new Image();
     let cancelled = false;
     function next() {

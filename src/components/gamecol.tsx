@@ -1,4 +1,5 @@
 "use client";
+import CoverArt from "./cover-art";
 import { BrandImage } from "./brand-image";
 import {
   Fragment,
@@ -113,25 +114,12 @@ function Art({
   ) : (
     <img
       src={src}
-      srcSet={
-        src.includes("images.igdb.com/igdb/image/upload/t_cover_big/")
-          ? src +
-            " 1x, " +
-            src.replace("/t_cover_big/", "/t_cover_big_2x/") +
-            " 2x"
-          : undefined
-      }
       alt={alt}
       className={className}
       decoding="async"
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
-      onError={({ currentTarget: img }) => {
-        if (img.srcset) {
-          img.removeAttribute("srcset");
-          img.src = src;
-        } else setFailed(true);
-      }}
+      onError={() => setFailed(true)}
     />
   );
 }
@@ -180,7 +168,12 @@ function Cover({
         onClick={() => onOpen(game)}
         aria-label={`${game.title} ayrıntıları`}
       >
-        <Art src={displayGame(game, entry).cover} alt={game.title} />
+        <CoverArt
+          large
+          src={displayGame(game, entry).cover}
+          fallback={game.cover}
+          alt={game.title}
+        />
       </button>
       <div className="card-caption">
         <div>
@@ -1653,7 +1646,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                       className="search-result"
                       onClick={() => openGame(g)}
                     >
-                      <Art src={g.cover} alt="" />
+                      <CoverArt src={g.cover} />
                       <div>
                         <h3>{g.title}</h3>
                         <p>

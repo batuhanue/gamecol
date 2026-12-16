@@ -251,9 +251,6 @@
   border-bottom: 1px solid var(--divider);
   padding-block: var(--s-xs);
 }
-.vault-list .cover-button {
-  aspect-ratio: 1;
-}
 .vault-list .vault-rating {
   position: relative;
   inset: auto;

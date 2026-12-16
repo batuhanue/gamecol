@@ -864,13 +864,6 @@ dialog.detail-sheet {
   color: var(--muted);
   font-size: var(--meta);
 }
-.recent-award img,
-.evaluation-game h3 img {
-  width: 48px;
-  object-fit: cover;
-  aspect-ratio: 3/4;
-  border-radius: var(--r-field);
-}
 @media (max-width: 900px) {
   .category-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

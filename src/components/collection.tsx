@@ -1,4 +1,5 @@
 "use client";
+import CoverArt from "./cover-art";
 import { BrandIcon } from "./brand-icon";
 import { platformBrand } from "@/lib/brands";
 import { platformName } from "@/lib/catalog-data";
@@ -16,7 +17,6 @@ import {
   Cloud,
   Disc3,
   Download,
-  Gamepad2,
   Heart,
   Layers3,
   LayoutGrid,
@@ -66,16 +66,13 @@ const GameTile = memo(function GameTile({
   const { entry, copies, rank } = row;
   const { game, rating } = entry;
   const art = displayGame(game, entry);
-  const [failed, setFailed] = useState<string[]>([]);
+
   const selected =
     copies.find(
       (c) =>
         (!platform || platformName(c.platform) === platform) &&
         (!ownership || c.ownership === ownership),
     ) ?? copies[0];
-  const src = [art.cover, game.cover].find(
-    (url) => url && !failed.includes(url),
-  );
   return (
     <article className="game-card vault-game">
       <button
@@ -83,18 +80,7 @@ const GameTile = memo(function GameTile({
         aria-label={game.title + " ayrıntıları"}
         onClick={() => open(game)}
       >
-        {src ? (
-          <img
-            loading="lazy"
-            decoding="async"
-            src={src}
-            alt=""
-            onError={() => setFailed((prev) => [...prev, src])}
-          />
-        ) : (
-          <Gamepad2 size={28} />
-        )}
-
+        <CoverArt large src={art.cover} fallback={game.cover} />
         {entry.progress !== null && (
           <span
             className="vault-progress"
