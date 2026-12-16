@@ -52,7 +52,9 @@ test("catalogue service stays behind player-facing labels and ratings", async ({
   await expect(page.locator('.hero [title="Oyuncu puanı"]')).toHaveText("87");
   await check();
   await page.getByLabel("Oyunu keşfet").click();
-  await expect(page.locator(".detail-score-strip")).toContainText("8,7");
+  await expect(page.getByRole("group", { name: "Puanlar" })).toContainText(
+    "8,7",
+  );
   await check();
   await page.getByRole("tab", { name: "Görseller" }).click();
   await check();

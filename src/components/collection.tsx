@@ -143,7 +143,9 @@ const GameTile = memo(function GameTile({
             (ownershipAudit(entry) ? "Eski kaydı incele" : null) ||
             (entry.status === "wishlist" ? "İstek listemde" : "Kopya ekle")
           )}
-          {selected?.edition && " · " + selected.edition}
+          {selected?.edition && (
+            <span className="vault-edition">· {selected.edition}</span>
+          )}
         </span>
         <span>
           {selected && ownershipLabels[selected.ownership]}

@@ -189,10 +189,6 @@
   .ceremony-dialog .close-button {
     top: max(14px, env(safe-area-inset-top));
   }
-  .detail-sheet .overview-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
   .ceremony-dialog {
     background:
       radial-gradient(ellipse at 92% 14%, #6f4b26aa, transparent 40%), #111115;
@@ -511,8 +507,11 @@ dialog.detail-sheet {
   border-radius: var(--r-field);
   background: var(--raised);
 }
+.detail-sheet {
+  --sheet-edge: var(--s-xl);
+}
 .detail-sheet .detail-content {
-  padding: 0 var(--s-xl) var(--s-2xl);
+  padding: 0 var(--sheet-edge) var(--s-2xl);
 }
 .detail-actions {
   margin-bottom: var(--s-sm);
@@ -614,8 +613,11 @@ dialog.detail-sheet {
   padding-block: 4px;
 }
 @media (max-width: 767px) {
+  .detail-sheet {
+    --sheet-edge: var(--s-md);
+  }
   .detail-sheet .detail-content {
-    padding: 0 var(--s-md) var(--s-xl);
+    padding: 0 var(--sheet-edge) var(--s-xl);
   }
   .detail-cover {
     min-height: clamp(250px, 37svh, 360px);

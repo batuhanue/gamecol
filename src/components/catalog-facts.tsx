@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { Entry, Game, effectiveCopies } from "@/lib/model";
 import { timeLabel } from "@/lib/catalog-data";
@@ -77,41 +77,50 @@ export function Related({
     </details>
   );
 }
+// Estimates side by side: each bar is a share of the longest estimate, so
+// the difference between a story run and full completion is seen at once.
+// It is not progress. Missing estimates are left out, never drawn as zero;
+// the source and its number of submissions stay with the figures.
 export function Durations({ game: g }: { game: Game }) {
   const t = g.playTime;
+  const all: [string, number | undefined][] = [
+    ["Ana hikâye", t?.hastily],
+    ["Dengeli", t?.normally],
+    ["Tamamlama", t?.completely],
+  ];
+  const rows = all.filter((r): r is [string, number] => !!r[1]);
+  const unreachable = g.missingServices?.includes("playTime");
+  if (!rows.length && !unreachable) return null;
+  const max = Math.max(...rows.map((r) => r[1]));
   return (
-    <div className="duration-block">
-      <h3>Tahmini oynama süresi</h3>
-      {t && (t.hastily || t.normally || t.completely) ? (
+    <section className="duration-block" aria-labelledby="durations">
+      <h3 id="durations">Tahmini oynama süresi</h3>
+      {rows.length ? (
         <>
-          <div className="duration-grid">
-            {(
-              [
-                ["Ana hikâye", t.hastily],
-                ["Dengeli", t.normally],
-                ["Tamamlama", t.completely],
-              ] as const
-            ).map(([label, v]) => (
-              <div key={label}>
-                <small>{label}</small>
+          <ul className="duration-bars">
+            {rows.map(([label, v]) => (
+              <li key={label}>
+                <span>{label}</span>
                 <b>{timeLabel(v)}</b>
-              </div>
+                <i
+                  aria-hidden="true"
+                  style={{ "--share": v / max } as CSSProperties}
+                />
+              </li>
             ))}
-          </div>
+          </ul>
           <small>
             Topluluk tahmini
-            {t.count != null ? " · " + t.count + " gönderim" : ""}
-            {g.missingServices?.includes("playTime") ? " · Önceki veri" : ""}
+            {t?.count != null
+              ? " · " + t.count.toLocaleString("tr-TR") + " gönderim"
+              : ""}
+            {unreachable ? " · Önceki veri" : ""}
           </small>
         </>
       ) : (
-        <small>
-          {g.missingServices?.includes("playTime")
-            ? "Süre servisine ulaşılamadı."
-            : "Henüz süre verisi yok."}
-        </small>
+        <small>Süre servisine ulaşılamadı.</small>
       )}
-    </div>
+    </section>
   );
 }
 export function CatalogFacts({ game: g, entry }: { game: Game; entry: Entry }) {

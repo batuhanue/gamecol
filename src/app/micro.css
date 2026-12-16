@@ -229,7 +229,6 @@
 .catalog-facts,
 .inventory-row > span,
 .duration-block,
-.duration-grid div,
 .related-link {
   display: grid;
   min-width: 0;
@@ -275,24 +274,9 @@
   color: var(--muted);
   font-size: var(--meta);
 }
-.duration-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--s-xs);
-}
 .duration-block,
 .catalog-facts {
-  margin-block: var(--s-lg);
   gap: var(--s-sm);
-}
-.duration-grid div {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--s-xs);
-}
-.duration-grid b {
-  font-variant-numeric: tabular-nums;
 }
 .catalog-facts dl {
   margin: 0;
@@ -358,11 +342,6 @@
   height: var(--hit);
   top: var(--s-sm);
   right: var(--s-sm);
-}
-.detail-content .overview-grid > .info-card {
-  display: grid;
-  align-content: start;
-  gap: var(--s-md);
 }
 /* Credits and release platforms: name first in reading order, identity
    beside it, wrapping at the value column's end. */

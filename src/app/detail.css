@@ -1,0 +1,242 @@
+/* Game Detail 2.0 and Deneyimim (docs/design/ENGINE.md). The one owner of
+   the detail sheet's reading layout: open sections in a rhythm, shelves for
+   images, compact groups for facts, and the person's record beside the
+   game. No section becomes a bordered card of its own. */
+
+/* Identity without artwork: a compact titled block, never an empty stage. */
+.detail-cover[data-identity="bare"] {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(72px, 18%, 104px) minmax(0, 1fr);
+  grid-template-rows: 1fr repeat(3, auto);
+  column-gap: var(--space-group);
+  row-gap: var(--space-tight);
+}
+.detail-cover[data-identity="bare"] > :not(.detail-bare-cover) {
+  grid-column: 2;
+}
+.detail-cover[data-identity="bare"] > :is(h1, .detail-game-logo) {
+  grid-row: 2;
+}
+.detail-cover[data-identity="bare"]::after {
+  content: none;
+}
+.detail-bare-cover {
+  position: relative;
+  grid-row: 1 / 5;
+  align-self: end;
+  aspect-ratio: var(--cover-ratio);
+  overflow: hidden;
+  border-radius: var(--r-media);
+  isolation: isolate;
+}
+.detail-bare-cover .cover-art {
+  z-index: 0;
+}
+.detail-bare-cover .cover-fallback span {
+  display: none;
+}
+.detail-cover[data-identity="bare"] :is(h1, .detail-game-logo) {
+  max-width: 100%;
+  margin: 0;
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  line-height: 1.15;
+  text-shadow: none;
+}
+
+/* Scores: only the values that exist, as one compact group. */
+.score-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-related) 0;
+  margin-block: var(--space-related) var(--space-group);
+}
+.score {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-related);
+  min-height: var(--control-h);
+  padding: 0 var(--space-group) 0 0;
+  text-align: start;
+  border-radius: var(--r-control);
+}
+.score + .score {
+  padding-inline-start: var(--space-group);
+  border-inline-start: 1px solid var(--divider);
+}
+.score b,
+.score small {
+  display: block;
+}
+.score b {
+  font-size: var(--section);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+/* Label and count break as whole phrases: stacked on phones, joined by a
+   middle dot where the row has room. */
+.score small span {
+  display: block;
+  white-space: nowrap;
+}
+@media (min-width: 768px) {
+  .score small span {
+    display: inline;
+  }
+  .score small span + span::before {
+    content: " · ";
+  }
+}
+.score small {
+  white-space: nowrap;
+  font-size: var(--meta);
+  color: var(--muted);
+}
+.score svg {
+  color: var(--gold);
+}
+.score-invite b {
+  font-size: var(--headline);
+}
+
+/* Overview: the game's story first, then images, then measured facts.
+   The person's record stays beside it on wide screens. */
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-section);
+  margin-top: var(--space-group);
+}
+.overview-grid > *,
+.overview-main > * {
+  min-width: 0;
+}
+.overview-main {
+  display: grid;
+  align-content: start;
+  gap: var(--space-section);
+}
+.summary {
+  max-width: 66ch;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--ink);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.detail-section {
+  display: grid;
+  gap: var(--space-related);
+}
+.overview-main h3,
+.my-record h3 {
+  font-size: var(--headline);
+}
+/* Screenshots as a shelf; it runs to the sheet's edge while the overview
+   is one column, and stays inside its column beside the record. */
+.screenshot-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(78%, 340px);
+  gap: var(--gap);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+@media (max-width: 899px) {
+  .screenshot-row {
+    margin-inline: calc(-1 * var(--sheet-edge, 0px));
+    padding-inline: var(--sheet-edge, 0px);
+    scroll-padding-inline: var(--sheet-edge, 0px);
+  }
+}
+.screenshot-row a {
+  scroll-snap-align: start;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--r-media);
+  background: var(--surface);
+}
+.screenshot-row img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Time to beat: bars share the longest estimate; they are not progress. */
+.duration-bars {
+  display: grid;
+  gap: var(--space-related);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.duration-bars li {
+  display: grid;
+  grid-template-columns: 6.5rem 4.5rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-related);
+  min-height: 28px;
+}
+.duration-bars span {
+  color: var(--muted);
+  font-size: var(--callout);
+}
+.duration-bars b {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.duration-bars i {
+  justify-self: start;
+  width: calc(var(--share) * 100%);
+  min-width: 4px;
+  height: 6px;
+  border-radius: var(--pill);
+  background: color-mix(in srgb, var(--ink) 72%, transparent);
+}
+.duration-bars li:last-child i {
+  background: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+/* The person's record: read first, edited in place, no grey box. */
+.my-record {
+  display: grid;
+  align-content: start;
+  gap: var(--space-group);
+  padding-top: var(--space-group);
+  border-top: 1px solid var(--divider);
+}
+.my-record-progress {
+  display: grid;
+  gap: var(--space-tight);
+  font-size: var(--meta);
+  color: var(--muted);
+}
+.my-record-progress b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.my-record progress {
+  width: 100%;
+}
+@media (min-width: 900px) {
+  .overview-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 26%);
+  }
+  .my-record {
+    position: sticky;
+    top: calc(var(--hit) + var(--s-lg));
+    align-self: start;
+    padding: 0 0 0 var(--space-group);
+    border-top: 0;
+    border-inline-start: 1px solid var(--divider);
+  }
+}
+@media (max-width: 767px) {
+  .duration-bars li {
+    grid-template-columns: 5.75rem 4.25rem minmax(0, 1fr);
+  }
+}

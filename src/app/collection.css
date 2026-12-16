@@ -223,14 +223,26 @@
 .vault-copy {
   padding-block: var(--s-2xs);
   min-height: 36px;
-  gap: var(--s-2xs);
-  flex-wrap: wrap;
+  gap: var(--space-tight);
+  flex-wrap: nowrap;
 }
+/* One line: the platform and edition give way before the ownership does. */
 .vault-copy > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-tight);
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100%;
+}
+.vault-copy > span + span {
+  flex: none;
+}
+.vault-edition {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .vault-copy > span + span {
   color: var(--ink);

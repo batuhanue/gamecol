@@ -22,6 +22,7 @@ import { awardAssets } from "@/lib/award-assets";
 import CrossfadeScene from "./optical/crossfade-scene";
 import { Wordmark } from "./spotlight";
 import { useCatalog } from "./use-catalog";
+import CoverArt from "./cover-art";
 import { CatalogFacts, Durations, Related } from "./catalog-facts";
 import QuickAdd from "./quick-add";
 import { useTabs } from "./use-tabs";
@@ -85,6 +86,17 @@ export default function GameDetail({
     [saveError, setSaveError] = useState(false);
   const { game, state, refresh } = useCatalog(draft.game, cloud);
   const art = displayGame(game, draft);
+  // The header follows the artwork it has: a cinematic scene for key art,
+  // a cover beside the title when only a box exists, and a compact titled
+  // block when there is nothing to show, never an empty stage.
+  const heroSrc = draft.artwork?.hero || suggestion?.hero || art.hero,
+    identity = heroSrc ? "cinematic" : art.cover ? "cover" : "bare";
+  const byline = [
+    game.developer,
+    game.releaseLabel ?? game.releaseDate ?? game.year,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const awards = [
     ...(library?.awards ?? [])
       .filter((a) => a.gameId === game.id)
@@ -202,35 +214,39 @@ export default function GameDetail({
           <Ellipsis size={20} />
         </button>
       </div>
-      <div className="detail-cover">
-        <CrossfadeScene
-          src={draft.artwork?.hero || suggestion?.hero || art.hero || art.cover}
-          fallback={game.hero}
-          cover={art.cover}
-          motion={motion}
-          className="detail-scene"
-        />
+      <div className="detail-cover" data-identity={identity}>
+        {identity === "bare" ? (
+          <span className="detail-bare-cover">
+            <CoverArt sources={[]} title={game.title} color={game.color} />
+          </span>
+        ) : (
+          <CrossfadeScene
+            src={heroSrc || art.cover}
+            fallback={game.hero}
+            cover={art.cover}
+            motion={motion}
+            className="detail-scene"
+          />
+        )}
         <Wordmark
           className="detail-game-logo"
           src={draft.artwork?.logo || suggestion?.logo || art.logo}
           title={game.title}
         />
-        <div className="detail-meta">
-          {[game.developer, game.releaseLabel ?? game.releaseDate ?? game.year]
-            .filter(Boolean)
-            .join(" · ")}
-        </div>
-        <div className="detail-genre">
-          {game.genre
-            .split(" • ")
-            .filter(Boolean)
-            .slice(0, 3)
-            .map((genre) => (
-              <span className="tag" key={genre}>
-                {genre}
-              </span>
-            ))}
-        </div>
+        {byline && <div className="detail-meta">{byline}</div>}
+        {game.genre && (
+          <div className="detail-genre">
+            {game.genre
+              .split(" • ")
+              .filter(Boolean)
+              .slice(0, 3)
+              .map((genre) => (
+                <span className="tag" key={genre}>
+                  {genre}
+                </span>
+              ))}
+          </div>
+        )}
       </div>
       <div className="detail-content">
         <div className="detail-actions">
@@ -297,37 +313,14 @@ export default function GameDetail({
           </p>
         )}
         {tab === "overview" && (
-          <>
-            <div className="detail-score-strip">
-              <div>
-                <Star size={19} fill="currentColor" />
-                <span>
-                  <b>{draft.rating?.toFixed(1).replace(".", ",") ?? "—"}</b>
-                  <small>Benim puanım</small>
-                </span>
-              </div>
-              <div>
-                <span>
-                  <b>
-                    {game.rating == null
-                      ? "—"
-                      : (game.rating / 10).toFixed(1).replace(".", ",")}
-                  </b>
-                  <small>Oyuncu puanı</small>
-                </span>
-              </div>
-              <div>
-                <span>
-                  <b>
-                    {game.criticRating == null
-                      ? "—"
-                      : (game.criticRating / 10).toFixed(1).replace(".", ",")}
-                  </b>
-                  <small>Eleştirmen</small>
-                </span>
-              </div>
-            </div>
-          </>
+          <ScoreGroup
+            mine={draft.rating}
+            players={game.rating}
+            playerCount={game.ratingCount}
+            critics={game.criticRating}
+            criticCount={game.criticCount}
+            onRate={() => replaceTab("journal")}
+          />
         )}
         <div className="tab-line" {...tabs.list} aria-label="Oyun ayrıntıları">
           {[
@@ -346,15 +339,14 @@ export default function GameDetail({
         <div className="detail-panel" {...tabs.panel}>
           {tab === "overview" && (
             <div className="overview-grid">
-              <div>
-                <h3>Kısa Bilgi</h3>
-                <p className="summary">{game.summary}</p>
-                <Durations game={game} />
-                <CatalogFacts game={game} entry={draft} />
-                {relatedControl}
+              <div className="overview-main">
+                {game.summary && <p className="summary">{game.summary}</p>}
                 {game.screenshots.length > 0 && (
-                  <>
-                    <h3>Oyundan kareler</h3>
+                  <section
+                    className="detail-section"
+                    aria-labelledby="detail-shots"
+                  >
+                    <h3 id="detail-shots">Oyundan kareler</h3>
                     <div className="screenshot-row">
                       {game.screenshots.map((src, i) => (
                         <a
@@ -372,10 +364,16 @@ export default function GameDetail({
                         </a>
                       ))}
                     </div>
-                  </>
+                  </section>
                 )}
+                <Durations game={game} />
+                <CatalogFacts game={game} entry={draft} />
+                {relatedControl}
               </div>
-              <div className="glass info-card">
+              {/* The person's own record, read at a glance; the full
+                  journal is one step away. */}
+              <aside className="my-record" aria-label="Benim kaydım">
+                <h3>Benim kaydım</h3>
                 <label>
                   Oyun durumum
                   <select
@@ -409,14 +407,26 @@ export default function GameDetail({
                     }
                   />
                 </label>
+                {draft.progress !== null && (
+                  <div className="my-record-progress">
+                    <span>
+                      İlerleme <b>%{draft.progress}</b>
+                    </span>
+                    <progress
+                      value={draft.progress}
+                      max={100}
+                      aria-label="Oyun ilerlemesi"
+                    />
+                  </div>
+                )}
                 <button
                   className="button"
                   onClick={() => replaceTab("journal")}
                 >
-                  <Star size={15} />
-                  Puanı düzenle
+                  <BookOpen size={16} />
+                  Deneyimimi aç
                 </button>
-              </div>
+              </aside>
             </div>
           )}
           {tab === "media" && (
@@ -824,5 +834,73 @@ export default function GameDetail({
         />
       )}
     </Dialog>
+  );
+}
+
+const one = (n: number) => n.toFixed(1).replace(".", ",");
+// Scores as one compact group: only the values that exist, each with its
+// source and count. A missing score is not shown as a zero or a dash; the
+// person's own empty score is an invitation to rate instead.
+function ScoreGroup({
+  mine,
+  players,
+  playerCount,
+  critics,
+  criticCount,
+  onRate,
+}: {
+  mine: number | null;
+  players?: number | null;
+  playerCount?: number;
+  critics?: number | null;
+  criticCount?: number;
+  onRate: () => void;
+}) {
+  return (
+    <div className="score-group" role="group" aria-label="Puanlar">
+      {mine === null ? (
+        <button className="score score-invite" onClick={onRate}>
+          <Star size={18} />
+          <span>
+            <b>Puan ver</b>
+            <small>Benim puanım</small>
+          </span>
+        </button>
+      ) : (
+        <button className="score score-mine" onClick={onRate}>
+          <Star size={18} fill="currentColor" />
+          <span>
+            <b>{one(mine)}</b>
+            <small>Benim puanım</small>
+          </span>
+        </button>
+      )}
+      {players != null && (
+        <div className="score">
+          <span>
+            <b>{one(players / 10)}</b>
+            <small>
+              <span>Oyuncu puanı</span>
+              {playerCount ? (
+                <span>{playerCount.toLocaleString("tr-TR")} oy</span>
+              ) : null}
+            </small>
+          </span>
+        </div>
+      )}
+      {critics != null && (
+        <div className="score">
+          <span>
+            <b>{one(critics / 10)}</b>
+            <small>
+              <span>Eleştirmen</span>
+              {criticCount ? (
+                <span>{criticCount.toLocaleString("tr-TR")} inceleme</span>
+              ) : null}
+            </small>
+          </span>
+        </div>
+      )}
+    </div>
   );
 }

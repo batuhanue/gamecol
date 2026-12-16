@@ -5,6 +5,7 @@ import "./reference.css";
 import "./composition.css";
 import "./collection.css";
 import "./micro.css";
+import "./detail.css";
 import { spring, springCurve, timing } from "@/lib/motion";
 const snappy = springCurve(spring.snappy),
   sheet = springCurve(spring.sheet);
