@@ -187,7 +187,9 @@ export default function Podium({
     }));
   const scored = library.entries.filter((e) => e.rating !== null);
   const average = scored.length
-    ? (scored.reduce((sum, e) => sum + e.rating!, 0) / scored.length).toFixed(1)
+    ? (scored.reduce((sum, e) => sum + e.rating!, 0) / scored.length)
+        .toFixed(1)
+        .replace(".", ",")
     : "—";
   const icons = [
     Trophy,
@@ -544,7 +546,7 @@ export default function Podium({
                 </button>
                 <span className="rank-rating">
                   <Star size={15} />
-                  {e.rating?.toFixed(1) ?? "—"}
+                  {e.rating?.toFixed(1).replace(".", ",") ?? "—"}
                 </span>
                 {view === "ranking" && (
                   <div className="rank-controls">

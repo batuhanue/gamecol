@@ -48,6 +48,16 @@ Her düzeyin bir slotu var (`logoLevels`): mikro 48×20, işlevsel 72×26, edito
 
 Ölçüm: aynı 11 oyunluk arşivde boşluklu kapak önce 4 (en büyük 162 px, liste görünümünde 9), sonra yalnız bilinçli olarak bütün gösterilen 2 aykırı görsel.
 
+## Oyun Detayı 2.0
+
+Tek sahibi `src/app/detail.css`. Üst kimlik eldeki sanata göre seçilir: anahtar görsel varsa sinematik sahne, yalnız kutu varsa kapak, hiçbiri yoksa kapak boyunda adlı bir çerçeve ile başlık (boş sahne yok). Yapımcı ve yıl yalnız varsa yazılır. Puanlar tek bir kompakt grupta, yalnız var olan değerlerle gösterilir; kişisel puan yoksa "—" yerine "Puan ver" daveti çıkar. Telefonda etiket ve sayı ayrı satırda, geniş ekranda orta noktayla birleşir.
+
+Genel Bakış kart değil açık bölümlerdir: editoryal özet (66ch), kenara taşan ekran görüntüsü rafı, karşılaştırmalı süre çubukları, künye. 900 px üzerinde kişisel kayıt (durum, süre, ilerleme, "Deneyimimi aç") yanda sabit durur, altında akışta yer alır. Süre çubukları en uzun tahmine oranlanır, ilerleme değildir; kaynak ve gönderim sayısı altta kalır. İstatistikler sekmesi aynı değer grubunu kullanır; ödül kimliği (Podyum) değişmez, not alıntı olarak okunur.
+
+## Deneyimim
+
+Form ızgarası yerine üç bölüm: **Benim değerlendirmem** (büyük okunur puan, ince kaydırıcı, hassas puan, puanı kaldır), **Oyun yolculuğum** (durum, süre ve ilerleme yerinde düzenlenen değerler, gerçek ilerleme çubuğu, başlangıç ve bitiş bir zaman çizgisinde), **Oyun günlüğüm** (inceleme, spoiler işareti, notlar, oynama geçmişi). Değerler dinlenirken değer gibi görünür; imleç ya da odakla denetime dönüşür (`.inline-edit`). Erişilebilir adlar, taslak, doğrulama ve kayıt yolu değişmedi. İnceleme yazma girişinden açılınca günlük ilk sıradadır. Oturum ekleme formu istekle açılır; oturumlar tarihli liste olarak okunur.
+
 ## Sınırlar
 
 Bu motor rol ve geometri sahibidir, renk veya hareket eklemez. Kurumsal görünümden uzaklaşmak neon, gradyan veya dekoratif ikon eklemek değildir; önce kutu, çerçeve ve tekrar eden kompozisyon kaldırılır.

@@ -226,3 +226,18 @@ Before (ölçüldü, kod üzerinden): 3 canlı raf (gündem ≤24, yeni ≤20, y
 - [x] Package C — Personal discovery. Zevk profili tarayıcıda; sunucuya yalnız katalog kimlikleri ve tür/tema adları (strict şema); `POST /api/discover/personal` iki IGDB isteği, paylaşımlı önbellek yok. Ağırlıklar 30/25/15/15/10/5, eksik sinyalde yeniden normalizasyon, açıklama eşiği, tek oyun baskınlığı yok. 7 kişisel raf; ana sayfada "Sana özel" + çipler. Soğuk başlangıçta hiç kişisel raf yok. Ana sayfa brief düzenine indirildi (10 bölüm). Unit 77/77 (A–F kullanıcıları), e2e 57/57. Bilinen: "Favorilerine benzer" IGDB benzerlik kaydı yalnız ayrıntısı çekilmiş oyunlarda var; diğerlerinde tür/tema örtüşmesi kullanılıyor.
 - [x] Package D/E — Editorial and events. Veri destekli seçkiler, süre rafları (IGDB ana hikâye süresi), Bayesçi gizli cevherler, on yıllar ve platform klasikleri (Xbox, X360, PS2, Nintendo, 2010 öncesi PC) kayıtta; "Tüm raflar" kütüphanesi (38 genel + 7 kişisel = 45 kategori); IGDB etkinlik görünümü (tarih, oyunlar, https bağlantılar, video; ödül çıkarımı yok). Unit 77/77, e2e 58/58. Bilinen: `events` alan adları resmî belgeye göre; Preview'da gerçek kayıtla kontrol edilmeli. Seri girişi kişisel "Seriyi tamamla" ve katalog seri filtresiyle; seri sayfası ayrı yok.
 - [x] Package F/G — Composition, QA, metrics. Vitrin bir editoryal seçkiyi de alıyor; "feature" rafları vitrin profiliyle yükleniyor; eyebrow raflarında ölçüt notu; sayfa genelinde aynı oyun en çok bir kez tekrar (taban 6); mobilde "Tümünü gör" artık kırılmıyor. `scripts/discovery-metrics.ts` ölçüm tablosu ve önce/sonra karşılaştırması `docs/discovery/VALIDATION.md`'de. Unit 77/77, typecheck temiz, build OK, e2e 58/58. Bilinen: gecikme ölçülmedi (IGDB bu ortamdan erişilemiyor); gerçek raf doluluğu ve alan adları Preview'da doğrulanmalı; migration 006 uygulanmadı.
+
+## Design Engine 1.0 (2026-12-16)
+
+Before (aynı 11 oyunluk arşiv, aynı genişlik): koleksiyon araç çubuğu 40/42/62 px karışık, Deneyimim kontrolleri 44/46/50/69/134 px, çip logoları PS5 53×11 ve Switch 20×20, ızgarada 4 boşluklu kapak (en büyük 162 px), liste görünümünde 9; ayrıntıda boş "Kısa Bilgi" ve üçlü "—" puan.
+
+- [x] 1–2 Audit and foundations — `scripts/design-engine-audit.ts` (RDR2, Cyberpunk, Ori, Elden, eksik kapaklı oyun), aralık rolleri, tek form kontrol sahibi.
+- [x] 3 Control geometry and Logo Engine — kontrol 44 px (dokunma) / 40 px (ince imleç, ≥768); slot ve optik ağırlık, ölçülmüş mürekkep (`brand-optics.ts`).
+- [x] 4–5 Cover engine and collection — `CoverArt`, 264:374 çerçeve, %12 tolerans; kopya satırı hizası.
+- [x] 6 Game Detail 2.0 — kimlik seçimi, puan grubu, açık bölümler, süre çubukları, kişisel kayıt; detail.css tek sahip.
+- [x] 7 Deneyimim — değerlendirme, yolculuk, günlük; yerinde düzenleme, zaman çizgisi.
+- [x] 8 Migration — İstatistikler sekmesi, Kopyam, satır içi logo slotu tek sahip, Podyum puanlarında virgül.
+- [x] 9 QA — 320/390/768/1024/1440/1920 genişliklerde 12 ekran + arama, ayarlar, günlük, podyum, sıralama: yatay taşma 0; her genişlikte tek kontrol yüksekliği; yalnız bilinçli 2 kapak boşluklu (kare ve yatay görsel). Unit 78/78, typecheck temiz, build OK, e2e 58/58.
+- [ ] 10 Preview and owner review — Production'a geçiş yalnız açık onayla.
+
+Bilinen: gerçek IGDB görselleri bu ortamdan erişilemiyor, kapak ve logo ölçümleri yerel yedeklerle yapıldı; Preview'da gerçek kapaklarla kontrol edilmeli. Tarih alanı tarayıcının yerel biçimini kullanır.
