@@ -7,10 +7,23 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ArrowUp, LogIn, Search, Send, Users, X } from "lucide-react";
+import {
+  Gamepad2,
+  Layers3,
+  Trophy,
+  UserPlus,
+  ArrowUp,
+  LogIn,
+  Search,
+  Send,
+  Users,
+  X,
+} from "lucide-react";
 import Dialog from "./dialog";
+import { lookup } from "./use-catalog";
+import CoverArt from "./cover-art";
 import Reviews from "./reviews";
-import { Avatar, PostCard } from "./community-post";
+import { Avatar, GameCard, PostCard } from "./community-post";
 import { ProfileForm, ProfilePage } from "./community-profile";
 import { CommunityError, useCommunity } from "./use-community";
 import {
@@ -53,6 +66,7 @@ function viewUrl(v: View) {
 }
 
 export default function Community({
+  navigate,
   identity,
   signedIn,
   checked,
@@ -61,6 +75,7 @@ export default function Community({
   find,
   signIn,
 }: {
+  navigate: (p: "collection" | "podium") => void;
   identity: string | null;
   signedIn: boolean;
   /** Whether the session check has answered; until then nothing is asked. */
@@ -118,10 +133,27 @@ export default function Community({
     () => new Map(allEntries(library).map((e) => [e.game.id, e.game])),
     [library],
   );
+  const [message, notify] = useState("");
+  const request = useRef(0);
+  useEffect(
+    () => () => {
+      request.current++;
+    },
+    [view],
+  );
   const onGame = useCallback(
     (g: GameRef) => {
       const game = byId.get(g.id);
-      return game ? () => open(game) : undefined;
+      const id = /^igdb-([1-9]\d{0,9})$/.exec(g.id)?.[1];
+      if (!game && !id) return undefined;
+      return async () => {
+        const token = ++request.current;
+        notify(game ? "" : "Oyun açılıyor…");
+        const resolved = game ?? (await lookup(Number(id)).catch(() => null));
+        if (token !== request.current) return;
+        notify(resolved ? "" : "Oyun bilgileri alınamadı.");
+        if (resolved) open(resolved);
+      };
     },
     [byId, open],
   );
@@ -185,44 +217,62 @@ export default function Community({
 
   return (
     <section className="community-page" ref={top}>
-      <header className="community-head">
-        <h1>Topluluk</h1>
+      <div className="community-layout">
+        <nav className="social-nav" aria-label="Oyuncu menüsü">
+          <button
+            className="mini-self"
+            aria-label="Profilim"
+            onClick={() => go({ kind: "me" })}
+          >
+            <Avatar
+              author={{
+                name: me?.name ?? "Profilim",
+                handle: me?.handle ?? null,
+              }}
+            />
+            <span>
+              {me?.name ?? "Profilim"}
+              <small>{me && "@" + me.handle}</small>
+            </span>
+          </button>
+          <button onClick={() => navigate("collection")}>
+            <Layers3 size={18} /> Koleksiyonum
+          </button>
+          <button onClick={() => navigate("podium")}>
+            <Trophy size={18} /> Podyumum
+          </button>
+        </nav>
         {ready && (
           <MemberSearch
             api={api}
-            onOpen={(h) => go({ kind: "user", handle: h })}
+            onOpen={(handle) => go({ kind: "user", handle })}
           />
         )}
-      </header>
-      <div
-        className="segments community-tabs"
-        role="group"
-        aria-label="Topluluk"
-      >
-        <button
-          aria-pressed={view.kind === "feed" && view.scope === "all"}
-          onClick={() => go({ kind: "feed", scope: "all" })}
-        >
-          Akış
-        </button>
-        <button
-          aria-pressed={view.kind === "feed" && view.scope === "following"}
-          onClick={() => go({ kind: "feed", scope: "following" })}
-        >
-          Takip
-        </button>
-        <button
-          aria-pressed={
-            view.kind === "me" ||
-            (view.kind === "user" && view.handle === me?.handle)
-          }
-          onClick={() => go({ kind: "me" })}
-        >
-          Profilim
-        </button>
-      </div>
-      <div className="community-layout">
         <div className="community-main">
+          <header className="community-head">
+            <h1>Topluluk</h1>
+            <div
+              className="segments community-tabs"
+              role="group"
+              aria-label="Topluluk"
+            >
+              <button
+                aria-pressed={view.kind === "feed" && view.scope === "all"}
+                onClick={() => go({ kind: "feed", scope: "all" })}
+              >
+                <Users size={16} /> Herkes
+              </button>
+              <button
+                aria-pressed={
+                  view.kind === "feed" && view.scope === "following"
+                }
+                onClick={() => go({ kind: "feed", scope: "following" })}
+              >
+                <UserPlus size={16} /> Takip
+              </button>
+            </div>
+          </header>
+          {message && <p role="status">{message}</p>}
           {view.kind === "feed" &&
             (ready ? (
               <>
@@ -238,7 +288,7 @@ export default function Community({
                   onGame={onGame}
                   empty={
                     view.scope === "following"
-                      ? "Takip ettiğin oyuncuların paylaşımları burada akar. Sağdaki listeden ya da aramadan birini bul."
+                      ? "Takip ettiğin oyuncuların paylaşımları burada akar."
                       : "Akış henüz sessiz. İlk paylaşımı sen yap."
                   }
                 />
@@ -532,7 +582,21 @@ function Feed({
         ))
       )}
       {posts?.length === 0 && !error && !loading && (
-        <p className="feed-empty">{empty}</p>
+        <div className="feed-empty">
+          {empty}
+          {scope === "following" && (
+            <button
+              className="button"
+              onClick={() =>
+                document
+                  .querySelector<HTMLInputElement>(".member-search input")
+                  ?.focus()
+              }
+            >
+              Oyuncu keşfet
+            </button>
+          )}
+        </div>
       )}
       {error && (
         <p className="feed-error" role="alert">
@@ -565,6 +629,8 @@ function Composer({
     [gameId, setGameId] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [picker, show] = useState(false),
+    [query, search] = useState("");
   const games = useMemo(
     () =>
       library.entries
@@ -572,64 +638,118 @@ function Composer({
         .sort((a, b) => a.title.localeCompare(b.title, "tr")),
     [library],
   );
+  const selected = games.find((g) => g.id === gameId)?.entry;
+  const matches = games.filter((g) =>
+    g.title
+      .toLocaleLowerCase("tr")
+      .includes(query.trim().toLocaleLowerCase("tr")),
+  );
   return (
-    <form
-      className="composer"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (!body.trim() || busy) return;
-        setBusy(true);
-        setError("");
-        const entry = games.find((g) => g.id === gameId)?.entry;
-        try {
-          const post = await api<Post>(null, {
-            type: "publish",
-            body: body.trim(),
-            game: entry ? gameRefOf(entry) : null,
-          });
-          onPosted(post);
-          setBody("");
-          setGameId("");
-        } catch (err) {
-          setError((err as Error).message);
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <Avatar author={{ name: me.name, handle: me.handle }} />
-      <div className="composer-main">
-        <textarea
-          value={body}
-          rows={body ? 3 : 1}
-          maxLength={1400}
-          placeholder="Ne oynuyorsun?"
-          aria-label="Gönderi yaz"
-          onChange={(e) => setBody(e.target.value)}
-        />
-        <div className="composer-tools">
-          <select
-            value={gameId}
-            aria-label="Oyun etiketle"
-            onChange={(e) => setGameId(e.target.value)}
-          >
-            <option value="">Oyun etiketle</option>
-            {games.map((g) => (
-              <option key={g.id} value={g.id}>
+    <>
+      {picker && (
+        <Dialog title="Oyun ekle" onClose={() => show(false)}>
+          <div className="settings-content tag-picker">
+            <h2>Koleksiyonundan seç</h2>
+            <input
+              className="field"
+              aria-label="Oyun ara"
+              placeholder="Oyun ara…"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+            {!matches.length && <p>Uygun oyun bulunamadı.</p>}
+            {matches.map((g) => (
+              <button
+                key={g.id}
+                onClick={() => {
+                  setGameId(g.id);
+                  show(false);
+                }}
+              >
+                <CoverArt src={gameRefOf(g.entry).cover} />
                 {g.title}
-              </option>
+              </button>
             ))}
-          </select>
-          {body.length > 1200 && (
-            <small className="muted">{1400 - body.length}</small>
+          </div>
+        </Dialog>
+      )}
+      <form
+        className="composer"
+        data-filled={!!(body || selected)}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!body.trim() || busy) return;
+          setBusy(true);
+          setError("");
+          const entry = games.find((g) => g.id === gameId)?.entry;
+          try {
+            const post = await api<Post>(null, {
+              type: "publish",
+              body: body.trim(),
+              game: entry ? gameRefOf(entry) : null,
+            });
+            onPosted(post);
+            setBody("");
+            setGameId("");
+          } catch (err) {
+            setError((err as Error).message);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <Avatar author={{ name: me.name, handle: me.handle }} />
+        <div className="composer-main">
+          <textarea
+            disabled={busy}
+            value={body}
+            rows={body ? 3 : 1}
+            maxLength={1400}
+            placeholder="Ne oynuyorsun?"
+            aria-label="Gönderi yaz"
+            onChange={(e) => setBody(e.target.value)}
+          />
+          {selected && (
+            <div className="tag-preview">
+              <GameCard game={gameRefOf(selected)} large />
+              <button
+                type="button"
+                className="icon-button"
+                disabled={busy}
+                aria-label="Etiketi kaldır"
+                onClick={() => setGameId("")}
+              >
+                <X size={18} />
+              </button>
+            </div>
           )}
-          <button className="button primary" disabled={busy || !body.trim()}>
-            <Send size={16} /> Paylaş
-          </button>
+          <div className="composer-tools">
+            {games.length > 0 && (
+              <button
+                type="button"
+                className="tag-btn"
+                disabled={busy}
+                onClick={() => {
+                  show(true);
+                  search("");
+                }}
+              >
+                <Gamepad2 size={18} />
+                {selected ? "Değiştir" : "Oyun ekle"}
+              </button>
+            )}
+            <small className="muted">{body.length}/1400</small>
+            <button className="button primary" disabled={busy || !body.trim()}>
+              <Send size={16} /> Paylaş
+            </button>
+          </div>
+          {(body || selected) && (
+            <small className="muted">Tüm Ludex üyeleri görebilir.</small>
+          )}
+          {error && <p role="alert">{error}</p>}
         </div>
-        {error && <p role="alert">{error}</p>}
-      </div>
-    </form>
+      </form>
+    </>
   );
 }
 
@@ -784,7 +904,11 @@ function SelfProfile({
   reviews: ReactNode;
   invite: ReactNode;
 }) {
-  const [counts, setCounts] = useState({ followers: 0, following: 0 });
+  const [counts, setCounts] = useState({
+    followers: 0,
+    following: 0,
+    joinedAt: "",
+  });
   useEffect(() => {
     if (!me || !ready) return;
     let live = true;
@@ -792,7 +916,11 @@ function SelfProfile({
       .then(
         (p) =>
           live &&
-          setCounts({ followers: p.followers, following: p.followingCount }),
+          setCounts({
+            followers: p.followers,
+            following: p.followingCount,
+            joinedAt: p.joinedAt,
+          }),
       )
       .catch(() => {});
     return () => {
@@ -829,7 +957,7 @@ function SelfProfile({
       handle: me?.handle ?? "",
       name: me?.name ?? "Profilim",
       bio: me?.bio ?? "",
-      joinedAt: "",
+      joinedAt: counts.joinedAt,
       self: true,
       following: false,
       followers: counts.followers,

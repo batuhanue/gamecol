@@ -1,60 +1,155 @@
-/* Topluluk. One reading column for the feed, a quiet member list beside
-   it on wide screens. Posts are rows divided by hairlines, not cards, so
-   a long feed reads as one surface and scrolls without visual weight. */
 .community-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--group);
-  max-width: 68rem;
+  max-width: 82rem;
+  margin-inline: auto;
   padding-bottom: var(--dock-clear);
   scroll-margin-top: var(--bar);
+  --wine: linear-gradient(140deg, #803942, #431d25 78%);
+  --card: linear-gradient(150deg, #212126bf, #121419eb 65%);
+  --line: 1px solid #ffffff17;
+}
+.community-layout,
+.community-main,
+.community-aside,
+.social-nav {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.community-layout {
+  grid-template-columns: auto minmax(0, 1fr);
+  max-width: 43rem;
+  margin: auto;
+  align-items: center;
+}
+.community-main,
+.community-aside {
+  grid-column: 1/-1;
+}
+.community-layout > .member-search {
+  max-width: none;
+}
+.social-nav button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.65rem;
+  min-height: 44px;
+}
+.social-nav button:hover {
+  color: var(--gold);
+}
+.social-nav small {
+  display: block;
+  color: var(--muted);
+}
+.social-nav button:not(.mini-self),
+.mini-self > span:last-child,
+.community-aside:empty {
+  display: none;
 }
 .community-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: space-between;
-  gap: var(--s-sm);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
-.community-tabs {
-  margin-bottom: var(--s-xs);
+.community-head h1 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  letter-spacing: -0.04em;
 }
-.community-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--section-space);
-  align-items: start;
+.community-page .community-tabs button,
+.tag-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  font-size: 0.86rem;
+  padding-inline: 0.74rem;
+  min-height: 40px;
 }
-.community-main {
-  grid-template-columns: minmax(0, 1fr);
-  display: grid;
-  gap: var(--group);
-  min-width: 0;
-  max-width: 42rem;
+.community-page .community-tabs button[aria-pressed="true"],
+.tag-btn:hover {
+  background: var(--wine);
+  box-shadow: inset 0 1px 1px #ffc8be47;
+  color: #fff1e6;
 }
-.community-aside {
-  display: none;
-}
-@media (min-width: 1100px) {
-  /* The search sits over the member list it belongs with. */
-  .community-head,
+@media (min-width: 880px) {
   .community-layout {
-    grid-template-columns: minmax(0, 42rem) minmax(15rem, 18rem);
-    justify-content: space-between;
-  }
-  .community-head {
-    display: grid;
-  }
-  .community-head .member-search {
+    align-items: start;
     max-width: none;
+    grid-template-columns: minmax(0, 42rem) minmax(14rem, 18rem);
+    justify-content: center;
+    gap: 1.25rem;
+  }
+  .community-main {
+    grid-area: 1/1/4/2;
+  }
+  .community-aside,
+  .community-layout > .member-search {
+    grid-column: 2;
+  }
+  .community-layout > .member-search {
+    grid-row: 1;
+    display: flex;
+    gap: 0.5rem;
+  }
+  .community-layout > .member-search .field {
+    flex: 1;
+    min-width: 0;
+  }
+  .social-nav {
+    grid-column: 2;
+    grid-row: 2;
+    background: var(--card);
+    border: var(--line);
+    padding: 1rem;
+    border-radius: 18px;
+    gap: 0.25rem;
+  }
+  .social-nav button:not(.mini-self),
+  .mini-self > span:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  .mini-self > span:last-child {
+    flex-direction: column;
+  }
+  .mini-self {
+    border-bottom: var(--line);
+    padding-bottom: 0.85rem;
+    margin-bottom: 0.5rem;
   }
   .community-aside {
-    display: block;
-    position: sticky;
-    top: calc(var(--bar) + var(--s-md));
+    grid-row: 3;
   }
 }
-
+@media (min-width: 1150px) {
+  .community-layout:has(.members) {
+    grid-template-columns: minmax(13rem, 16rem) minmax(0, 42rem) minmax(
+        15rem,
+        18rem
+      );
+    gap: 1.25rem clamp(1rem, 2vw, 2rem);
+  }
+  .community-layout:has(.members) .social-nav {
+    grid-area: 1/1/3/2;
+    position: sticky;
+    top: calc(var(--bar) + 1rem);
+  }
+  .community-layout:has(.members) .community-main {
+    grid-area: 1/2/4/3;
+  }
+  .community-layout:has(.members) > .member-search {
+    grid-column: 3;
+  }
+  .community-layout:has(.members) .community-aside {
+    grid-area: 2/3/3/4;
+  }
+}
 /* Notes and onboarding: one calm panel, never a modal. */
 .community-note,
 .community-onboard {
@@ -124,8 +219,12 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--s-sm);
-  padding-block: var(--s-md);
-  border-top: 1px solid var(--divider);
+  padding: clamp(0.8rem, 2vw, 1.15rem) clamp(0.8rem, 2vw, 1.15rem) 0.35rem;
+  background: var(--card);
+  border: var(--line);
+  border-radius: 18px;
+  margin-bottom: 1rem;
+  box-shadow: 0 6px 18px #0002;
   content-visibility: auto;
   contain-intrinsic-size: auto 180px;
   animation: post-in var(--spring, 320ms) var(--ease-spring, ease-out) both;
@@ -142,10 +241,41 @@
   }
 }
 .post-main {
-  grid-template-columns: minmax(0, 1fr);
-  display: grid;
-  gap: var(--s-xs);
-  min-width: 0;
+  display: contents;
+}
+.post-main > :not(header) {
+  grid-column: 1/-1;
+}
+.post-head .post-name {
+  width: 100%;
+  text-align: left;
+  font-size: 1rem;
+}
+.post-head {
+  align-content: center;
+}
+.post-time:hover {
+  text-decoration: underline;
+}
+.post[data-kind="best"] {
+  background: linear-gradient(130deg, #40191eaa, #17151a 65%);
+  border-color: #efc29147;
+}
+.post-menu {
+  display: flex;
+  justify-content: end;
+  gap: 1rem;
+}
+.post-menu button {
+  min-height: 44px;
+}
+.post-menu button:first-child {
+  color: #ffacb3;
+}
+.post[data-kind="text"]:not(:has(.post-game)) .post-text {
+  font-size: 1.15rem;
+  line-height: 1.55;
+  padding-block: 0.65rem;
 }
 .post-head {
   display: flex;
@@ -320,8 +450,61 @@ button.post-game:hover {
 .post-game .poster-frame {
   width: 52px;
 }
-.post-game[data-large] .poster-frame {
-  width: 88px;
+
+.post-game[data-large] {
+  position: relative;
+  isolation: isolate;
+  min-height: 9rem;
+  aspect-ratio: 1.95;
+  overflow: hidden;
+  align-items: flex-end;
+  border-radius: 14px;
+  padding: 1.15rem;
+}
+.community-page
+  :is(.post-game[data-large], .profile-best, .profile-scene)
+  > .poster-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  z-index: -2;
+}
+.community-page
+  :is(.post-game[data-large], .profile-best, .profile-scene)
+  > .poster-frame
+  img {
+  object-fit: cover !important;
+  object-position: center 38%;
+}
+.post-game[data-large]::before {
+  position: absolute;
+  content: "";
+  inset: auto 0.38rem 0.38rem;
+  height: 3.3rem;
+  border-radius: 11px;
+  background: #120f10ab;
+  backdrop-filter: blur(15px);
+  border: var(--line);
+  z-index: -1;
+}
+.post-game[data-large] .post-game-text {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.7rem;
+  color: ivory;
+}
+.post-game[data-large] small {
+  display: none;
+}
+.post-game[data-large] .post-score {
+  line-height: 1.7rem;
+}
+.post-game[data-large] .post-trophy {
+  margin-bottom: 0.22rem;
 }
 .post-game-text {
   display: grid;
@@ -371,20 +554,74 @@ button.post-game:hover {
   align-items: center;
   gap: var(--s-xs);
 }
-.composer-tools select {
-  flex: 1 1 0;
-  max-width: 15rem;
-  min-width: 0;
-  min-height: var(--hit);
-  padding-inline: var(--s-sm);
-  border: 1px solid var(--divider);
-  border-radius: var(--r-control);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--callout);
+
+.composer-tools {
+  flex-wrap: wrap;
+}
+.tag-btn {
+  border: var(--line);
+  background: #ffffff09;
+  border-radius: 12px;
 }
 .composer-tools .button {
   margin-left: auto;
+}
+.composer[data-filled="false"]:not(:focus-within) .composer-main:has(.tag-btn) {
+  position: relative;
+}
+.composer[data-filled="false"]:not(:focus-within)
+  .composer-main:has(.tag-btn)
+  textarea {
+  padding-right: 7rem;
+  resize: none;
+  min-height: 52px;
+}
+.composer[data-filled="false"] .composer-main:has(.tag-btn) {
+  position: relative;
+}
+.composer[data-filled="false"] .composer-tools:has(.tag-btn) .tag-btn {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+}
+.composer[data-filled="false"] .composer-main:has(.tag-btn) textarea {
+  padding-right: 7rem;
+  min-height: 52px;
+}
+.composer[data-filled="false"]:not(:focus-within)
+  .composer-tools
+  :is(small, .button) {
+  display: none;
+}
+.composer[data-filled="false"]:not(:focus-within)
+  .composer-tools:not(:has(.tag-btn)) {
+  display: none;
+}
+.tag-picker button {
+  display: flex;
+  align-items: center;
+  min-height: 68px;
+  gap: 1rem;
+  text-align: left;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
+}
+.tag-picker .poster-frame {
+  width: 46px;
+  flex: none;
+}
+.tag-preview {
+  position: relative;
+}
+.tag-preview .icon-button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: #141419d9;
+}
+.feed-empty button {
+  display: flex;
+  margin: 0.8rem auto;
 }
 .composer [role="alert"],
 .feed-error {

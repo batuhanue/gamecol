@@ -1471,6 +1471,8 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         )}
         {page === "journal" && (
           <Community
+            navigate={navigate}
+            key={store.identity}
             identity={store.identity}
             signedIn={mode === "cloud"}
             checked={store.ready}

@@ -272,3 +272,7 @@ Veri: migration 007 (ekleyici), `/api/community` okuma ve eylemler, `/api/librar
 ### Protect private social fields and retain posts on failed deletion · 16 Aralık 2026
 
 feature/ludex-revision-1-1 · main c6506e2. Başlangıç Chromium 3/3. Typecheck ve community.test.ts 4/4 geçti. Yeni hesapta paylaşım isteğe bağlı. Migration değişmedi. Sırada akış ve vitrin.
+
+### Build responsive social stream and visual game picker · 16 Aralık 2026
+
+Herkes ve Takip, bağlamsal silme, katalog kimliği ile oyun açma, görsel etiketleme. Typecheck, production build ve yerel Chromium topluluk 3/3 başarılı. Sırada profil.
