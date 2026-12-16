@@ -1,6 +1,3 @@
-.detail-sheet .overview-grid > * {
-  min-width: 0;
-}
 .detail-sheet .detail-award {
   position: relative;
   overflow: hidden;
@@ -17,12 +14,6 @@
   width: 36%;
   object-fit: cover;
   mask-image: linear-gradient(90deg, transparent, #000 35%);
-}
-@media (min-width: 768px) {
-  .detail-sheet .overview-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(184px, 25%);
-    gap: 18px;
-  }
 }
 /* Tören */
 dialog.sheet.ceremony-dialog {
@@ -368,8 +359,7 @@ dialog.sheet.ceremony-dialog {
   text-align: left;
   align-items: end;
 }
-.continue-card > img,
-.cover-button > img {
+.continue-card > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -408,22 +398,7 @@ dialog.sheet.ceremony-dialog {
   accent-color: white;
 }
 .cover-button {
-  aspect-ratio: 2/3;
-}
-:is(.game-shelf, .discover-grid) .cover-button {
-  aspect-ratio: 3/4;
-  background: transparent;
-}
-.cover-button > img {
-  object-fit: contain;
-  border-radius: inherit;
-}
-:is(.game-shelf, .discover-grid) .cover-button > img {
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  margin: auto;
+  aspect-ratio: var(--poster);
 }
 :is(.game-shelf, .discover-grid) .game-card {
   position: relative;
@@ -757,20 +732,10 @@ dialog.sheet.ceremony-dialog {
   place-items: center;
   align-self: start;
   grid-row: 1/3;
-  aspect-ratio: 2/3;
+  aspect-ratio: var(--poster);
   border-radius: var(--r-media);
   overflow: hidden;
   background: var(--surface);
-}
-.journal-image img:not([hidden]) {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.journal-image img[hidden] {
-  display: none;
 }
 .journal-body {
   grid-column: 2;

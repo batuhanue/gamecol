@@ -36,12 +36,6 @@
   padding-right: 44px;
   overflow-wrap: anywhere;
 }
-.micro-stack header img {
-  width: 48px;
-  aspect-ratio: 2/3;
-  border-radius: var(--r-field);
-  object-fit: cover;
-}
 .micro-stack header small,
 .micro-stack label,
 .picker-label,
@@ -227,7 +221,7 @@
 .inventory,
 .copy-tabs,
 .catalog-facts,
-.inventory-row > span,
+.inventory-row > span:not(.poster-frame),
 .duration-block,
 .duration-grid div,
 .related-link {
@@ -265,11 +259,8 @@
 .inventory-row > svg:last-child {
   color: var(--muted);
 }
-.inventory-row > img {
+.inventory-row > .poster-frame {
   width: 56px;
-  aspect-ratio: 2/3;
-  object-fit: cover;
-  border-radius: var(--r-field);
 }
 :is(.duration-block, .inventory-row, .related-link) small {
   color: var(--muted);
@@ -282,17 +273,95 @@
 }
 .duration-block,
 .catalog-facts {
-  margin-block: var(--s-lg);
-  gap: var(--s-sm);
+  margin-block: var(--section-space);
+  gap: var(--group);
 }
 .duration-grid div {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--s-xs);
+  gap: var(--pair);
 }
 .duration-grid b {
+  font-size: var(--support);
+  font-weight: 550;
+  text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.duration-track {
+  grid-column: 1/-1;
+  height: 4px;
+  background: var(--raised);
+  border-radius: var(--pill);
+}
+.duration-track i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: inherit;
+}
+@media (min-width: 700px) {
+  .duration-grid div {
+    grid-template-columns: 7rem 6rem 1fr;
+    gap: var(--group);
+  }
+  .duration-track {
+    grid-column: auto;
+  }
+}
+.related-shelf {
+  margin-block: var(--section-space);
+}
+.related-shelf > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(98px, 30%, 134px);
+  gap: var(--group);
+  overflow: auto;
+  padding-block: var(--s-xs);
+  scroll-snap-type: x proximity;
+}
+.related-shelf article {
+  position: relative;
+  scroll-snap-align: start;
+}
+.related-shelf button:first-child {
+  width: 100%;
+  display: grid;
+  gap: var(--s-xs);
+  padding: 0;
+  font-size: var(--support);
+  font-weight: 550;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.related-shelf .poster-frame {
+  width: 100%;
+  border-radius: var(--r-media);
+}
+.related-shelf .icon-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: none;
+  background: transparent;
+}
+.related-shelf .icon-button svg {
+  border-radius: 50%;
+  padding: 4px;
+  width: 24px;
+  height: 24px;
+  background: #111b;
+}
+.related-shelf button:focus-visible {
+  outline-offset: -2px;
+}
+.other-games .related-link {
+  display: flex;
+  align-items: center;
+}
+.other-games small {
+  display: block;
 }
 .catalog-facts dl {
   margin: 0;
@@ -337,12 +406,6 @@
 .detail-content summary:focus-visible {
   outline: 2px solid var(--focus);
 }
-.rating-field .exact-score {
-  width: 6rem;
-  min-height: var(--hit);
-  margin-right: var(--s-md);
-  font-size: 1rem;
-}
 .inventory-row:active,
 .related-link:active {
   background: var(--raised);
@@ -358,11 +421,6 @@
   height: var(--hit);
   top: var(--s-sm);
   right: var(--s-sm);
-}
-.detail-content .overview-grid > .info-card {
-  display: grid;
-  align-content: start;
-  gap: var(--s-md);
 }
 /* Credits and release platforms: name first in reading order, identity
    beside it, wrapping at the value column's end. */

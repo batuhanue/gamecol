@@ -1,5 +1,5 @@
 "use client";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import {
   Plus,
   BookmarkPlus,
@@ -29,7 +29,7 @@ import Dialog from "./dialog";
 import ArtworkPicker from "./artwork-picker";
 import OwnedCopies from "./owned-copies";
 import CatalogLink from "./catalog-link";
-import PlaySessions from "./play-sessions";
+import Experience from "./experience";
 import {
   Entry,
   Library,
@@ -43,6 +43,7 @@ import {
 } from "@/lib/model";
 export default function GameDetail({
   game: seed,
+  pool = [],
   suggestion,
   initialTab = "overview",
   writing = false,
@@ -58,6 +59,7 @@ export default function GameDetail({
   onRemove,
 }: {
   game: Game;
+  pool?: Game[];
   motion?: boolean;
   writing?: boolean;
   initialTab?: "overview" | "journal" | "ownership";
@@ -117,6 +119,8 @@ export default function GameDetail({
   const relatedControl = (
     <Related
       game={game}
+      pool={pool}
+      library={library}
       has={(id) => !!library?.entries.some((e) => e.game.igdbId === id)}
       open={(g, adding) => {
         const old = match(g.igdbId);
@@ -153,29 +157,6 @@ export default function GameDetail({
     setSaved(accepted);
     setSaveError(!accepted);
   };
-  const reviewFields = (
-    <>
-      {" "}
-      <label className="full">
-        Bu oyun sende ne bıraktı?
-        <textarea
-          rows={5}
-          maxLength={10000}
-          placeholder="Aklında kalan bir an, sevdiğin bir detay, kendi incelemen…"
-          value={draft.review}
-          onChange={(e) => patch({ review: e.target.value })}
-        />
-      </label>
-      <label className="check-label full">
-        <input
-          type="checkbox"
-          checked={draft.spoiler}
-          onChange={(e) => patch({ spoiler: e.target.checked })}
-        />{" "}
-        İncelemem spoiler içeriyor
-      </label>
-    </>
-  );
   return (
     <Dialog
       title={game.title}
@@ -216,7 +197,7 @@ export default function GameDetail({
           title={game.title}
         />
         <div className="detail-meta">
-          {[game.developer, game.releaseLabel ?? game.releaseDate ?? game.year]
+          {[game.developer, game.year ?? game.releaseLabel ?? game.releaseDate]
             .filter(Boolean)
             .join(" · ")}
         </div>
@@ -347,11 +328,12 @@ export default function GameDetail({
           {tab === "overview" && (
             <div className="overview-grid">
               <div>
-                <h3>Kısa Bilgi</h3>
-                <p className="summary">{game.summary}</p>
-                <Durations game={game} />
-                <CatalogFacts game={game} entry={draft} />
-                {relatedControl}
+                {game.summary && (
+                  <>
+                    <h3>Kısa Bilgi</h3>
+                    <p className="summary">{game.summary}</p>
+                  </>
+                )}
                 {game.screenshots.length > 0 && (
                   <>
                     <h3>Oyundan kareler</h3>
@@ -374,8 +356,12 @@ export default function GameDetail({
                     </div>
                   </>
                 )}
+                <Durations game={game} />
+                {relatedControl}
+                <CatalogFacts game={game} entry={draft} />
               </div>
-              <div className="glass info-card">
+              <div className="overview-personal">
+                <h3>Benim oyunum</h3>
                 <label>
                   Oyun durumum
                   <select
@@ -422,6 +408,16 @@ export default function GameDetail({
           {tab === "media" && (
             <div className="detail-media">
               <h3>Medya</h3>
+              {art.cover && (
+                <a
+                  className="text-button"
+                  href={art.cover}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Kapağı tam boy aç
+                </a>
+              )}
               <a
                 className="media-feature"
                 href={trailer}
@@ -431,10 +427,9 @@ export default function GameDetail({
                   game.videoId ? "Fragmanı izle" : "Resmî fragmanı bul"
                 }
               >
-                <img
-                  src={game.screenshots[0] || art.hero || art.cover}
-                  alt=""
-                />
+                {(game.screenshots[0] || art.hero) && (
+                  <img src={game.screenshots[0] || art.hero} alt="" />
+                )}
                 <span className="glass">
                   <Play size={25} fill="currentColor" />
                 </span>
@@ -556,7 +551,20 @@ export default function GameDetail({
                 </p>
                 <button
                   className="text-button"
-                  onClick={() => replaceTab("journal")}
+                  onClick={() => {
+                    replaceTab("journal");
+                    requestAnimationFrame(() => {
+                      const note = Array.from(
+                        document.querySelectorAll<HTMLDetailsElement>(
+                          ".detail-mode-journal .notebook details:first-of-type",
+                        ),
+                      ).at(-1);
+                      if (note) {
+                        note.open = true;
+                        note.querySelector("textarea")?.focus();
+                      }
+                    });
+                  }}
                 >
                   Notları düzenle
                 </button>
@@ -565,148 +573,12 @@ export default function GameDetail({
             </div>
           )}
           {tab === "journal" && (
-            <div className="form-grid">
-              {writing && reviewFields}
-              <div className="rating-field full">
-                <label htmlFor="rating">
-                  Benim puanım{" "}
-                  {/* The slider speaks its own value; the name stays put. */}
-                  <strong aria-hidden="true">
-                    {draft.rating === null
-                      ? "Henüz puanlanmadı"
-                      : draft.rating.toFixed(1).replace(".", ",")}
-                  </strong>
-                </label>
-                {/* No rating is not a zero: the thumb stays hollow and the
-                  value is spoken as unrated until the first move. */}
-                <input
-                  id="rating"
-                  className="slider"
-                  type="range"
-                  min="0"
-                  max="10"
-                  step="0.1"
-                  value={draft.rating ?? 0}
-                  data-unset={draft.rating === null || undefined}
-                  aria-valuetext={
-                    draft.rating === null
-                      ? "Puanlanmadı"
-                      : draft.rating.toFixed(1).replace(".", ",")
-                  }
-                  style={{ "--p": (draft.rating ?? 0) / 10 } as CSSProperties}
-                  onChange={(e) => patch({ rating: Number(e.target.value) })}
-                />
-                <input
-                  className="exact-score"
-                  type="number"
-                  aria-label="Hassas puan"
-                  min={0}
-                  max={10}
-                  step={0.1}
-                  placeholder="—"
-                  value={draft.rating ?? ""}
-                  onChange={(e) =>
-                    patch({
-                      rating:
-                        e.target.value === ""
-                          ? null
-                          : Math.round(
-                              Math.min(
-                                10,
-                                Math.max(0, Number(e.target.value)),
-                              ) * 10,
-                            ) / 10,
-                    })
-                  }
-                />
-                <button
-                  className="text-button"
-                  onClick={() => patch({ rating: null })}
-                >
-                  Puanı kaldır
-                </button>
-              </div>
-              <label>
-                İlerleme (%)
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={draft.progress ?? ""}
-                  onChange={(e) =>
-                    patch({
-                      progress:
-                        e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Başlama tarihi
-                <input
-                  type="date"
-                  value={draft.startedAt}
-                  onChange={(e) => patch({ startedAt: e.target.value })}
-                />
-              </label>
-              <label>
-                Bitirme tarihi
-                <input
-                  type="date"
-                  value={draft.finishedAt}
-                  onChange={(e) => patch({ finishedAt: e.target.value })}
-                />
-              </label>
-              <label className="full">
-                Kişisel notlar
-                <textarea
-                  maxLength={10000}
-                  value={draft.notes}
-                  onChange={(e) => patch({ notes: e.target.value })}
-                />
-              </label>
-              <label>
-                Oyun durumum
-                <select
-                  value={draft.status}
-                  onChange={(e) =>
-                    patch({ status: e.target.value as Entry["status"] })
-                  }
-                >
-                  {statuses.map((s) => (
-                    <option key={s} value={s}>
-                      {statusLabels[s]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>
-                  <Clock3 size={15} /> Oynama sürem (saat)
-                </span>
-                <input
-                  type="number"
-                  min="0"
-                  max="100000"
-                  step="0.5"
-                  value={draft.hours}
-                  onChange={(e) =>
-                    patch({
-                      hours: Math.max(
-                        0,
-                        Math.min(100000, Number(e.target.value)),
-                      ),
-                    })
-                  }
-                />
-              </label>
-              <PlaySessions
-                sessions={draft.playSessions}
-                platforms={game.platforms}
-                onChange={(playSessions) => patch({ playSessions })}
-              />
-              {!writing && reviewFields}
-            </div>
+            <Experience
+              draft={draft}
+              platforms={game.platforms}
+              patch={patch}
+              writing={writing}
+            />
           )}
           {tab === "ownership" && (
             <OwnedCopies
@@ -782,6 +654,7 @@ export default function GameDetail({
         <GameDetail
           key={related.id}
           game={related}
+          pool={pool}
           entry={relatedEntry}
           library={library}
           onClose={() => setRelated(null)}

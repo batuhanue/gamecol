@@ -1,4 +1,5 @@
 "use client";
+import CoverArt from "./cover-art";
 import { useState } from "react";
 import { ChevronRight, Disc3, Plus, Trash2 } from "lucide-react";
 import { BrandIcon } from "./brand-icon";
@@ -157,7 +158,11 @@ export default function OwnedCopies({
                 key={c.id}
                 onClick={() => edit(c)}
               >
-                {cover ? <img src={cover} alt="Katalog kapağı" /> : <Disc3 />}
+                <CoverArt
+                  src={cover}
+                  fallback={game.cover}
+                  alt="Katalog kapağı"
+                />
                 <span>
                   <b>
                     <BrandIcon

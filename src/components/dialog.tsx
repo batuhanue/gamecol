@@ -60,6 +60,11 @@ export default function Dialog({
   return (
     <dialog
       ref={ref}
+      onScroll={({ currentTarget: sheet }) => {
+        const past = sheet.scrollTop > 56;
+        if (past !== sheet.hasAttribute("data-scrolled"))
+          sheet.toggleAttribute("data-scrolled", past);
+      }}
       className={`sheet ${wide ? "wide" : ""} ${variant}`}
       onCancel={(e) => {
         // The dialog stays open until React removes it, so its exit starts

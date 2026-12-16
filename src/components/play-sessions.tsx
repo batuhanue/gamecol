@@ -47,50 +47,52 @@ export default function PlaySessions({
         <Clock3 size={19} /> Oynama geçmişim
       </h3>
       <p className="muted small">
-        {sessions.length} kayıt · {Math.floor(total / 60)} saat {total % 60} dk.
-        Kayıtlı oturum toplamı yukarıdaki manuel toplamdan bağımsızdır; eski
-        oyun süresi için geçmiş oturum uydurulmaz.
+        {sessions.length} oturum · {Math.floor(total / 60)} sa {total % 60} dk.
+        Oyun sürene ayrıca eklenmez.
       </p>
-      <div className="form-grid">
-        <label>
-          Oturum tarihi
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </label>
-        <label>
-          Süre (dakika)
-          <input
-            type="number"
-            value={minutes}
-            min={1}
-            max={1440}
-            onChange={(e) => setMinutes(Number(e.target.value))}
-          />
-        </label>
-        <label>
-          Platform
-          <input
-            value={platform}
-            maxLength={100}
-            onChange={(e) => setPlatform(e.target.value)}
-          />
-        </label>
-        <label>
-          Oturum notu
-          <input
-            value={note}
-            maxLength={1000}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </label>
-      </div>
-      <button className="button glass" type="button" onClick={add}>
-        <Plus size={16} /> Oturum ekle
-      </button>
-      {error && <p role="alert">{error}</p>}
+      <details className="session-editor">
+        <summary>Oturum kaydet</summary>
+        <div className="session-fields">
+          <label>
+            Oturum tarihi
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+          <label>
+            Süre (dakika)
+            <input
+              type="number"
+              value={minutes}
+              min={1}
+              max={1440}
+              onChange={(e) => setMinutes(Number(e.target.value))}
+            />
+          </label>
+          <label>
+            Platform
+            <input
+              value={platform}
+              maxLength={100}
+              onChange={(e) => setPlatform(e.target.value)}
+            />
+          </label>
+          <label>
+            Oturum notu
+            <input
+              value={note}
+              maxLength={1000}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+        </div>
+        <button className="button glass" type="button" onClick={add}>
+          <Plus size={16} /> Oturum ekle
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </details>
       {sessions
         .slice()
         .sort((a, b) => b.date.localeCompare(a.date))
@@ -98,7 +100,10 @@ export default function PlaySessions({
           <div className="play-row" key={s.id}>
             <div>
               <strong>
-                {s.date} · {s.minutes} dk
+                <time dateTime={s.date}>
+                  {s.date.split("-").reverse().join(".")}
+                </time>{" "}
+                · {s.minutes} dk
               </strong>
               <p className="muted small">
                 {s.platform}

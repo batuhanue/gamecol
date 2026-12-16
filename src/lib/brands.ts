@@ -344,7 +344,7 @@ export function byFamily(a?: Brand, b?: Brand) {
 // area, not the same width, within the level's height and width limits.
 // The size is known before the image loads, so nothing shifts.
 export const logoLevels = {
-  1: { height: 20, maxWidth: 84 },
+  1: { height: 20, maxWidth: 48 },
   2: { height: 28, maxWidth: 120 },
   3: { height: 40, maxWidth: 160 },
   // One cell of a platform grid: every logo fits the same box.
@@ -363,4 +363,32 @@ export function logoSize(
     w = maxWidth;
   }
   return { width: Math.round(w * 10) / 10, height: Math.round(h * 10) / 10 };
+}
+
+// Fractional bounds are independent of render density. Ignore isolated
+// transparent fringe pixels but keep a sample around the visible contour.
+export function inkBounds(data: Uint8ClampedArray, w: number, h: number) {
+  let left = w,
+    right = -1,
+    top = h,
+    bottom = -1;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] < 12) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  if (right < left || bottom < top) return;
+  const x0 = Math.max(0, left - 1),
+    x1 = Math.min(w, right + 2),
+    y0 = Math.max(0, top - 1),
+    y1 = Math.min(h, bottom + 2);
+  return {
+    w: (x1 - x0) / w,
+    h: (y1 - y0) / h,
+    cx: (x1 + x0) / (2 * w),
+    cy: (y1 + y0) / (2 * h),
+  };
 }

@@ -1,4 +1,5 @@
 "use client";
+import CoverArt from "./cover-art";
 import { useState, useRef, useLayoutEffect } from "react";
 import {
   ArrowDown,
@@ -501,9 +502,7 @@ export default function Podium({
               {recentAwards.length ? (
                 recentAwards.map((a) => (
                   <button className="recent-award" key={a.id} onClick={a.open}>
-                    {a.game?.cover && (
-                      <img src={a.game.cover} alt="" loading="lazy" />
-                    )}
+                    {a.game?.cover && <CoverArt src={a.game.cover} />}
                     <span>
                       <strong>{a.title}</strong>
                       <small>{a.game?.title}</small>
@@ -532,10 +531,9 @@ export default function Podium({
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <button className="rank-game" onClick={() => onOpen(e.game)}>
-                  <img
+                  <CoverArt
                     src={displayGame(e.game, e).cover}
-                    alt=""
-                    loading="lazy"
+                    fallback={e.game.cover}
                   />
                   <div>
                     <h3>{e.game.title}</h3>
@@ -883,14 +881,7 @@ export default function Podium({
                 {category.nominees.map((id) => (
                   <div className="info-card panel evaluation-game" key={id}>
                     <h3>
-                      {game(id)?.cover && (
-                        <img
-                          width="48"
-                          height="68"
-                          src={game(id)?.cover}
-                          alt=""
-                        />
-                      )}
+                      {game(id)?.cover && <CoverArt src={game(id)?.cover} />}
                       {game(id)?.title}
                       <span className="muted">
                         {" "}

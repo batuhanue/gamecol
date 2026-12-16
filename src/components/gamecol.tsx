@@ -1,4 +1,6 @@
 "use client";
+import CoverArt from "./cover-art";
+import { BrandImage } from "./brand-image";
 import {
   Fragment,
   useCallback,
@@ -112,25 +114,12 @@ function Art({
   ) : (
     <img
       src={src}
-      srcSet={
-        src.includes("images.igdb.com/igdb/image/upload/t_cover_big/")
-          ? src +
-            " 1x, " +
-            src.replace("/t_cover_big/", "/t_cover_big_2x/") +
-            " 2x"
-          : undefined
-      }
       alt={alt}
       className={className}
       decoding="async"
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
-      onError={({ currentTarget: img }) => {
-        if (img.srcset) {
-          img.removeAttribute("srcset");
-          img.src = src;
-        } else setFailed(true);
-      }}
+      onError={() => setFailed(true)}
     />
   );
 }
@@ -179,7 +168,12 @@ function Cover({
         onClick={() => onOpen(game)}
         aria-label={`${game.title} ayrıntıları`}
       >
-        <Art src={displayGame(game, entry).cover} alt={game.title} />
+        <CoverArt
+          large
+          src={displayGame(game, entry).cover}
+          fallback={game.cover}
+          alt={game.title}
+        />
       </button>
       <div className="card-caption">
         <div>
@@ -671,6 +665,10 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     }
     return top;
   }, [live, feed]);
+  const detailPool = useMemo(
+    () => (live ? (feed?.flatMap((row) => row.games) ?? []) : catalog),
+    [live, feed],
+  );
   const gesture = useRef<[number, number] | null>(null);
   const hero =
     features.find((g) => g.id === selectedHero.id) ?? features[0] ?? catalog[0];
@@ -1227,9 +1225,9 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                         />
                         <div>
                           {artworkFor(e.game).logo ? (
-                            <img
+                            <BrandImage
                               className="continue-logo"
-                              src={artworkFor(e.game).logo}
+                              src={artworkFor(e.game).logo!}
                               alt={e.game.title}
                             />
                           ) : (
@@ -1508,6 +1506,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           initialTab={detailTab}
           writing={page === "journal" && detailTab === "journal"}
           game={detail}
+          pool={detailPool}
           motion={appearance.motion}
           suggestion={accent}
           entry={
@@ -1652,7 +1651,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
                       className="search-result"
                       onClick={() => openGame(g)}
                     >
-                      <Art src={g.cover} alt="" />
+                      <CoverArt src={g.cover} />
                       <div>
                         <h3>{g.title}</h3>
                         <p>

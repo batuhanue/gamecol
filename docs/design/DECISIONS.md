@@ -16,3 +16,7 @@ Kullanıcı referansı **Ludex Referans UI Paketi** ve Foundation 1.0 ürün kar
 ## Yerel okuma kaynakları
 
 Depo kökünde `sh scripts/design-sources.sh` incelenen Git nesnelerini yalnız .design-sources altında ayrı tutar. Kurulumda veya derlemede çalışmaz. Üçüncü taraf betik çalıştırma. Önce wu/SKILL.md ve references altındaki tokens, heritage, cross-platform, code-audit, hig/liquid-glass belgelerini incele. Etkileşimde emil/skills/apple-design ve animation-performance altındaki SKILL.md belgelerine bak. Tam revizyonlar kilit betiğinde. Kaynakların aynı adlı dosyalarını birleştirme. Güncel Apple HIG, tarihsel metinlerden önceliklidir. Yerel kalite hedefleri ürün kararlarıdır.
+
+## Design Engine 1.0
+
+Yeni düzenlerde [ölçüm ve bileşen sözleşmesini](ENGINE.md) uygula. Koleksiyonun filtreleri aynı hizayı ve alanı paylaşır. Kapaklar aynı çerçeveye yerleşir. Kullanıcının oyun geçmişi, topluluk sürelerinden ayrı gösterilir. Düzenleme işlemleri aynı taslağı kullanır. Uygulamaya özgü gezinme, ses, Podyum sahnesi ve Best for Me korunur.

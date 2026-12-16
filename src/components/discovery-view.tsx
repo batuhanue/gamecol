@@ -2,6 +2,7 @@
 // Keşfet's second layer: a shelf's full continuation ("Tümünü gör") and the
 // filterable catalogue. Both are sub-screens of Keşfet, not new tabs, and
 // both page through the same server logic that built the shelf.
+import { BrandImage } from "./brand-image";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { Game } from "@/lib/model";
@@ -546,7 +547,12 @@ export function EventFeature({
     <article className="event-feature" aria-label={event.name}>
       <header>
         {event.logo && (
-          <img src={event.logo} alt="" className="event-logo" loading="lazy" />
+          <BrandImage
+            src={event.logo}
+            alt=""
+            className="event-logo"
+            loading="lazy"
+          />
         )}
         <div>
           <h3>{event.name}</h3>
