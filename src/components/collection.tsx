@@ -372,7 +372,8 @@ export default function Collection({
               aria-label={list ? "Izgara görünümü" : "Liste görünümü"}
               onClick={() => setList(!list)}
             >
-              {list ? <LayoutGrid size={18} /> : <List size={20} />}
+              {list ? <LayoutGrid size={18} /> : <List size={18} />}
+              <span>{list ? "Izgara" : "Liste"}</span>
             </button>
             <button
               aria-label="Sıralamam"

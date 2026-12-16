@@ -242,3 +242,6 @@ Logolar aynı bağlamda sabit yuva kullanır. Saydam sınırlar en çok 192 piks
 ### 04 Render shared edge-to-edge covers and protect unusual proportions · 16 Aralık 2026
 
 CoverArt ortak 3/4 çerçevede kenar başına en fazla yüzde üç kırpıyor. Diğer oranlarda tüm resim korunuyor ve kenarlar aynı görselle doluyor. Typecheck geçti.
+### 05 Align collection controls and shelf captions · 16 Aralık 2026
+
+Koleksiyon kartlarında başlık satırları ve kopya erişimi hizalandı. 320–768 dokunmatik görünümde beş öğe 44 px, 1024–1920 fareli görünümde 40 px ölçüldü. Build geçti. Önceki 62 px sıralama sorunu giderildi.

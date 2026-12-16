@@ -151,9 +151,15 @@
   gap: var(--s-md);
   padding: var(--s-3xl) 0;
 }
+.vault-grid .vault-title {
+  min-height: 2.7em;
+}
+.vault-grid .vault-copy {
+  align-content: center;
+}
 .vault-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
   gap: var(--gap);
 }
 .vault-game {
@@ -180,7 +186,7 @@
 .vault-rating:after {
   content: "";
   position: absolute;
-  inset: -7px 0;
+  inset: -7px -4px;
 }
 .vault-heart {
   display: inline;
@@ -191,8 +197,8 @@
 .vault-progress {
   position: absolute;
   inset: auto 8px 8px;
-  height: 2px;
-  border-radius: 4px;
+  height: 3px;
+  border-radius: var(--pill);
   background: #0008;
   overflow: hidden;
 }
@@ -221,8 +227,8 @@
 }
 .vault-copy {
   padding-block: var(--s-2xs);
-  min-height: 36px;
-  gap: var(--s-2xs);
+  min-height: var(--hit);
+  gap: var(--control-gap);
   flex-wrap: wrap;
 }
 .vault-copy > span:first-child {
@@ -344,9 +350,7 @@
     grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
     gap: var(--s-md) var(--gap);
   }
-  .vault-copy {
-    min-height: 40px;
-  }
+
   .vault-list .vault-game {
     grid-template-columns: 56px minmax(0, 1fr) auto;
     gap: 0 var(--s-sm);
@@ -357,7 +361,7 @@
   }
   .vault-list .vault-copy {
     grid-column: 2;
-    min-height: 36px;
+    min-height: var(--hit);
     padding: 0;
   }
   .vault-list .vault-play {
