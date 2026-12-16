@@ -257,3 +257,7 @@ Deneyimim mevcut taslağı kullanıyor. Kişisel puan, yolculuk, not, spoiler, i
 ### 08 Unify supporting surfaces, status notices and dialog navigation · 16 Aralık 2026
 
 Arama, ayarlar, istatistik, boş durumlar ve bildirimler ortak ölçülere bağlandı. Kaydırırken başlık altından metin görünmesi düzeltildi. Next build geçti. Sekiz genişlik ve regresyon testleri sırada.
+
+### 09 Exercise journal integrity, brand alignment and responsive portfolio · 16 Aralık 2026
+
+Node 78/78, Chromium 63/63, TypeScript, Next build ve Prettier geçti. İlk kayıt testinde test verisi her yüklemede yerel arşivi sıfırlıyordu. Yalnız ilk açılışta kurulumla tekrar doğrulandı. Karşılaştırma 96 görsel, altı yüzey, sekiz genişlik. Canlı kullanıcı verisine yazma yok.
