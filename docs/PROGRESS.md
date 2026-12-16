@@ -245,3 +245,7 @@ CoverArt ortak 3/4 çerçevede kenar başına en fazla yüzde üç kırpıyor. D
 ### 05 Align collection controls and shelf captions · 16 Aralık 2026
 
 Koleksiyon kartlarında başlık satırları ve kopya erişimi hizalandı. 320–768 dokunmatik görünümde beş öğe 44 px, 1024–1920 fareli görünümde 40 px ölçüldü. Build geçti. Önceki 62 px sıralama sorunu giderildi.
+
+### 06 Recompose the game overview with comparison bars and linked shelves · 16 Aralık 2026
+
+Önce özet ve medya, ardından gerçek tahminlerle orantılı süreler, seri ve benzer oyunlar, künye. Kapaklı raflar yüklenmiş Discovery ve arşiv havuzunu kullanır. Havuz dışındaki ilişkiler metinle açılabilir. Yeni sorgu veya şema değişikliği yok. Typecheck geçti.

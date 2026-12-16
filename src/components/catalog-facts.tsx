@@ -1,7 +1,15 @@
 "use client";
 import { useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
-import { Entry, Game, effectiveCopies } from "@/lib/model";
+import CoverArt from "./cover-art";
+import { canonical, seriesOf, spread } from "@/lib/discover/quality";
+import {
+  Entry,
+  Game,
+  effectiveCopies,
+  Library,
+  displayGame,
+} from "@/lib/model";
 import { timeLabel } from "@/lib/catalog-data";
 import { lookup } from "./use-catalog";
 import { BrandIcon, StoreTile } from "./brand-icon";
@@ -25,10 +33,14 @@ const labels = {
 };
 export function Related({
   game,
+  pool,
+  library,
   open,
   has,
 }: {
   game: Game;
+  pool: Game[];
+  library?: Library;
   open: (g: Game, add: boolean) => void;
   has: (id: number) => boolean;
 }) {
@@ -47,38 +59,105 @@ export function Related({
       set(0);
     }
   }
-  if (!game.relations?.length) return null;
-  return (
-    <details>
-      <summary>İlişkili oyunlar · {game.relations.length}</summary>
-      {game.relations.map((r) => (
-        <div key={r.type + r.id} className="search-line">
-          <button
-            className="related-link"
-            onClick={() => choose(r.id, false)}
-            disabled={!!busy}
-          >
-            {r.title}
-            <small>{busy === r.id ? "Açılıyor…" : labels[r.type]}</small>
-          </button>
-          {!has(r.id) && (
-            <button
-              className="icon-button"
-              disabled={!!busy}
-              aria-label={r.title + " ekle"}
-              onClick={() => choose(r.id, true)}
-            >
-              <Plus size={17} />
-            </button>
-          )}
+  const records = canonical(
+    [
+      ...(library?.entries.map((e) => displayGame(e.game, e)) ?? []),
+      ...pool,
+    ].filter((g) => g.igdbId && g.igdbId !== game.igdbId),
+  );
+  const available = new Map(records.map((g) => [g.igdbId!, g]));
+  const series = seriesOf(game);
+  const siblings = series ? records.filter((g) => seriesOf(g) === series) : [];
+  const links = game.relations ?? [];
+  const ids = new Set(
+    links.filter((l) => l.type === "similar").map((l) => l.id),
+  );
+  const similar = spread(
+    records.filter((g) => ids.has(g.igdbId!) && !siblings.includes(g)),
+  );
+  const pictured = new Set([...siblings, ...similar].map((g) => g.igdbId!));
+  const other = links.filter(
+    (l) => l.type !== "similar" || !pictured.has(l.id),
+  );
+  function rail(title: string, games: Game[]) {
+    if (!games.length) return null;
+    return (
+      <section className="related-shelf" aria-label={title}>
+        <h3>{title}</h3>
+        <div>
+          {games.map((g) => (
+            <article key={g.id}>
+              <button
+                disabled={!!busy}
+                onClick={() => choose(g.igdbId!, false)}
+              >
+                <CoverArt src={g.cover} />
+                <span>{g.title}</span>
+              </button>
+              {!has(g.igdbId!) && (
+                <button
+                  className="icon-button"
+                  aria-label={g.title + " ekle"}
+                  disabled={!!busy}
+                  onClick={() => choose(g.igdbId!, true)}
+                >
+                  <Plus size={15} />
+                </button>
+              )}
+            </article>
+          ))}
         </div>
-      ))}
+      </section>
+    );
+  }
+  return (
+    <>
+      {rail("Aynı seriden", siblings)}
+      {rail("Benzer oyunlar", similar)}
+      {!!other.length && (
+        <details className="other-games">
+          <summary>İlişkili oyunlar · {other.length}</summary>
+          {other.map((r) => (
+            <div className="search-line" key={r.type + r.id}>
+              <button
+                className="related-link"
+                disabled={!!busy}
+                onClick={() => choose(r.id, false)}
+              >
+                {available.get(r.id)?.cover && (
+                  <CoverArt src={available.get(r.id)?.cover} />
+                )}
+                <span>
+                  {r.title}
+                  <small>{labels[r.type]}</small>
+                </span>
+              </button>
+              {!has(r.id) && (
+                <button
+                  className="icon-button"
+                  aria-label={r.title + " ekle"}
+                  disabled={!!busy}
+                  onClick={() => choose(r.id, true)}
+                >
+                  <Plus size={17} />
+                </button>
+              )}
+            </div>
+          ))}
+        </details>
+      )}
+      {!!busy && <p role="status">Açılıyor…</p>}
       {failed && <p role="alert">Oyun şu an açılamadı. Tekrar dene.</p>}
-    </details>
+    </>
   );
 }
 export function Durations({ game: g }: { game: Game }) {
   const t = g.playTime;
+  const longest = Math.max(
+    t?.hastily ?? 0,
+    t?.normally ?? 0,
+    t?.completely ?? 0,
+  );
   return (
     <div className="duration-block">
       <h3>Tahmini oynama süresi</h3>
@@ -95,6 +174,9 @@ export function Durations({ game: g }: { game: Game }) {
               <div key={label}>
                 <small>{label}</small>
                 <b>{timeLabel(v)}</b>
+                <span className="duration-track" aria-hidden="true">
+                  {!!v && <i style={{ width: (100 * v) / longest + "%" }} />}
+                </span>
               </div>
             ))}
           </div>

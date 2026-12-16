@@ -665,6 +665,10 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
     }
     return top;
   }, [live, feed]);
+  const detailPool = useMemo(
+    () => (live ? (feed?.flatMap((row) => row.games) ?? []) : catalog),
+    [live, feed],
+  );
   const gesture = useRef<[number, number] | null>(null);
   const hero =
     features.find((g) => g.id === selectedHero.id) ?? features[0] ?? catalog[0];
@@ -1502,6 +1506,7 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
           initialTab={detailTab}
           writing={page === "journal" && detailTab === "journal"}
           game={detail}
+          pool={detailPool}
           motion={appearance.motion}
           suggestion={accent}
           entry={

@@ -189,10 +189,6 @@
   .ceremony-dialog .close-button {
     top: max(14px, env(safe-area-inset-top));
   }
-  .detail-sheet .overview-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
   .ceremony-dialog {
     background:
       radial-gradient(ellipse at 92% 14%, #6f4b26aa, transparent 40%), #111115;
@@ -557,6 +553,7 @@ dialog.detail-sheet {
   color: var(--muted);
 }
 .detail-sheet .tab-line {
+  margin-top: var(--s-xs);
   display: flex;
   gap: 4px;
   overflow-x: auto;

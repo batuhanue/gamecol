@@ -43,6 +43,7 @@ import {
 } from "@/lib/model";
 export default function GameDetail({
   game: seed,
+  pool = [],
   suggestion,
   initialTab = "overview",
   writing = false,
@@ -58,6 +59,7 @@ export default function GameDetail({
   onRemove,
 }: {
   game: Game;
+  pool?: Game[];
   motion?: boolean;
   writing?: boolean;
   initialTab?: "overview" | "journal" | "ownership";
@@ -117,6 +119,8 @@ export default function GameDetail({
   const relatedControl = (
     <Related
       game={game}
+      pool={pool}
+      library={library}
       has={(id) => !!library?.entries.some((e) => e.game.igdbId === id)}
       open={(g, adding) => {
         const old = match(g.igdbId);
@@ -216,7 +220,7 @@ export default function GameDetail({
           title={game.title}
         />
         <div className="detail-meta">
-          {[game.developer, game.releaseLabel ?? game.releaseDate ?? game.year]
+          {[game.developer, game.year ?? game.releaseLabel ?? game.releaseDate]
             .filter(Boolean)
             .join(" · ")}
         </div>
@@ -347,11 +351,12 @@ export default function GameDetail({
           {tab === "overview" && (
             <div className="overview-grid">
               <div>
-                <h3>Kısa Bilgi</h3>
-                <p className="summary">{game.summary}</p>
-                <Durations game={game} />
-                <CatalogFacts game={game} entry={draft} />
-                {relatedControl}
+                {game.summary && (
+                  <>
+                    <h3>Kısa Bilgi</h3>
+                    <p className="summary">{game.summary}</p>
+                  </>
+                )}
                 {game.screenshots.length > 0 && (
                   <>
                     <h3>Oyundan kareler</h3>
@@ -374,8 +379,12 @@ export default function GameDetail({
                     </div>
                   </>
                 )}
+                <Durations game={game} />
+                {relatedControl}
+                <CatalogFacts game={game} entry={draft} />
               </div>
-              <div className="glass info-card">
+              <div className="overview-personal">
+                <h3>Benim oyunum</h3>
                 <label>
                   Oyun durumum
                   <select
@@ -422,6 +431,16 @@ export default function GameDetail({
           {tab === "media" && (
             <div className="detail-media">
               <h3>Medya</h3>
+              {art.cover && (
+                <a
+                  className="text-button"
+                  href={art.cover}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Kapağı tam boy aç
+                </a>
+              )}
               <a
                 className="media-feature"
                 href={trailer}
@@ -431,10 +450,9 @@ export default function GameDetail({
                   game.videoId ? "Fragmanı izle" : "Resmî fragmanı bul"
                 }
               >
-                <img
-                  src={game.screenshots[0] || art.hero || art.cover}
-                  alt=""
-                />
+                {(game.screenshots[0] || art.hero) && (
+                  <img src={game.screenshots[0] || art.hero} alt="" />
+                )}
                 <span className="glass">
                   <Play size={25} fill="currentColor" />
                 </span>
@@ -782,6 +800,7 @@ export default function GameDetail({
         <GameDetail
           key={related.id}
           game={related}
+          pool={pool}
           entry={relatedEntry}
           library={library}
           onClose={() => setRelated(null)}
