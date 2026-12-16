@@ -1,0 +1,252 @@
+.experience {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-space);
+  padding-block: var(--s-xs) var(--s-lg);
+}
+.experience :is(section, label, div, details) {
+  min-width: 0;
+}
+.experience h3 {
+  margin-bottom: var(--group);
+}
+.my-score,
+.my-score > div,
+.play-history h3,
+.writing summary {
+  display: flex;
+  align-items: center;
+  gap: var(--control-gap);
+}
+.my-score {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.my-score > div {
+  align-items: baseline;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.edit-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+.edit-value > * {
+  grid-area: 1/1;
+}
+.edit-value > span {
+  pointer-events: none;
+  color: var(--ink);
+  font-size: var(--callout);
+  font-variant-numeric: tabular-nums;
+}
+.edit-value:focus-within > span {
+  visibility: hidden;
+}
+.edit-value:not(:focus-within) > input {
+  opacity: 0;
+}
+.my-score .exact-score,
+.score-value > span {
+  appearance: textfield;
+  width: 100%;
+  font-size: var(--display);
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  font-weight: 600;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--gold);
+}
+.score-value {
+  width: 4ch;
+  font-size: var(--display);
+}
+.exact-score::-webkit-inner-spin-button,
+.exact-score::-webkit-outer-spin-button {
+  appearance: none;
+}
+.my-score .text-button {
+  color: var(--muted);
+  font-size: var(--support);
+  min-height: var(--hit);
+}
+.journey-values,
+.journey-dates,
+.session-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--group);
+}
+.journey-values label:first-child {
+  grid-column: 1/-1;
+}
+.journey :is(input, select) {
+  padding-inline: var(--pair);
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--divider);
+  font-size: var(--callout);
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+}
+.journey label {
+  gap: 0;
+}
+.journey progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: var(--s-xs);
+}
+.journey-dates {
+  position: relative;
+  margin-top: var(--s-lg);
+}
+.journey-dates::before {
+  position: absolute;
+  content: "";
+  top: 4px;
+  left: 4px;
+  right: calc(50% - var(--s-xs));
+  height: 1px;
+  background: var(--divider);
+}
+.journey-dates label::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  z-index: 1;
+  border-radius: 50%;
+  background: var(--muted);
+  margin-bottom: var(--s-xs);
+}
+.notebook blockquote,
+.review-excerpt {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--callout);
+  line-height: 1.65;
+}
+.notebook blockquote {
+  border-left: 2px solid var(--gold);
+  padding-left: var(--s-md);
+  color: #f3e4d1;
+}
+.review-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.writing {
+  margin-bottom: var(--group);
+}
+.writing summary {
+  font-size: var(--callout);
+  color: var(--muted);
+}
+.writing summary::-webkit-details-marker {
+  display: none;
+}
+.writing[open] summary,
+.session-editor[open] summary {
+  margin-bottom: var(--group);
+  color: var(--ink);
+}
+.writing textarea {
+  min-height: 8rem;
+  font-size: 1rem;
+}
+.writing .check-label {
+  min-height: var(--hit);
+}
+.notebook:has(.writing[open]) blockquote:has(+ .writing[open]),
+.review-excerpt:has(+ .writing[open]) {
+  display: none;
+}
+.play-history {
+  margin-top: var(--section-space);
+  overflow-wrap: anywhere;
+}
+.play-history h3 {
+  font-size: var(--callout);
+  margin-bottom: var(--pair);
+}
+.session-editor {
+  margin-block: var(--s-xs);
+}
+.session-fields {
+  margin-bottom: var(--group);
+}
+.session-fields label:last-child {
+  grid-column: 1/-1;
+}
+.play-row {
+  gap: var(--group);
+}
+.play-row time {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 380px) {
+  .journey-dates,
+  .session-fields {
+    grid-template-columns: 1fr;
+  }
+  .journey-dates::before {
+    left: 4px;
+    right: auto;
+    top: 10px;
+    bottom: calc(50% - 16px);
+    width: 1px;
+    height: auto;
+  }
+  .journey-dates label {
+    padding-left: var(--s-md);
+    position: relative;
+  }
+  .journey-dates label::before {
+    position: absolute;
+    left: 0;
+    top: 6px;
+  }
+}
+@media (min-width: 768px) {
+  .journey-values {
+    grid-template-columns: 1.3fr 1fr 0.8fr;
+  }
+  .journey-values label:first-child {
+    grid-column: auto;
+  }
+}
+@media (min-width: 1024px) {
+  .experience {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: start;
+  }
+  .experience > .writing {
+    grid-column: 1/-1;
+  }
+  .evaluation,
+  .journey {
+    grid-column: 1;
+  }
+  .journey-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .journey-values label:first-child {
+    grid-column: 1/-1;
+  }
+  .notebook {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    border-left: 1px solid var(--divider);
+    padding-left: var(--s-xl);
+  }
+  .experience:has(> .writing) .notebook {
+    grid-row: 2 / span 2;
+  }
+}

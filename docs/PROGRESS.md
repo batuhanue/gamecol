@@ -249,3 +249,7 @@ Koleksiyon kartlarında başlık satırları ve kopya erişimi hizalandı. 320�
 ### 06 Recompose the game overview with comparison bars and linked shelves · 16 Aralık 2026
 
 Önce özet ve medya, ardından gerçek tahminlerle orantılı süreler, seri ve benzer oyunlar, künye. Kapaklı raflar yüklenmiş Discovery ve arşiv havuzunu kullanır. Havuz dışındaki ilişkiler metinle açılabilir. Yeni sorgu veya şema değişikliği yok. Typecheck geçti.
+
+### 07 Compose personal ratings, journey and journal · 16 Aralık 2026
+
+Deneyimim mevcut taslağı kullanıyor. Kişisel puan, yolculuk, not, spoiler, inceleme ve oturumlar korunuyor. Günlükte 320 px taşma 7 → 0. İlk Chromium turu 58/58. Son Türkçe tarih ve puan gösterimi tekrar sınanacak.

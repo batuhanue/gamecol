@@ -9,6 +9,10 @@ test("collection edits persist, ranking moves, awards are custom", async ({
   await page.getByRole("button", { name: "Oyunu keşfet", exact: true }).click();
   await page.getByRole("tab", { name: "Deneyimim" }).click();
   await page
+    .locator(".notebook summary")
+    .filter({ hasText: /İnceleme/ })
+    .click();
+  await page
     .getByRole("textbox", { name: "Bu oyun sende ne bıraktı?" })
     .fill("Test yolculuğu — kaydedilen kişisel inceleme.");
   await page
