@@ -80,6 +80,7 @@ import Collection from "./collection";
 import Settings, { Appearance } from "./settings";
 import Podium from "./podium";
 import Community from "./community";
+import { useUnread } from "./use-community";
 import Dialog from "./dialog";
 import { FluidNav } from "./optical/fluid-nav";
 
@@ -429,6 +430,8 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
   const store = useLibrary(liveOnly);
   const [sound, setSound] = useUiSound();
   const { library, mode } = store;
+  // Unread Topluluk notices for the dock; Topluluk itself clears them.
+  const notices = useUnread(store.identity, store.ready && mode === "cloud");
   const live = mode === "cloud" || (liveOnly && !!store.identity);
   const [page, setPage] = useState<Page>("discover"),
     [selectedHero, setHero] = useState(previewHero),
@@ -845,6 +848,9 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
             }}
           >
             <Icon size={21} />
+            {id === "journal" && notices.unread > 0 && (
+              <span className="nav-notice" aria-hidden />
+            )}
           </button>
         ))}
         <button
@@ -1007,6 +1013,9 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
               aria-label={label}
             >
               {label}
+              {id === "journal" && notices.unread > 0 && (
+                <span className="nav-notice" aria-hidden />
+              )}
             </button>
           ))}
         </FluidNav>
@@ -1472,6 +1481,8 @@ export default function Ludex({ liveOnly = false }: { liveOnly?: boolean }) {
         {page === "journal" && (
           <Community
             navigate={navigate}
+            unread={notices.unread}
+            onUnread={notices.setUnread}
             key={store.identity}
             identity={store.identity}
             signedIn={mode === "cloud"}

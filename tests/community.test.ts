@@ -149,7 +149,9 @@ test("social SQL: profiles, feed scopes, privacy and coalescing", async () => {
           h,
         ])
       ).rows[0].r;
-    assert.equal((await view("owner", "ayse")).library, null);
+    // an accepted follower sees a private account; everyone else does not
+    assert.ok((await view("owner", "ayse")).library);
+    assert.equal((await view("u_c", "ayse")).library, null);
     assert.equal((await view("owner", "ayse")).followers, 1);
     assert.ok((await view("u_b", "batu")).library!.length > 0);
     assert.equal((await view("owner", "batu")).self, true);
@@ -161,7 +163,7 @@ test("social SQL: profiles, feed scopes, privacy and coalescing", async () => {
       );
     assert.equal((await style("owner", "batu")).rows[0].r.bannerId, bannerId);
     await assert.rejects(style("u_b", "ayse"), /Unavailable showcase game/);
-    assert.equal((await view("owner", "ayse")).library, null);
+    assert.equal((await view("u_c", "ayse")).library, null);
     await db.exec(await readFile("migrations/008_showcase.sql", "utf8"));
     // turning sharing off removes automatic posts, keeps written ones
     await db.query("SELECT ludex.social_save_profile('owner',$1::jsonb)", [
@@ -181,4 +183,145 @@ test("editing fixture artwork cannot mutate the catalogue or other accounts", ()
   assert.ok(original);
   assert.equal(demoLibrary().entries[0].game.cover, original);
   assert.equal(catalog[0].cover, original);
+});
+
+test("private accounts, follow requests and notifications", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(
+      "CREATE TABLE public.libraries(owner_id text PRIMARY KEY,data jsonb,version int,updated_at timestamptz)",
+    );
+    for (const f of (await readdir("migrations")).sort())
+      await db.exec(await readFile("migrations/" + f, "utf8"));
+    const save = (uid: string, handle: string, pub: boolean) =>
+      db.query("SELECT ludex.social_save_profile($1,$2::jsonb)", [
+        uid,
+        JSON.stringify({
+          handle,
+          name: handle,
+          bio: "",
+          shareActivity: true,
+          publicLibrary: pub,
+        }),
+      ]);
+    await save("u_a", "ayse", false);
+    await save("u_m", "mert", true);
+    await save("u_d", "deniz", true);
+    const one = async <T>(q: string, args: unknown[]) =>
+      (await db.query<{ r: T }>(q, args)).rows[0].r;
+    const follow = (uid: string, h: string, on = true) =>
+      one<string | null>("SELECT ludex.social_follow($1,$2,$3) r", [
+        uid,
+        h,
+        on,
+      ]);
+    type N = {
+      unread: number;
+      items: {
+        kind: string;
+        actor: { handle: string };
+        pending?: boolean;
+        snippet?: string;
+        post?: string;
+      }[];
+    };
+    const inbox = (uid: string) =>
+      one<N>("SELECT ludex.social_notifications($1) r", [uid]);
+    const feed = (viewer: string, scope: string, target: string | null) =>
+      one<{ id: string }[]>("SELECT ludex.social_feed($1,$2,$3,null,20) r", [
+        viewer,
+        scope,
+        target,
+      ]);
+    const view = (viewer: string, h: string) =>
+      one<{
+        locked: boolean;
+        requested: boolean;
+        following: boolean;
+        followers: number;
+        library: unknown[] | null;
+      }>("SELECT ludex.social_profile($1,$2) r", [viewer, h]);
+    const post = await one<string>(
+      "INSERT INTO ludex.posts(author,kind,body) VALUES('u_a','text','Gizli yazı') RETURNING id r",
+      [],
+    );
+
+    // no profile, no follow; your own handle neither
+    assert.equal(await follow("u_x", "ayse"), null);
+    assert.equal(await follow("u_a", "ayse"), null);
+    // a private account: request first, nothing visible yet
+    assert.equal(await follow("u_m", "ayse"), "pending");
+    let v = await view("u_m", "ayse");
+    assert.deepEqual(
+      [v.locked, v.requested, v.following, v.followers],
+      [true, true, false, 0],
+    );
+    assert.equal(v.library, null);
+    assert.equal((await feed("u_m", "user", "ayse")).length, 0);
+    assert.equal((await feed("u_m", "post", post)).length, 0);
+    let n = await inbox("u_a");
+    assert.equal(n.unread, 1);
+    assert.deepEqual(
+      [n.items[0].kind, n.items[0].actor.handle, n.items[0].pending],
+      ["request", "mert", true],
+    );
+    // approving lets them in and tells them
+    assert.equal(
+      await one("SELECT ludex.social_respond('u_a','mert',true) r", []),
+      true,
+    );
+    v = await view("u_m", "ayse");
+    assert.deepEqual([v.locked, v.following, v.followers], [false, true, 1]);
+    assert.equal((await feed("u_m", "post", post)).length, 1);
+    assert.equal((await inbox("u_m")).items[0].kind, "accepted");
+    n = await inbox("u_a");
+    assert.deepEqual(
+      n.items.map((i) => i.kind),
+      ["follow"],
+    );
+    assert.equal(n.unread, 0);
+    // a declined request leaves nothing behind
+    assert.equal(await follow("u_d", "ayse"), "pending");
+    await one("SELECT ludex.social_respond('u_a','deniz',false) r", []);
+    assert.equal((await view("u_d", "ayse")).requested, false);
+    assert.equal((await inbox("u_a")).items.length, 1);
+    // likes and comments reach the author once; undoing removes the notice
+    await db.query("INSERT INTO ludex.likes VALUES($1,'u_m')", [post]);
+    await db.query("INSERT INTO ludex.likes VALUES($1,'u_a')", [post]);
+    await db.query(
+      "INSERT INTO ludex.comments(post,author,body) VALUES($1,'u_m','Harika')",
+      [post],
+    );
+    n = await inbox("u_a");
+    assert.deepEqual(
+      n.items.slice(0, 2).map((i) => [i.kind, i.snippet]),
+      [
+        ["comment", "Harika"],
+        ["like", "Gizli yazı"],
+      ],
+    );
+    assert.equal(n.unread, 2);
+    await db.query("DELETE FROM ludex.likes WHERE member='u_m'");
+    assert.equal(
+      (await inbox("u_a")).items.filter((i) => i.kind === "like").length,
+      0,
+    );
+    await db.query(
+      "UPDATE ludex.notifications SET read=true WHERE recipient='u_a'",
+    );
+    assert.equal(await one("SELECT ludex.social_unread('u_a') r", []), 0);
+    // a public account is followed at once; going public admits waiting requests
+    assert.equal(await follow("u_a", "mert"), "accepted");
+    assert.equal(await follow("u_d", "ayse"), "pending");
+    await save("u_a", "ayse", true);
+    assert.equal((await view("u_d", "ayse")).following, true);
+    assert.equal((await feed("u_d", "following", null)).length, 1);
+    // unfollowing takes the follow notice away
+    assert.equal(await follow("u_d", "ayse", false), "none");
+    assert.ok(
+      !(await inbox("u_a")).items.some((i) => i.actor.handle === "deniz"),
+    );
+  } finally {
+    await db.close();
+  }
 });

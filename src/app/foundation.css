@@ -406,6 +406,18 @@ p {
   font-weight: 500;
   background: transparent;
 }
+/* Unread Topluluk notices: a quiet gold point, never a number on the dock. */
+.nav-notice {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px #12161d;
+  pointer-events: none;
+}
 /* One edge per pane: the material bevel draws it, a CSS line would double it. */
 .optical-nav .fluid-indicator {
   border: 1px solid transparent;

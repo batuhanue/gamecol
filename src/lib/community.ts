@@ -91,6 +91,12 @@ export const communityAction = z.discriminatedUnion("type", [
     handle: handleSchema,
     on: z.boolean(),
   }),
+  z.object({
+    type: z.literal("respond"),
+    handle: handleSchema,
+    accept: z.boolean(),
+  }),
+  z.object({ type: z.literal("read") }),
 ]);
 export type CommunityAction = z.infer<typeof communityAction>;
 
@@ -126,7 +132,23 @@ export type MemberSummary = {
   handle: string;
   name: string;
   games: number;
+  private?: boolean;
 };
+/** none: not following; pending: a request waits for a private account. */
+export type FollowState = "none" | "pending" | "accepted";
+export type NoticeKind = "follow" | "request" | "accepted" | "like" | "comment";
+export type Notice = {
+  id: string;
+  kind: NoticeKind;
+  read: boolean;
+  createdAt: string;
+  actor: Author;
+  post?: string;
+  snippet?: string;
+  /** For a request: whether it still waits for an answer. */
+  pending?: boolean;
+};
+export type Inbox = { unread: number; items: Notice[] };
 export type LibraryItem = {
   hero?: string;
   genre?: string;
@@ -158,6 +180,12 @@ export type ProfileView = Style & {
   library: LibraryItem[] | null;
   shareActivity?: boolean;
   publicLibrary?: boolean;
+  /** A private account: only accepted followers see what it shares. */
+  private?: boolean;
+  /** Private and you are not an accepted follower. */
+  locked?: boolean;
+  /** Your follow request waits for an answer. */
+  requested?: boolean;
 };
 export type Me =
   | (Style & {
@@ -277,3 +305,14 @@ export function relativeTime(iso: string, now = Date.now()) {
 }
 
 export const score = (n: number) => n.toFixed(1).replace(".", ",");
+
+const noticeVerbs: Record<NoticeKind, string> = {
+  follow: "seni takip etmeye başladı",
+  request: "seni takip etmek istiyor",
+  accepted: "takip isteğini onayladı",
+  like: "gönderini beğendi",
+  comment: "gönderine yorum yaptı",
+};
+export function noticeText(kind: NoticeKind) {
+  return noticeVerbs[kind];
+}

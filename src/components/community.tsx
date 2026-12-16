@@ -8,6 +8,9 @@ import {
   type ReactNode,
 } from "react";
 import {
+  Bell,
+  Check,
+  Lock,
   Gamepad2,
   Layers3,
   Trophy,
@@ -30,6 +33,11 @@ import {
   gameRefOf,
   libraryItems,
   libraryStats,
+  noticeText,
+  relativeTime,
+  type FollowState,
+  type Inbox,
+  type Notice,
   type Comment,
   type GameRef,
   type Me,
@@ -43,13 +51,18 @@ import { allEntries, type Game, type Library } from "@/lib/model";
 type View =
   | { kind: "feed"; scope: "all" | "following" }
   | { kind: "me" }
-  | { kind: "user"; handle: string };
+  | { kind: "user"; handle: string }
+  | { kind: "notifications" }
+  | { kind: "post"; id: string };
 type Api = ReturnType<typeof useCommunity>;
 type Status = "loading" | "anon" | "ready" | "unavailable";
 
 function readView(): View {
   const p = new URLSearchParams(location.search);
   const u = p.get("u");
+  if (p.has("bildirim")) return { kind: "notifications" };
+  const post = p.get("p");
+  if (post) return { kind: "post", id: post };
   if (u === "me") return { kind: "me" };
   if (u) return { kind: "user", handle: u };
   return {
@@ -62,6 +75,8 @@ function viewUrl(v: View) {
   if (v.kind === "me") p.set("u", "me");
   if (v.kind === "user") p.set("u", v.handle);
   if (v.kind === "feed" && v.scope === "following") p.set("akis", "takip");
+  if (v.kind === "notifications") p.set("bildirim", "1");
+  if (v.kind === "post") p.set("p", v.id);
   return "?" + p.toString();
 }
 
@@ -74,7 +89,12 @@ export default function Community({
   open,
   find,
   signIn,
+  unread = 0,
+  onUnread,
 }: {
+  /** Unread notices, owned by the app shell so the dock can show them too. */
+  unread?: number;
+  onUnread?: (n: number) => void;
   navigate: (p: "collection" | "podium") => void;
   identity: string | null;
   signedIn: boolean;
@@ -286,6 +306,23 @@ export default function Community({
                 <UserPlus size={16} /> Takip
               </button>
             </div>
+            {canWrite && (
+              <button
+                className="icon-button notice-bell"
+                aria-pressed={view.kind === "notifications"}
+                aria-label={
+                  unread ? `Bildirimler, ${unread} yeni` : "Bildirimler"
+                }
+                onClick={() => go({ kind: "notifications" })}
+              >
+                <Bell size={18} />
+                {unread > 0 && (
+                  <span className="notice-count" aria-hidden>
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
+              </button>
+            )}
           </header>
           {message && <p role="status">{message}</p>}
           {view.kind === "feed" &&
@@ -338,6 +375,30 @@ export default function Community({
               }
               reviews={<Reviews library={library} open={open} find={find} />}
               invite={onboarding ?? join}
+            />
+          )}
+          {(view.kind === "notifications" || view.kind === "post") &&
+            !canWrite &&
+            (status === "loading" ? <FeedSkeleton /> : (join ?? onboarding))}
+          {view.kind === "notifications" && canWrite && (
+            <Notifications
+              api={api}
+              onUnread={onUnread}
+              onAuthor={(h) => go({ kind: "user", handle: h })}
+              onPost={(id) => go({ kind: "post", id })}
+            />
+          )}
+          {view.kind === "post" && canWrite && (
+            <Feed
+              key={view.id}
+              api={api}
+              scope={"post:" + view.id}
+              me={me}
+              canWrite={canWrite}
+              library={library}
+              onAuthor={(h) => go({ kind: "user", handle: h })}
+              onGame={onGame}
+              empty="Bu gönderi kaldırılmış ya da artık görünmüyor."
             />
           )}
           {view.kind === "user" &&
@@ -512,7 +573,7 @@ function Feed({
   }, [more, posts === null]);
   // New posts wait above the feed until asked for.
   useEffect(() => {
-    if (scope.startsWith("user:")) return;
+    if (scope.includes(":")) return;
     const id = window.setInterval(async () => {
       if (document.hidden || !state.current.posts.length) return;
       try {
@@ -586,7 +647,7 @@ function Feed({
 
   return (
     <div className="feed">
-      {canWrite && !scope.startsWith("user:") && me && (
+      {canWrite && !scope.includes(":") && me && (
         <Composer
           api={api}
           me={me}
@@ -889,7 +950,16 @@ function MemberRow({
         <b>{m.name}</b>
         <small>
           @{m.handle}
-          {m.games ? ` · ${m.games} oyun` : ""}
+          {m.private ? (
+            <>
+              {" · "}
+              <Lock size={11} aria-label="Gizli hesap" />
+            </>
+          ) : m.games ? (
+            ` · ${m.games} oyun`
+          ) : (
+            ""
+          )}
         </small>
       </span>
     </button>
@@ -1007,6 +1077,7 @@ function SelfProfile({
       bio: me?.bio ?? "",
       joinedAt: counts.joinedAt,
       self: true,
+      private: me ? !me.publicLibrary : false,
       bannerId: me?.bannerId,
       avatarId: me?.avatarId,
       following: false,
@@ -1084,28 +1155,42 @@ function OtherProfile({
       onFollow={
         canWrite
           ? async (on) => {
+              const before = profile;
+              const state = (p: ProfileView, next: FollowState) => ({
+                ...p,
+                following: next === "accepted",
+                requested: next === "pending",
+                followers:
+                  p.followers -
+                  (p.following ? 1 : 0) +
+                  (next === "accepted" ? 1 : 0),
+              });
               pending(true);
               report("");
+              // A private account answers with a request, not a follow.
               setProfile(
                 (p) =>
-                  p && {
-                    ...p,
-                    following: on,
-                    followers: p.followers + (on ? 1 : -1),
-                  },
+                  p &&
+                  state(p, !on ? "none" : p.private ? "pending" : "accepted"),
               );
               try {
-                await api(null, { type: "follow", handle, on });
+                const r = await api<{ state?: FollowState }>(null, {
+                  type: "follow",
+                  handle,
+                  on,
+                });
+                const next = r.state ?? (on ? "accepted" : "none");
+                setProfile((p) => p && state(p, next));
+                // Leaving a private account closes it again.
+                if (before.private && !on)
+                  setProfile(
+                    await api<ProfileView>(
+                      "profile=" + encodeURIComponent(handle),
+                    ),
+                  );
               } catch {
                 report("Takip tercihi kaydedilemedi.");
-                setProfile(
-                  (p) =>
-                    p && {
-                      ...p,
-                      following: !on,
-                      followers: p.followers + (on ? -1 : 1),
-                    },
-                );
+                setProfile(before);
               } finally {
                 pending(false);
               }
@@ -1114,6 +1199,7 @@ function OtherProfile({
       }
       posts={
         <Feed
+          key={String(!!profile.locked)}
           api={api}
           scope={"user:" + handle}
           me={me}
@@ -1125,5 +1211,133 @@ function OtherProfile({
         />
       }
     />
+  );
+}
+
+/** What happened to you in Topluluk, newest first. Opening the list marks it
+ *  read; a request is answered in place. */
+function Notifications({
+  api,
+  onUnread,
+  onAuthor,
+  onPost,
+}: {
+  api: Api;
+  onUnread?: (n: number) => void;
+  onAuthor: (handle: string) => void;
+  onPost: (id: string) => void;
+}) {
+  const [inbox, setInbox] = useState<Inbox | null>(null),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState("");
+  useEffect(() => {
+    let live = true;
+    api<Inbox>("notifications")
+      .then(async (r) => {
+        if (!live) return;
+        setInbox(r);
+        if (r.unread) {
+          await api(null, { type: "read" }).catch(() => {});
+          if (live) onUnread?.(0);
+        }
+      })
+      .catch((e: Error) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+  }, [api, onUnread]);
+  const answer = async (n: Notice, accept: boolean) => {
+    if (!n.actor.handle) return;
+    setBusy(n.id);
+    setError("");
+    try {
+      await api(null, { type: "respond", handle: n.actor.handle, accept });
+      setInbox(
+        (b) =>
+          b && {
+            ...b,
+            items: accept
+              ? b.items.map((i) =>
+                  i.id === n.id ? { ...i, kind: "follow", pending: false } : i,
+                )
+              : b.items.filter((i) => i.id !== n.id),
+          },
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  };
+  if (!inbox && !error) return <FeedSkeleton />;
+  const items = inbox?.items ?? [];
+  const requests = items.filter((n) => n.kind === "request" && n.pending);
+  const rest = items.filter((n) => !(n.kind === "request" && n.pending));
+  const row = (n: Notice) => {
+    const open = n.post
+      ? () => onPost(n.post!)
+      : n.actor.handle
+        ? () => onAuthor(n.actor.handle!)
+        : undefined;
+    return (
+      <li key={n.id} className="notice" data-unread={!n.read || undefined}>
+        <Avatar
+          author={n.actor}
+          size="sm"
+          onOpen={n.actor.handle ? () => onAuthor(n.actor.handle!) : undefined}
+        />
+        <button className="notice-text" onClick={open} disabled={!open}>
+          <b>{n.actor.name}</b> {noticeText(n.kind)}
+          {n.snippet && <q>{n.snippet}</q>}
+          <time dateTime={n.createdAt}>{relativeTime(n.createdAt)}</time>
+        </button>
+        {n.kind === "request" && n.pending && (
+          <span className="notice-actions">
+            <button
+              className="button primary"
+              disabled={busy === n.id}
+              onClick={() => answer(n, true)}
+            >
+              <Check size={16} /> Onayla
+            </button>
+            <button
+              className="button"
+              disabled={busy === n.id}
+              onClick={() => answer(n, false)}
+            >
+              Sil
+            </button>
+          </span>
+        )}
+      </li>
+    );
+  };
+  return (
+    <section className="notices" aria-label="Bildirimler">
+      <h2>Bildirimler</h2>
+      {error && (
+        <p className="feed-error" role="alert">
+          {error}
+        </p>
+      )}
+      {!!requests.length && (
+        <>
+          <h3>Takip istekleri</h3>
+          <ul>{requests.map(row)}</ul>
+        </>
+      )}
+      {!!rest.length && (
+        <>
+          {!!requests.length && <h3>Etkinlik</h3>}
+          <ul>{rest.map(row)}</ul>
+        </>
+      )}
+      {inbox && !items.length && (
+        <p className="feed-empty">
+          Henüz bildirim yok. Biri seni takip ettiğinde, gönderini beğendiğinde
+          ya da yorum yaptığında burada görünür.
+        </p>
+      )}
+    </section>
   );
 }
