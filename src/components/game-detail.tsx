@@ -165,10 +165,11 @@ export default function GameDetail({
     setSaved(accepted);
     setSaveError(!accepted);
   };
-  const reviewFields = (
-    <>
-      {" "}
-      <label className="full">
+  // The diary: what the game left, private notes, then the sessions.
+  const diary = (
+    <section className="experience-diary" aria-labelledby="experience-diary">
+      <h3 id="experience-diary">Oyun günlüğüm</h3>
+      <label className="diary-review">
         Bu oyun sende ne bıraktı?
         <textarea
           rows={5}
@@ -178,7 +179,7 @@ export default function GameDetail({
           onChange={(e) => patch({ review: e.target.value })}
         />
       </label>
-      <label className="check-label full">
+      <label className="check-label">
         <input
           type="checkbox"
           checked={draft.spoiler}
@@ -186,7 +187,20 @@ export default function GameDetail({
         />{" "}
         İncelemem spoiler içeriyor
       </label>
-    </>
+      <label>
+        Kişisel notlar
+        <textarea
+          maxLength={10000}
+          value={draft.notes}
+          onChange={(e) => patch({ notes: e.target.value })}
+        />
+      </label>
+      <PlaySessions
+        sessions={draft.playSessions}
+        platforms={game.platforms}
+        onChange={(playSessions) => patch({ playSessions })}
+      />
+    </section>
   );
   return (
     <Dialog
@@ -575,147 +589,182 @@ export default function GameDetail({
             </div>
           )}
           {tab === "journal" && (
-            <div className="form-grid">
-              {writing && reviewFields}
-              <div className="rating-field full">
-                <label htmlFor="rating">
-                  Benim puanım{" "}
-                  {/* The slider speaks its own value; the name stays put. */}
-                  <strong aria-hidden="true">
-                    {draft.rating === null
-                      ? "Henüz puanlanmadı"
-                      : draft.rating.toFixed(1).replace(".", ",")}
-                  </strong>
-                </label>
-                {/* No rating is not a zero: the thumb stays hollow and the
-                  value is spoken as unrated until the first move. */}
-                <input
-                  id="rating"
-                  className="slider"
-                  type="range"
-                  min="0"
-                  max="10"
-                  step="0.1"
-                  value={draft.rating ?? 0}
-                  data-unset={draft.rating === null || undefined}
-                  aria-valuetext={
-                    draft.rating === null
-                      ? "Puanlanmadı"
-                      : draft.rating.toFixed(1).replace(".", ",")
-                  }
-                  style={{ "--p": (draft.rating ?? 0) / 10 } as CSSProperties}
-                  onChange={(e) => patch({ rating: Number(e.target.value) })}
-                />
-                <input
-                  className="exact-score"
-                  type="number"
-                  aria-label="Hassas puan"
-                  min={0}
-                  max={10}
-                  step={0.1}
-                  placeholder="—"
-                  value={draft.rating ?? ""}
-                  onChange={(e) =>
-                    patch({
-                      rating:
-                        e.target.value === ""
-                          ? null
-                          : Math.round(
-                              Math.min(
-                                10,
-                                Math.max(0, Number(e.target.value)),
-                              ) * 10,
-                            ) / 10,
-                    })
-                  }
-                />
-                <button
-                  className="text-button"
-                  onClick={() => patch({ rating: null })}
-                >
-                  Puanı kaldır
-                </button>
-              </div>
-              <label>
-                İlerleme (%)
-                <input
-                  type="number"
-                  min={0}
+            <div className="experience" data-writing={writing || undefined}>
+              {writing && diary}
+              <section
+                className="experience-rating"
+                aria-labelledby="experience-rating"
+              >
+                <h3 id="experience-rating">Benim değerlendirmem</h3>
+                <div className="rating-hero">
+                  {/* The slider speaks its own value; this is its face. */}
+                  <p className="rating-value" aria-hidden="true">
+                    {draft.rating === null ? (
+                      <span>Henüz puanlanmadı</span>
+                    ) : (
+                      <>
+                        <b>{draft.rating.toFixed(1).replace(".", ",")}</b>
+                        <small>/ 10</small>
+                      </>
+                    )}
+                  </p>
+                  <div className="rating-field">
+                    <label htmlFor="rating">Benim puanım</label>
+                    {/* No rating is not a zero: the thumb stays hollow and
+                      the value is spoken as unrated until the first move. */}
+                    <input
+                      id="rating"
+                      className="slider"
+                      type="range"
+                      min="0"
+                      max="10"
+                      step="0.1"
+                      value={draft.rating ?? 0}
+                      data-unset={draft.rating === null || undefined}
+                      aria-valuetext={
+                        draft.rating === null
+                          ? "Puanlanmadı"
+                          : draft.rating.toFixed(1).replace(".", ",")
+                      }
+                      style={
+                        { "--p": (draft.rating ?? 0) / 10 } as CSSProperties
+                      }
+                      onChange={(e) =>
+                        patch({ rating: Number(e.target.value) })
+                      }
+                    />
+                    <div className="rating-tools">
+                      <input
+                        className="exact-score inline-edit"
+                        type="number"
+                        aria-label="Hassas puan"
+                        min={0}
+                        max={10}
+                        step={0.1}
+                        placeholder="—"
+                        value={draft.rating ?? ""}
+                        onChange={(e) =>
+                          patch({
+                            rating:
+                              e.target.value === ""
+                                ? null
+                                : Math.round(
+                                    Math.min(
+                                      10,
+                                      Math.max(0, Number(e.target.value)),
+                                    ) * 10,
+                                  ) / 10,
+                          })
+                        }
+                      />
+                      {draft.rating !== null && (
+                        <button
+                          className="text-button"
+                          onClick={() => patch({ rating: null })}
+                        >
+                          Puanı kaldır
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <section
+                className="experience-journey"
+                aria-labelledby="experience-journey"
+              >
+                <h3 id="experience-journey">Oyun yolculuğum</h3>
+                <div className="journey-facts">
+                  <label>
+                    Oyun durumum
+                    <select
+                      className="inline-edit"
+                      value={draft.status}
+                      onChange={(e) =>
+                        patch({ status: e.target.value as Entry["status"] })
+                      }
+                    >
+                      {statuses.map((s) => (
+                        <option key={s} value={s}>
+                          {statusLabels[s]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span>
+                      <Clock3 size={15} /> Oynama sürem (saat)
+                    </span>
+                    <input
+                      className="inline-edit"
+                      type="number"
+                      min="0"
+                      max="100000"
+                      step="0.5"
+                      value={draft.hours}
+                      onChange={(e) =>
+                        patch({
+                          hours: Math.max(
+                            0,
+                            Math.min(100000, Number(e.target.value)),
+                          ),
+                        })
+                      }
+                    />
+                  </label>
+                  <label>
+                    İlerleme (%)
+                    <input
+                      className="inline-edit"
+                      type="number"
+                      min={0}
+                      max={100}
+                      placeholder="—"
+                      value={draft.progress ?? ""}
+                      onChange={(e) =>
+                        patch({
+                          progress:
+                            e.target.value === ""
+                              ? null
+                              : Number(e.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+                <progress
+                  className="journey-progress"
                   max={100}
-                  value={draft.progress ?? ""}
-                  onChange={(e) =>
-                    patch({
-                      progress:
-                        e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
+                  value={Math.min(100, Math.max(0, draft.progress ?? 0))}
+                  aria-label="Oyun ilerlemesi"
+                  data-unset={draft.progress == null || undefined}
                 />
-              </label>
-              <label>
-                Başlama tarihi
-                <input
-                  type="date"
-                  value={draft.startedAt}
-                  onChange={(e) => patch({ startedAt: e.target.value })}
-                />
-              </label>
-              <label>
-                Bitirme tarihi
-                <input
-                  type="date"
-                  value={draft.finishedAt}
-                  onChange={(e) => patch({ finishedAt: e.target.value })}
-                />
-              </label>
-              <label className="full">
-                Kişisel notlar
-                <textarea
-                  maxLength={10000}
-                  value={draft.notes}
-                  onChange={(e) => patch({ notes: e.target.value })}
-                />
-              </label>
-              <label>
-                Oyun durumum
-                <select
-                  value={draft.status}
-                  onChange={(e) =>
-                    patch({ status: e.target.value as Entry["status"] })
-                  }
-                >
-                  {statuses.map((s) => (
-                    <option key={s} value={s}>
-                      {statusLabels[s]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>
-                  <Clock3 size={15} /> Oynama sürem (saat)
-                </span>
-                <input
-                  type="number"
-                  min="0"
-                  max="100000"
-                  step="0.5"
-                  value={draft.hours}
-                  onChange={(e) =>
-                    patch({
-                      hours: Math.max(
-                        0,
-                        Math.min(100000, Number(e.target.value)),
-                      ),
-                    })
-                  }
-                />
-              </label>
-              <PlaySessions
-                sessions={draft.playSessions}
-                platforms={game.platforms}
-                onChange={(playSessions) => patch({ playSessions })}
-              />
-              {!writing && reviewFields}
+                <ol className="journey-timeline">
+                  <li data-set={Boolean(draft.startedAt) || undefined}>
+                    <label>
+                      Başlama tarihi
+                      <input
+                        className="inline-edit"
+                        type="date"
+                        value={draft.startedAt}
+                        onChange={(e) => patch({ startedAt: e.target.value })}
+                      />
+                    </label>
+                  </li>
+                  <li data-set={Boolean(draft.finishedAt) || undefined}>
+                    <label>
+                      Bitirme tarihi
+                      <input
+                        className="inline-edit"
+                        type="date"
+                        value={draft.finishedAt}
+                        onChange={(e) => patch({ finishedAt: e.target.value })}
+                      />
+                    </label>
+                  </li>
+                </ol>
+              </section>
+              {!writing && diary}
             </div>
           )}
           {tab === "ownership" && (

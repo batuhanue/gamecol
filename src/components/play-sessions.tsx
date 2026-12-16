@@ -23,7 +23,8 @@ export default function PlaySessions({
     [minutes, setMinutes] = useState(60),
     [platform, setPlatform] = useState(""),
     [note, setNote] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [adding, setAdding] = useState(false);
   const total = sessions.reduce((n, s) => n + s.minutes, 0);
   function add() {
     const result = playSessionSchema.safeParse({
@@ -40,81 +41,133 @@ export default function PlaySessions({
     onChange([...sessions, result.data]);
     setNote("");
     setError("");
+    setAdding(false);
   }
   return (
-    <section className="full play-history">
-      <h3>
-        <Clock3 size={19} /> Oynama geçmişim
-      </h3>
+    <section className="play-history">
+      <h4>
+        <Clock3 size={17} /> Oynama geçmişim
+      </h4>
       <p className="muted small">
-        {sessions.length} kayıt · {Math.floor(total / 60)} saat {total % 60} dk.
-        Kayıtlı oturum toplamı yukarıdaki manuel toplamdan bağımsızdır; eski
-        oyun süresi için geçmiş oturum uydurulmaz.
+        {sessions.length
+          ? `${sessions.length} oturum · ${duration(total)}`
+          : "Henüz oturum yok"}
+        . Oturumlar, elle girdiğin oynama süresinden ayrı tutulur.
       </p>
-      <div className="form-grid">
-        <label>
-          Oturum tarihi
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </label>
-        <label>
-          Süre (dakika)
-          <input
-            type="number"
-            value={minutes}
-            min={1}
-            max={1440}
-            onChange={(e) => setMinutes(Number(e.target.value))}
-          />
-        </label>
-        <label>
-          Platform
-          <input
-            value={platform}
-            maxLength={100}
-            onChange={(e) => setPlatform(e.target.value)}
-          />
-        </label>
-        <label>
-          Oturum notu
-          <input
-            value={note}
-            maxLength={1000}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </label>
-      </div>
-      <button className="button glass" type="button" onClick={add}>
-        <Plus size={16} /> Oturum ekle
-      </button>
-      {error && <p role="alert">{error}</p>}
-      {sessions
-        .slice()
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .map((s) => (
-          <div className="play-row" key={s.id}>
-            <div>
-              <strong>
-                {s.date} · {s.minutes} dk
-              </strong>
-              <p className="muted small">
-                {s.platform}
-                {s.note && " · " + s.note}
-              </p>
-            </div>
+      {adding ? (
+        <div className="session-form">
+          <label>
+            Oturum tarihi
+            <input
+              type="date"
+              autoFocus
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+          <label>
+            Süre (dakika)
+            <input
+              type="number"
+              value={minutes}
+              min={1}
+              max={1440}
+              onChange={(e) => setMinutes(Number(e.target.value))}
+            />
+          </label>
+          <label>
+            Platform
+            <input
+              value={platform}
+              maxLength={100}
+              list="session-platforms"
+              onChange={(e) => setPlatform(e.target.value)}
+            />
+            <datalist id="session-platforms">
+              {platforms.map((p) => (
+                <option key={p} value={p} />
+              ))}
+            </datalist>
+          </label>
+          <label>
+            Oturum notu
+            <input
+              value={note}
+              maxLength={1000}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+          <div className="session-actions">
+            <button className="button" type="button" onClick={add}>
+              <Plus size={16} /> Oturumu kaydet
+            </button>
             <button
-              className="icon-button glass"
+              className="text-button"
               type="button"
-              aria-label={s.date + " oturumunu kaldır"}
-              onClick={() => onChange(sessions.filter((x) => x.id !== s.id))}
+              onClick={() => {
+                setAdding(false);
+                setError("");
+              }}
             >
-              <Trash2 size={16} />
+              Vazgeç
             </button>
           </div>
-        ))}
+        </div>
+      ) : (
+        <button
+          className="button glass"
+          type="button"
+          onClick={() => setAdding(true)}
+        >
+          <Plus size={16} /> Oturum ekle
+        </button>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {sessions.length > 0 && (
+        <ol className="session-list">
+          {sessions
+            .slice()
+            .sort((a, b) => b.date.localeCompare(a.date))
+            .map((s) => (
+              <li className="play-row" key={s.id}>
+                <time dateTime={s.date}>{dayLabel(s.date)}</time>
+                <div>
+                  <strong>{duration(s.minutes)}</strong>
+                  {(s.platform || s.note) && (
+                    <p className="muted small">
+                      {[s.platform, s.note].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
+                </div>
+                <button
+                  className="icon-button glass"
+                  type="button"
+                  aria-label={s.date + " oturumunu kaldır"}
+                  onClick={() =>
+                    onChange(sessions.filter((x) => x.id !== s.id))
+                  }
+                >
+                  <Trash2 size={16} />
+                </button>
+              </li>
+            ))}
+        </ol>
+      )}
     </section>
   );
 }
+const duration = (minutes: number) => {
+  const h = Math.floor(minutes / 60),
+    m = minutes % 60;
+  return [h && `${h} sa`, (m || !h) && `${m} dk`].filter(Boolean).join(" ");
+};
+const dayLabel = (date: string) => {
+  const d = new Date(date + "T12:00:00");
+  return Number.isNaN(d.getTime())
+    ? date
+    : d.toLocaleDateString("tr-TR", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+};

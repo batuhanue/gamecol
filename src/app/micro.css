@@ -321,12 +321,6 @@
 .detail-content summary:focus-visible {
   outline: 2px solid var(--focus);
 }
-.rating-field .exact-score {
-  width: 6rem;
-  min-height: var(--control-h);
-  margin-right: var(--s-md);
-  font-size: 1rem;
-}
 .inventory-row:active,
 .related-link:active {
   background: var(--raised);

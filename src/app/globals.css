@@ -790,17 +790,6 @@ input[type="range"] {
   cursor: default;
   opacity: 0.4;
 }
-.rating-field label {
-  flex-direction: row;
-  justify-content: space-between;
-}
-.rating-field strong {
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.rating-field .text-button {
-  font-size: var(--caption);
-}
 .check-label {
   display: flex;
   flex-direction: row;
@@ -1950,25 +1939,3 @@ input[type="range"] {
 }
 
 /* Fluid UI integration. Layout and visual material remain independent of the user's data. */
-
-.play-history {
-  display: grid;
-  gap: 14px;
-  border-block: 1px solid #ffffff22;
-  padding: 18px 0;
-}
-.play-history h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.play-history > .button {
-  justify-self: start;
-}
-.play-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid #ffffff14;
-  padding: 10px 0;
-}
